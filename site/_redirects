@@ -1,2 +1,17 @@
+# juneteenthorlando.org opens the Juneteenth pages of this site
+https://juneteenthorlando.org/  /juneteenth  200!
+
+# BTGM pages visited on the Juneteenth domain go to the BTGM address
+# (302 because BTGM will move to its own domain later)
+https://juneteenthorlando.org/about  https://btgm-org.netlify.app/about  302!
+https://juneteenthorlando.org/team  https://btgm-org.netlify.app/team  302!
+https://juneteenthorlando.org/programs  https://btgm-org.netlify.app/programs  302!
+https://juneteenthorlando.org/programs/*  https://btgm-org.netlify.app/programs/:splat  302!
+https://juneteenthorlando.org/resources  https://btgm-org.netlify.app/resources  302!
+https://juneteenthorlando.org/news  https://btgm-org.netlify.app/news  302!
+https://juneteenthorlando.org/get-involved  https://btgm-org.netlify.app/get-involved  302!
+https://juneteenthorlando.org/open-letter  https://btgm-org.netlify.app/open-letter  302!
+https://juneteenthorlando.org/yara-williams  https://btgm-org.netlify.app/yara-williams  302!
+
 /contact /get-involved#contact 301
 /support /get-involved 301
