@@ -1,2 +1,24 @@
+# juneteenthorlando.org opens the Juneteenth pages of this site
+# (blacktheatregirlmagic.com is the primary domain)
+
+# The old Netlify address forwards to the real BTGM domain
+https://btgm-org.netlify.app/*  https://blacktheatregirlmagic.com/:splat  301!
+
+https://juneteenthorlando.org/  /juneteenth  200!
+https://www.juneteenthorlando.org/*  https://juneteenthorlando.org/:splat  301!
+
+# BTGM pages visited on the Juneteenth domain go to blacktheatregirlmagic.com
+# (302 in case BTGM later moves back to the .org)
+https://juneteenthorlando.org/about  https://blacktheatregirlmagic.com/about  302!
+https://juneteenthorlando.org/team  https://blacktheatregirlmagic.com/team  302!
+https://juneteenthorlando.org/programs  https://blacktheatregirlmagic.com/programs  302!
+https://juneteenthorlando.org/programs/*  https://blacktheatregirlmagic.com/programs/:splat  302!
+https://juneteenthorlando.org/resources  https://blacktheatregirlmagic.com/resources  302!
+https://juneteenthorlando.org/opportunities  https://blacktheatregirlmagic.com/opportunities  302!
+https://juneteenthorlando.org/news  https://blacktheatregirlmagic.com/news  302!
+https://juneteenthorlando.org/get-involved  https://blacktheatregirlmagic.com/get-involved  302!
+https://juneteenthorlando.org/open-letter  https://blacktheatregirlmagic.com/open-letter  302!
+https://juneteenthorlando.org/yara-williams  https://blacktheatregirlmagic.com/yara-williams  302!
+
 /contact /get-involved#contact 301
 /support /get-involved 301
