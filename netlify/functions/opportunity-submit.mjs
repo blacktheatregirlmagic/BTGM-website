@@ -1,0 +1,61 @@
+// POST /api/opportunity-submit
+// Anyone can submit a posting. It lands in Notion as "Pending" and goes live only when BTGM approves it.
+import { notion, settings, richText, json } from "./_notion.mjs";
+
+const TYPES = ["Audition", "Submission", "Gig", "Job", "Other"];
+const PAY = ["Paid", "Stipend", "Unpaid", "Not stated"];
+const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
+const isUrl = (s) => { try { return ["http:", "https:"].includes(new URL(s).protocol); } catch { return false; } };
+
+export default async (req) => {
+  if (req.method !== "POST") return json({ error: "Use POST" }, 405);
+  let f;
+  try {
+    f = await req.json();
+  } catch {
+    return json({ error: "Bad request" }, 400);
+  }
+  const v = (k) => String(f[k] || "").trim();
+
+  // Spam trap: real people never fill this hidden field
+  if (v("website")) return json({ ok: true });
+
+  const errors = [];
+  if (!v("title")) errors.push("a title");
+  if (!TYPES.includes(v("type"))) errors.push("a type");
+  if (!v("description")) errors.push("a description");
+  if (!v("howToApply") && !v("link")) errors.push("how to apply or a link");
+  if (!v("submittedBy")) errors.push("your name");
+  if (!isEmail(v("submitterEmail"))) errors.push("a valid email");
+  if (v("deadline") && !isDate(v("deadline"))) errors.push("a valid deadline");
+  if (v("link") && !isUrl(v("link"))) errors.push("a full link starting with https://");
+  if (errors.length) return json({ error: `Please add ${errors.join(", ")}.` }, 400);
+
+  try {
+    const { db } = settings();
+    const props = {
+      Title: { title: richText(v("title"), 200) },
+      Status: { select: { name: "Pending" } },
+      Type: { select: { name: v("type") } },
+      Organization: { rich_text: richText(v("organization"), 200) },
+      Location: { rich_text: richText(v("location"), 200) },
+      Compensation: { select: { name: PAY.includes(v("compensation")) ? v("compensation") : "Not stated" } },
+      "Pay details": { rich_text: richText(v("payDetails"), 300) },
+      "Event dates": { rich_text: richText(v("eventDates"), 300) },
+      Description: { rich_text: richText(v("description"), 1900) },
+      "How to apply": { rich_text: richText(v("howToApply"), 1900) },
+      "Submitted by": { rich_text: richText(v("submittedBy"), 200) },
+      "Submitter email": { email: v("submitterEmail").slice(0, 200) },
+    };
+    if (v("deadline")) props.Deadline = { date: { start: v("deadline") } };
+    if (v("link")) props.Link = { url: v("link").slice(0, 1000) };
+    await notion("pages", "POST", { parent: { database_id: db }, properties: props });
+    return json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    return json({ error: "We couldn't save your posting. Please try again, or email blacktheatregirlmagic@gmail.com." }, 503);
+  }
+};
+
+export const config = { path: "/api/opportunity-submit" };

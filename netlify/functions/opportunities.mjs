@@ -1,0 +1,61 @@
+// GET /api/opportunities
+// Lists approved postings whose deadline has not passed (or that have no deadline).
+// Contact details are never included here; members get them from /api/opportunity-contact.
+import { notion, settings, text, select, json, todayISO } from "./_notion.mjs";
+
+export default async () => {
+  try {
+    const { db } = settings();
+    const today = todayISO();
+    const results = [];
+    let cursor;
+    do {
+      const page = await notion(`databases/${db}/query`, "POST", {
+        filter: {
+          and: [
+            { property: "Status", select: { equals: "Approved" } },
+            {
+              or: [
+                { property: "Deadline", date: { on_or_after: today } },
+                { property: "Deadline", date: { is_empty: true } },
+              ],
+            },
+          ],
+        },
+        sorts: [
+          { property: "Featured", direction: "descending" },
+          { property: "Deadline", direction: "ascending" },
+        ],
+        page_size: 100,
+        start_cursor: cursor,
+      });
+      results.push(...page.results);
+      cursor = page.has_more ? page.next_cursor : undefined;
+    } while (cursor && results.length < 300);
+
+    const items = results.map((r) => {
+      const p = r.properties;
+      return {
+        id: r.id,
+        title: text(p["Title"]),
+        type: select(p["Type"]),
+        organization: text(p["Organization"]),
+        location: text(p["Location"]),
+        compensation: select(p["Compensation"]),
+        payDetails: text(p["Pay details"]),
+        deadline: p["Deadline"]?.date?.start || "",
+        eventDates: text(p["Event dates"]),
+        description: text(p["Description"]),
+        featured: !!p["Featured"]?.checkbox,
+        hasContact: !!(text(p["How to apply"]) || p["Link"]?.url),
+        posted: r.created_time,
+      };
+    });
+    return json({ items }, 200, { "Cache-Control": "public, max-age=300" });
+  } catch (err) {
+    console.error(err);
+    return json({ items: [], error: "The board is not available right now." }, 503);
+  }
+};
+
+export const config = { path: "/api/opportunities" };
