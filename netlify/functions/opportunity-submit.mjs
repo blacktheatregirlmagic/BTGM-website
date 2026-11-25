@@ -53,6 +53,8 @@ export default async (req) => {
   if (v("deadline") && !isDate(v("deadline"))) errors.push("a valid deadline");
   if (v("link") && !isUrl(v("link"))) errors.push("a full link starting with https://");
   if (v("orgWebsite") && !isUrl(v("orgWebsite"))) errors.push("a full organization website starting with https://");
+  const acceptSubmissions = f.acceptSubmissions === true || f.acceptSubmissions === "true";
+  if (acceptSubmissions && !isEmail(v("submissionsEmail"))) errors.push("the email where member submissions should go");
   if (errors.length) return json({ error: `Please add ${errors.join(", ")}.` }, 400);
 
   const materials = (Array.isArray(f.materials) ? f.materials : [])
@@ -78,6 +80,10 @@ export default async (req) => {
       "Submitted by": { rich_text: richText(v("submittedBy"), 200) },
       "Submitter email": { email: v("submitterEmail").slice(0, 200) },
     };
+    if (acceptSubmissions) {
+      props["Accept BTGM submissions"] = { checkbox: true };
+      props["Submissions email"] = { email: v("submissionsEmail").slice(0, 200) };
+    }
     if (CONTRACTS.includes(v("contract"))) props.Contract = { select: { name: v("contract") } };
     if (v("deadline")) props.Deadline = { date: { start: v("deadline") } };
     if (v("link")) props.Link = { url: v("link").slice(0, 1000) };
