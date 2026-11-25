@@ -1,5 +1,5 @@
 // GET /api/opportunities
-// Lists approved postings whose deadline has not passed (or that have no deadline).
+// Lists approved postings whose deadline has not passed (or that have no deadline), paid work first.
 // Contact details are never included here; members get them from /api/opportunity-contact.
 import { notion, settings, text, select, json, todayISO } from "./_notion.mjs";
 
@@ -47,10 +47,17 @@ export default async () => {
         eventDates: text(p["Event dates"]),
         description: text(p["Description"]),
         featured: !!p["Featured"]?.checkbox,
+        verified: !!p["Verified"]?.checkbox,
+        materials: (p["Materials"]?.multi_select || []).map((m) => m.name),
+        contract: select(p["Contract"]),
         hasContact: !!(text(p["How to apply"]) || p["Link"]?.url),
         posted: r.created_time,
       };
     });
+    // Featured first, then paid work on top: Paid, Stipend, Unpaid. Deadline order is kept within each group.
+    const payRank = { Paid: 0, Stipend: 1, Unpaid: 2 };
+    const rank = (it) => (it.featured ? 0 : 10) + (payRank[it.compensation] ?? 3);
+    items.sort((a, b) => rank(a) - rank(b));
     return json({ items }, 200, { "Cache-Control": "public, max-age=300" });
   } catch (err) {
     console.error(err);
