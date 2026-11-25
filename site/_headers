@@ -1,0 +1,6 @@
+# Browser caching. Photos, video and the logo are kept for a week; font files never change.
+# When replacing a photo, give the new file a new name so visitors see it right away.
+/assets/*
+  Cache-Control: public, max-age=604800
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
