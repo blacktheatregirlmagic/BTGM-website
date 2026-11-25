@@ -1,4 +1,4 @@
-// POST /api/opportunity-apply  { id, code, name, email, headshot, resume, reel, note }
+// POST /api/opportunity-apply  { id, code, name, email, headshot, resume, reel, note, confirm }
 // "Submit me": a BTGM member sends her details and links to the casting contact for one posting.
 // BTGM emails the contact, marked as coming through BTGM. No files are stored, only links are passed along.
 //
@@ -81,6 +81,9 @@ export default async (req) => {
     if (m[k] && !isUrl(m[k])) errors.push(`a full ${label} link starting with https://`);
   }
   if (errors.length) return json({ error: `Please add ${errors.join(", ")}.` }, 400);
+  if (f.confirm !== true) {
+    return json({ error: "Please tick the box to confirm your materials are for casting purposes and safe to open." }, 400);
+  }
 
   const id = String(f.id || "").replace(/[^a-f0-9-]/gi, "");
   if (!id) return json({ error: "Missing posting" }, 400);
