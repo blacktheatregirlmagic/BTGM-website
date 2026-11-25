@@ -60,7 +60,7 @@ export default async (req) => {
   if (!codeMatches(f.code)) {
     return json({ error: "That member code didn't work. Members can get the code from BTGM." }, 401);
   }
-  if (!submissionsOn()) return json({ error: "Submitting through BTGM isn't switched on yet." }, 503);
+  if (!submissionsOn()) return json({ error: "Direct submissions aren't switched on yet." }, 503);
 
   // Spam trap: real people never fill this hidden field
   if (oneLine(f.website)) return json({ ok: true });
@@ -104,7 +104,7 @@ export default async (req) => {
   }
   if (!posting.approved || !posting.open) return json({ error: "Posting not found" }, 404);
   if (!posting.accepts || !isEmail(posting.to)) {
-    return json({ error: "This posting doesn't take submissions through BTGM. Use the how to apply details." }, 400);
+    return json({ error: "This posting doesn't take direct submissions. Use the how to apply details." }, 400);
   }
 
   const mail = buildEmail(posting, m);
