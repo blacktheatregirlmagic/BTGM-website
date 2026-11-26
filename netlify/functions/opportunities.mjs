@@ -38,6 +38,17 @@ export default async () => {
     const on = submissionsOn();
     const items = results.map((r) => {
       const p = r.properties;
+      // Badges state facts about a posting. They are not ratings of the company.
+      // The pay badge is worked out here; the others are ticked by the BTGM team in Notion.
+      const tags = (p["Badges"]?.multi_select || []).map((m) => m.name);
+      const comp = select(p["Compensation"]);
+      const paying = comp === "Paid" || comp === "Stipend";
+      const hasPay = !!text(p["Pay details"]).trim();
+      const badges = [];
+      if (tags.includes("Pay not provided")) badges.push("Pay not provided");
+      else if (paying && hasPay) badges.push("Pay listed");
+      else if (paying || comp === "Not stated" || !comp) badges.push("Pay requested");
+      for (const t of ["Shared by BTGM", "Details pending"]) if (tags.includes(t)) badges.push(t);
       return {
         id: r.id,
         title: text(p["Title"]),
@@ -51,6 +62,7 @@ export default async () => {
         description: text(p["Description"]),
         featured: !!p["Featured"]?.checkbox,
         verified: !!p["Verified"]?.checkbox,
+        badges,
         materials: (p["Materials"]?.multi_select || []).map((m) => m.name),
         contract: select(p["Contract"]),
         // The casting email itself is never sent to the browser

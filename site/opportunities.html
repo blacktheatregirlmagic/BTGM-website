@@ -80,6 +80,18 @@ form,fieldset,section,div,li,figure{min-width:0}
 .ob-rules b{color:#ECBF31;font-weight:600}
 .ob-rules ul{margin:8px 0 0;padding-left:20px;font-size:16px;line-height:26px}
 .ob-ver{font-weight:600;font-size:12px;letter-spacing:.2em;color:#5DBB6B;border:1px solid #5DBB6B;padding:2px 8px;text-transform:uppercase;align-self:flex-start}
+.ob-bdg{font-weight:600;font-size:12px;letter-spacing:.2em;padding:2px 8px;text-transform:uppercase;align-self:flex-start;border:1px solid #C9C2B2;color:#C9C2B2}
+.ob-bdg-pay-listed{color:#5DBB6B;border-color:#5DBB6B}
+.ob-bdg-pay-requested{color:#ECBF31;border-color:#ECBF31}
+.ob-bdg-pay-not-provided{color:#F28B87;border-color:#F28B87}
+.ob-bdg-shared-by-btgm{color:#C3B1F0;border-color:#C3B1F0}
+.ob-bdg-details-pending{color:#ECBF31;border-color:#ECBF31;border-style:dashed}
+.ob-legend{max-width:720px;width:100%;border:1px solid #3A3A3A;background:#0E0E0E;padding:14px 18px;box-sizing:border-box}
+.ob-legend summary{cursor:pointer;font-weight:600;color:#FFFFFF;min-height:32px;display:flex;align-items:center}
+.ob-legend dl{margin:12px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 16px;font-size:15px;line-height:24px;align-items:start}
+.ob-legend dt,.ob-legend dd{margin:0}
+.ob-legend p{margin-top:12px;font-size:15px;line-height:24px}
+@media (max-width:760px){.ob-legend dl{grid-template-columns:minmax(0,1fr);gap:4px}.ob-legend dd{margin-bottom:10px}}
 .ob-tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .mb-ghost{background:transparent;color:#FFFFFF;border:1px solid #8A857A;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:10px 24px;cursor:pointer;min-height:44px}
 [hidden]{display:none!important}
@@ -125,6 +137,18 @@ form,fieldset,section,div,li,figure{min-width:0}
 <button type="button" data-type="Job" aria-pressed="false">Jobs</button>
 </div>
 <div class="ob-list" id="ob-list" aria-live="polite"><p class="ob-note">Loading the board...</p></div>
+<details class="ob-legend">
+<summary>What the badges mean</summary>
+<dl>
+<dt><span class="ob-ver">Verified</span></dt><dd>A poster BTGM knows and has chosen by hand.</dd>
+<dt><span class="ob-bdg ob-bdg-pay-listed">Pay listed</span></dt><dd>The posting states the pay or a pay range.</dd>
+<dt><span class="ob-bdg ob-bdg-pay-requested">Pay requested</span></dt><dd>The pay was not stated. BTGM has asked the company and will update the posting when it answers.</dd>
+<dt><span class="ob-bdg ob-bdg-pay-not-provided">Pay not provided</span></dt><dd>BTGM asked and did not get a pay rate. Ask about pay before you commit.</dd>
+<dt><span class="ob-bdg ob-bdg-shared-by-btgm">Shared by BTGM</span></dt><dd>BTGM found this call and shared it. The company did not post it here itself.</dd>
+<dt><span class="ob-bdg ob-bdg-details-pending">Details pending</span></dt><dd>Some details are still being confirmed.</dd>
+</dl>
+<p>Badges state facts about a posting. BTGM does not rate companies. BTGM asks every company for its pay on behalf of its members.</p>
+</details>
 <p class="ob-note" style="max-width: 720px">BTGM reviews each posting before it appears, but we do not run these projects. Check the details with the organization before you commit. Members: <a href="/members">sign in</a> to see how to apply. Not a member yet? <a href="/members">Ask to join</a>.</p>
 
 <h2 id="post" style="font-family: Archivo, 'Arial Black', sans-serif; font-stretch: 125%; font-weight: 900; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1; color: #ECBF31; padding-top: 28px">POST AN OPPORTUNITY</h2>
@@ -211,7 +235,7 @@ function offerApply(box,it,code){if(!it.acceptsSubmissions)return;var wrap=el('d
 function askCode(box,it,note){box.textContent='';box.className='';if(signInOn){var sp=el('p');var sa=el('a','ob-btn','Sign in to see how to apply');sa.href='/members';sa.style.display='inline-block';sp.appendChild(sa);box.appendChild(sp);if(!codeOn){if(note)box.appendChild(el('p','ob-note',note));return}box.appendChild(el('p','ob-note','Or use the member code:'))}var f=el('form','ob-row');f.style.alignItems='flex-end';var l=el('label',null,'Member code');l.style.cssText='display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px;color:#fff;flex:0 1 260px';var i=el('input');i.type='password';i.required=true;i.autocomplete='off';i.style.cssText='background:#000;color:#EDEAE3;border:1px solid #8A857A;border-radius:4px;font:inherit;font-size:16px;padding:10px 12px';l.appendChild(i);var b=el('button',signInOn?'mb-ghost':'ob-btn','Show how to apply');b.type='submit';f.appendChild(l);f.appendChild(b);box.appendChild(f);if(note)box.appendChild(el('p','ob-note',note));f.addEventListener('submit',function(e){e.preventDefault();load(box,it,i.value)});if(!signInOn)i.focus()}
 function load(box,it,code){box.textContent='';box.appendChild(el('p','ob-note','Checking...'));fetch('/api/opportunity-contact',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:it.id,code:code})}).then(function(r){return r.json().then(function(d){return{ok:r.ok,status:r.status,d:d}})}).then(function(x){if(x.ok){if(code)setCode(code);showContact(box,x.d);offerApply(box,it,code)}else if(x.status===401){setCode('');me=null;askCode(box,it,code?x.d.error:'')}else{box.textContent='';box.appendChild(el('p','ob-note',x.d.error||'Something went wrong. Try again soon.'))}}).catch(function(){box.textContent='';box.appendChild(el('p','ob-note','Something went wrong. Try again soon.'))})}
 function render(){list.textContent='';var shown=items.filter(function(it){return !filter||it.type===filter});if(!shown.length){list.appendChild(el('p','ob-note',items.length?'Nothing of that type right now.':'No open postings right now. Check back soon, or post one below.'));return}
-shown.forEach(function(it){var c=el('article','ob-card'+(it.featured?' feat':''));var tg=el('div','ob-tags');tg.appendChild(el('span','ob-tag',(it.featured?'Featured · ':'')+(LABEL[it.type]||it.type||'Opportunity')));if(it.verified)tg.appendChild(el('span','ob-ver','Verified'));c.appendChild(tg);c.appendChild(el('h3',null,it.title));var m=el('div','ob-meta');meta(m,'Who',it.organization);meta(m,'Where',it.location);meta(m,'Pay',[it.compensation&&it.compensation!=='Not stated'?it.compensation:'',it.payDetails].filter(Boolean).join(', '));meta(m,'Apply by',it.deadline?fmt(it.deadline):'');meta(m,'Dates',it.eventDates);meta(m,'Contract',it.contract);meta(m,'Send',(it.materials||[]).join(', '));if(m.childNodes.length)c.appendChild(m);if(it.description)c.appendChild(el('p','ob-desc',it.description));var box=el('div');var b=el('button','ob-btn','How to apply (members)');b.type='button';b.addEventListener('click',function(){b.remove();var code=getCode();if(me||code)load(box,it,me?'':code);else askCode(box,it)});c.appendChild(b);c.appendChild(box);list.appendChild(c)})}
+shown.forEach(function(it){var c=el('article','ob-card'+(it.featured?' feat':''));var tg=el('div','ob-tags');tg.appendChild(el('span','ob-tag',(it.featured?'Featured · ':'')+(LABEL[it.type]||it.type||'Opportunity')));if(it.verified)tg.appendChild(el('span','ob-ver','Verified'));(it.badges||[]).forEach(function(b){tg.appendChild(el('span','ob-bdg ob-bdg-'+b.toLowerCase().replace(/[^a-z]+/g,'-'),b))});c.appendChild(tg);c.appendChild(el('h3',null,it.title));var m=el('div','ob-meta');meta(m,'Who',it.organization);meta(m,'Where',it.location);meta(m,'Pay',[it.compensation&&it.compensation!=='Not stated'?it.compensation:'',it.payDetails].filter(Boolean).join(', '));meta(m,'Apply by',it.deadline?fmt(it.deadline):'');meta(m,'Dates',it.eventDates);meta(m,'Contract',it.contract);meta(m,'Send',(it.materials||[]).join(', '));if(m.childNodes.length)c.appendChild(m);if(it.description)c.appendChild(el('p','ob-desc',it.description));var box=el('div');var b=el('button','ob-btn','How to apply (members)');b.type='button';b.addEventListener('click',function(){b.remove();var code=getCode();if(me||code)load(box,it,me?'':code);else askCode(box,it)});c.appendChild(b);c.appendChild(box);list.appendChild(c)})}
 document.getElementById('ob-filters').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;filter=b.getAttribute('data-type');[].forEach.call(this.querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});render()});
 fetch('/api/member/me',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.member)me=d.member}).catch(function(){});
 fetch('/api/opportunities').then(function(r){return r.json()}).then(function(d){items=d.items||[];signInOn=!!d.signInOn;codeOn=d.codeOn!==false;if(d.submissionsOn){var sb=document.getElementById('ob-sub');if(sb)sb.hidden=false}if(d.error&&!items.length){list.textContent='';list.appendChild(el('p','ob-note',d.error))}else render()}).catch(function(){list.textContent='';list.appendChild(el('p','ob-note','The board is not available right now. Please try again soon.'))});
