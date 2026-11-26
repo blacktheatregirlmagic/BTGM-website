@@ -5,6 +5,9 @@ import { notion, settings, text, select, json, todayISO } from "./_notion.mjs";
 import { submissionsOn } from "./opportunity-apply.mjs";
 import { configured as signInOn, codeOn } from "./_members.mjs";
 
+const PAY_WAIT_DAYS = 7;
+const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
+
 export default async () => {
   try {
     const { db } = settings();
@@ -45,8 +48,12 @@ export default async () => {
       const paying = comp === "Paid" || comp === "Stipend";
       const hasPay = !!text(p["Pay details"]).trim();
       const badges = [];
-      if (tags.includes("Pay not provided")) badges.push("Pay not provided");
-      else if (paying && hasPay) badges.push("Pay listed");
+      // BTGM shares auditions and jobs even when the pay is missing, and asks the company for it.
+      // Seven days after "Pay asked on" with no pay filled in, the badge changes by itself.
+      const asked = p["Pay asked on"]?.date?.start || "";
+      const waitedOut = !!asked && daysBetween(asked.slice(0, 10), today) >= PAY_WAIT_DAYS;
+      if (paying && hasPay) badges.push("Pay listed");
+      else if (tags.includes("Pay not provided") || waitedOut) badges.push("Pay not provided");
       else if (paying || comp === "Not stated" || !comp) badges.push("Pay requested");
       for (const t of ["Shared by BTGM", "Details pending"]) if (tags.includes(t)) badges.push(t);
       return {
