@@ -27,3 +27,8 @@ create index if not exists members_status_idx on public.members (status);
 create index if not exists members_invited_by_idx on public.members (invited_by);
 
 alter table public.members enable row level security;
+
+-- This project does not open new tables to the API automatically.
+-- Only the server role, used by the site's functions, may touch the member list.
+revoke all on public.members from anon, authenticated;
+grant select, insert, update, delete on public.members to service_role;
