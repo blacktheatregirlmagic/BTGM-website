@@ -10,10 +10,30 @@ Pages are plain HTML, one file per page. Images are in `site/assets/`.
 
 - `/api/opportunities` lists postings with Status "Approved" whose deadline has not passed
 - `/api/opportunity-submit` saves a new posting as "Pending"
-- `/api/opportunity-contact` returns "How to apply" and the link, only with the member code
+- `/api/opportunity-contact` returns "How to apply" and the link, for members only: a signed-in member, or anyone with the member code while `BTGM_MEMBER_CODE` is still set. Delete that variable in Netlify to retire the code
 
-- `/api/opportunity-apply` is "Submit me": with the member code, it emails a member's name, links and note to the posting's casting contact, then counts the submission on the posting in Notion. No files are stored. It stays switched off until the two email variables below are set.
+- `/api/opportunity-apply` is "Submit directly": for members only (same rule as above), it emails a member's name, links and note to the posting's casting contact, then counts the submission on the posting in Notion. No files are stored. It stays switched off until the two email variables below are set.
 
 Netlify environment variables: `NOTION_TOKEN`, `NOTION_OPPORTUNITIES_DB`, `BTGM_MEMBER_CODE`.
 
 For "Submit me" (optional): `RESEND_API_KEY` and `BTGM_FROM_EMAIL`, for example `Black Theatre Girl Magic <submissions@blacktheatregirlmagic.com>`.
+
+## Member space
+
+`/members` is where BTGM members sign in. There are no passwords: a member types her email and gets a one-time link.
+
+- `/members` sign in, or ask to join
+- `/members/confirm` the page a sign-in email opens
+- `/members/home` the member space: Opportunity Board, her three invites, and for the BTGM team the requests waiting for review
+
+The member list lives in the Supabase project `btgm-members`, in one table, `members`. `supabase/schema.sql` creates it. The browser can never read that table. Only the functions in `netlify/functions/member-*.mjs` can, and they keep a member signed in with two cookies that page scripts cannot read.
+
+How someone gets in:
+
+- **Founding members** (from the original Facebook group) are added to the list as approved, then sign in with that email.
+- **Invites**: each member can bring in three people, who are approved right away.
+- **Requests**: anyone else asks to join and waits for the BTGM team to approve or decline.
+
+A member whose status is changed to `removed` in the table is locked out on her next click. Setting `is_team` to true on a member shows her the review queue.
+
+Netlify environment variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, plus `RESEND_API_KEY` and `BTGM_FROM_EMAIL` for the emails.

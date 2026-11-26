@@ -1,26 +1,19 @@
 // POST /api/opportunity-apply  { id, code, name, email, headshot, resume, reel, note, confirm }
-// "Submit me": a BTGM member sends her details and links to the casting contact for one posting.
+// "Submit directly": a BTGM member sends her details and links to the casting contact for one posting.
+// Members only: a signed-in member, or the member code while that is still switched on.
 // BTGM emails the contact, marked as coming through BTGM. No files are stored, only links are passed along.
 //
 // Needs two Netlify environment variables, and stays switched off until both are set:
 //   RESEND_API_KEY     key for the Resend email service
 //   BTGM_FROM_EMAIL    the address submissions come from, e.g. "Black Theatre Girl Magic <submissions@blacktheatregirlmagic.com>"
-import { timingSafeEqual } from "node:crypto";
-import { notion, text, select, json, todayISO } from "./_notion.mjs";
+import { notion, text, select, todayISO } from "./_notion.mjs";
+import { json as reply, memberAccess } from "./_members.mjs";
 
 const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const isUrl = (s) => { try { return ["http:", "https:"].includes(new URL(s).protocol); } catch { return false; } };
 const oneLine = (s) => String(s || "").replace(/[\r\n]+/g, " ").trim();
 
 export const submissionsOn = () => !!(process.env.RESEND_API_KEY && process.env.BTGM_FROM_EMAIL);
-
-function codeMatches(given) {
-  const real = process.env.BTGM_MEMBER_CODE || "";
-  if (!real) return false;
-  const a = Buffer.from(String(given || "").trim().toLowerCase());
-  const b = Buffer.from(real.trim().toLowerCase());
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 export function buildEmail(posting, m) {
   const lines = [
@@ -49,17 +42,18 @@ export function buildEmail(posting, m) {
 }
 
 export default async (req) => {
-  if (req.method !== "POST") return json({ error: "Use POST" }, 405);
+  if (req.method !== "POST") return reply({ error: "Use POST" }, 405);
   let f;
   try {
     f = await req.json();
   } catch {
-    return json({ error: "Bad request" }, 400);
+    return reply({ error: "Bad request" }, 400);
   }
-  if (!f || typeof f !== "object") return json({ error: "Bad request" }, 400);
-  if (!codeMatches(f.code)) {
-    return json({ error: "That member code didn't work. Members can get the code from BTGM." }, 401);
-  }
+  if (!f || typeof f !== "object") return reply({ error: "Bad request" }, 400);
+  const access = await memberAccess(req, f.code);
+  if (!access.ok) return reply({ error: access.error }, 401);
+  // Every answer from here on carries the member's renewed sign-in, if it was renewed
+  const json = (data, status = 200) => reply(data, status, access.cookies);
   if (!submissionsOn()) return json({ error: "Direct submissions aren't switched on yet." }, 503);
 
   // Spam trap: real people never fill this hidden field
@@ -133,14 +127,15 @@ export default async (req) => {
   try {
     await notion(`pages/${id}`, "PATCH", { properties: { "BTGM submissions": { number: posting.count + 1 } } });
     const when = new Date().toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
-    const record = [`Submission sent ${when}: ${m.name} <${m.email}>`, m.headshot, m.resume, m.reel].filter(Boolean).join(" | ");
+    const how = access.member ? `signed in as ${access.member.email}` : "used the member code";
+    const record = [`Submission sent ${when}: ${m.name} <${m.email}> (${how})`, m.headshot, m.resume, m.reel].filter(Boolean).join(" | ");
     await notion(`blocks/${id}/children`, "PATCH", {
       children: [{ object: "block", type: "paragraph", paragraph: { rich_text: [{ type: "text", text: { content: record.slice(0, 1900) } }] } }],
     });
   } catch (err) {
     console.error(err);
   }
-  return json({ ok: true }, 200, { "Cache-Control": "no-store" });
+  return json({ ok: true });
 };
 
 export const config = { path: "/api/opportunity-apply" };

@@ -2,7 +2,8 @@
 // Anyone can submit a posting. It lands in Notion as "Pending" and goes live only when BTGM approves it.
 //
 // BTGM posting rules enforced here (the form checks them too, but this is the one that counts):
-//   - every posting states pay: Paid, Stipend or Unpaid
+//   - a posting sent in through the form states pay: Paid, Stipend or Unpaid, with the amount
+//     (calls BTGM shares itself can go up without pay; the board badges them while BTGM asks)
 //   - Paid and Stipend postings give the amount or a range
 //   - Unpaid is only for community theatre and independent projects;
 //     a theatre company or business may not post unpaid work

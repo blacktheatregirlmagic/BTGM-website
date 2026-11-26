@@ -3,6 +3,10 @@
 // Contact details are never included here; members get them from /api/opportunity-contact.
 import { notion, settings, text, select, json, todayISO } from "./_notion.mjs";
 import { submissionsOn } from "./opportunity-apply.mjs";
+import { configured as signInOn, codeOn } from "./_members.mjs";
+
+const PAY_WAIT_DAYS = 7;
+const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
 
 export default async () => {
   try {
@@ -37,6 +41,21 @@ export default async () => {
     const on = submissionsOn();
     const items = results.map((r) => {
       const p = r.properties;
+      // Badges state facts about a posting. They are not ratings of the company.
+      // The pay badge is worked out here; the others are ticked by the BTGM team in Notion.
+      const tags = (p["Badges"]?.multi_select || []).map((m) => m.name);
+      const comp = select(p["Compensation"]);
+      const paying = comp === "Paid" || comp === "Stipend";
+      const hasPay = !!text(p["Pay details"]).trim();
+      const badges = [];
+      // BTGM shares auditions and jobs even when the pay is missing, and asks the company for it.
+      // Seven days after "Pay asked on" with no pay filled in, the badge changes by itself.
+      const asked = p["Pay asked on"]?.date?.start || "";
+      const waitedOut = !!asked && daysBetween(asked.slice(0, 10), today) >= PAY_WAIT_DAYS;
+      if (paying && hasPay) badges.push("Pay listed");
+      else if (tags.includes("Pay not provided") || waitedOut) badges.push("Pay not provided");
+      else if (paying || comp === "Not stated" || !comp) badges.push("Pay requested");
+      for (const t of ["Shared by BTGM", "Details pending"]) if (tags.includes(t)) badges.push(t);
       return {
         id: r.id,
         title: text(p["Title"]),
@@ -50,6 +69,7 @@ export default async () => {
         description: text(p["Description"]),
         featured: !!p["Featured"]?.checkbox,
         verified: !!p["Verified"]?.checkbox,
+        badges,
         materials: (p["Materials"]?.multi_select || []).map((m) => m.name),
         contract: select(p["Contract"]),
         // The casting email itself is never sent to the browser
@@ -62,7 +82,7 @@ export default async () => {
     const payRank = { Paid: 0, Stipend: 1, Unpaid: 2 };
     const rank = (it) => (it.featured ? 0 : 10) + (payRank[it.compensation] ?? 3);
     items.sort((a, b) => rank(a) - rank(b));
-    return json({ items, submissionsOn: on }, 200, { "Cache-Control": "public, max-age=300" });
+    return json({ items, submissionsOn: on, signInOn: signInOn(), codeOn: codeOn() }, 200, { "Cache-Control": "public, max-age=300" });
   } catch (err) {
     console.error(err);
     return json({ items: [], error: "The board is not available right now." }, 503);
