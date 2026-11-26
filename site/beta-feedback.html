@@ -171,34 +171,6 @@ fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlenco
 })();
 </script>
 </main>
-<script>
-
-async function api(path, body) {
-  const res = await fetch(path, body === undefined ? { credentials: 'same-origin' } : {
-    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, data };
-}
-function say(el, text, good) { el.textContent = text; el.style.color = good ? '#5DBB6B' : '#F0544F'; el.hidden = false; }
-
-api('/api/member/me').then((r) => { if (r.ok) location.replace('/members/home'); });
-
-function wire(formId, msgId, path, done) {
-  const form = document.getElementById(formId), msg = document.getElementById(msgId), btn = form.querySelector('button');
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    btn.disabled = true; msg.hidden = true;
-    const r = await api(path, Object.fromEntries(new FormData(form)));
-    btn.disabled = false;
-    if (r.ok) { say(msg, done, true); form.reset(); }
-    else say(msg, r.data.error || 'Something went wrong. Please try again.', false);
-  });
-}
-wire('signin', 'signin-msg', '/api/member/signin', 'If that email is on the member list, a sign-in link is on its way. It can take a minute, and it may land in spam.');
-wire('join', 'join-msg', '/api/member/join', 'Thank you. Your request is with the BTGM team.');
-
-</script>
 <footer style="background: #000000; border-top: 1px solid #2A2A2A">
 <div class="r102837" style="max-width: 1160px; margin: 0 auto; padding: 18px 32px 0; display: flex; flex-direction: column; gap: 4px">
 <p style="font-weight: 300; font-size: 14px; line-height: 22px; color: #D8D4CB; max-width: 860px">Black Theatre Girl Magic (BTGM) is an Orlando 501(c)(3) nonprofit, founded in 2017 as a network for Black and Brown women in the performing arts and a registered nonprofit since March 2021.</p>
