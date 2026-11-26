@@ -10,9 +10,9 @@ Pages are plain HTML, one file per page. Images are in `site/assets/`.
 
 - `/api/opportunities` lists postings with Status "Approved" whose deadline has not passed
 - `/api/opportunity-submit` saves a new posting as "Pending"
-- `/api/opportunity-contact` returns "How to apply" and the link, only with the member code
+- `/api/opportunity-contact` returns "How to apply" and the link, for members only: a signed-in member, or anyone with the member code while `BTGM_MEMBER_CODE` is still set. Delete that variable in Netlify to retire the code
 
-- `/api/opportunity-apply` is "Submit me": with the member code, it emails a member's name, links and note to the posting's casting contact, then counts the submission on the posting in Notion. No files are stored. It stays switched off until the two email variables below are set.
+- `/api/opportunity-apply` is "Submit directly": for members only (same rule as above), it emails a member's name, links and note to the posting's casting contact, then counts the submission on the posting in Notion. No files are stored. It stays switched off until the two email variables below are set.
 
 Netlify environment variables: `NOTION_TOKEN`, `NOTION_OPPORTUNITIES_DB`, `BTGM_MEMBER_CODE`.
 

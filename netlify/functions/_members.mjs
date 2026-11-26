@@ -8,6 +8,8 @@
 // The member list is only ever read here, on the server. The browser holds two
 // sign-in cookies it cannot read (HttpOnly) and nothing else.
 
+import { timingSafeEqual } from "node:crypto";
+
 export const INVITES_PER_MEMBER = 3;
 const AT = "btgm_at";
 const RT = "btgm_rt";
@@ -191,3 +193,34 @@ export const linkTooSoon = (member) =>
 
 // What the browser is allowed to know about a member
 export const publicMember = (m) => ({ name: m.name, email: m.email, isTeam: !!m.is_team, source: m.source });
+
+// ---- Members-only parts of the Opportunity Board ---------------------------
+
+// The shared member code still works for as long as BTGM_MEMBER_CODE is set in Netlify.
+// Delete that variable to retire the code and make sign-in the only way in.
+export const codeOn = () => !!(process.env.BTGM_MEMBER_CODE || "").trim();
+function codeMatches(given) {
+  const real = (process.env.BTGM_MEMBER_CODE || "").trim().toLowerCase();
+  if (!real) return false;
+  const a = Buffer.from(String(given || "").trim().toLowerCase());
+  const b = Buffer.from(real);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+// A signed-in member gets in. So does anyone with the member code, while the code is on.
+// Returns { ok, member, cookies, error }. `member` is null when the code was used.
+export async function memberAccess(req, code) {
+  if (configured() && /btgm_(at|rt)=/.test(req.headers.get("cookie") || "")) {
+    try {
+      const s = await signedIn(req);
+      if (s) return { ok: true, member: s.member, cookies: s.cookies };
+    } catch (err) {
+      console.error(err);
+    }
+  }
+  if (codeMatches(code)) return { ok: true, member: null, cookies: [] };
+  const error = String(code || "").trim()
+    ? "That member code didn't work. Sign in instead, or get the current code from BTGM."
+    : "This part is for BTGM members. Please sign in.";
+  return { ok: false, member: null, cookies: [], error };
+}

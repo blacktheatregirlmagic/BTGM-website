@@ -3,6 +3,7 @@
 // Contact details are never included here; members get them from /api/opportunity-contact.
 import { notion, settings, text, select, json, todayISO } from "./_notion.mjs";
 import { submissionsOn } from "./opportunity-apply.mjs";
+import { configured as signInOn, codeOn } from "./_members.mjs";
 
 export default async () => {
   try {
@@ -62,7 +63,7 @@ export default async () => {
     const payRank = { Paid: 0, Stipend: 1, Unpaid: 2 };
     const rank = (it) => (it.featured ? 0 : 10) + (payRank[it.compensation] ?? 3);
     items.sort((a, b) => rank(a) - rank(b));
-    return json({ items, submissionsOn: on }, 200, { "Cache-Control": "public, max-age=300" });
+    return json({ items, submissionsOn: on, signInOn: signInOn(), codeOn: codeOn() }, 200, { "Cache-Control": "public, max-age=300" });
   } catch (err) {
     console.error(err);
     return json({ items: [], error: "The board is not available right now." }, 503);
