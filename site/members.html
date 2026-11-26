@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/app/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/app/icon-180.png">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="BTGM">
+<title>Member Space | Black Theatre Girl Magic</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Sacramento&family=Poppins:wght@300;400;600&display=swap">
+<style>
+
+body{margin:0;background:#000000;color:#EDEAE3;font-family:Poppins,"Helvetica Neue",Arial,sans-serif;font-weight:300;font-size:18px;line-height:29px}
+h1,h2,h3,p,ol,ul{margin:0;padding:0;font-weight:inherit}
+a{color:#ECBF31}a:hover{color:#FFFFFF}
+.backdrop{background-image:none;background-repeat:no-repeat;background-position:center top;background-size:auto 780px}
+
+.mhead{display:none}
+.mmenu summary::-webkit-details-marker{display:none}
+@media (max-width:760px){
+.backdrop{background-image:none;background-repeat:no-repeat;background-position:center top;background-size:auto 468px}
+body{overflow-wrap:break-word}
+img{max-width:100%}
+form,fieldset,section,div,li,figure{min-width:0}
+.mscroll{flex-wrap:nowrap!important;overflow-x:auto;white-space:nowrap}
+.mscroll>*{flex:0 0 auto}
+.dhead{display:none}
+.mhead{display:block}
+.wm{height:0}
+.wm img{display:none!important}
+.r14b0e0{padding:28px 18px 56px 18px!important}
+.rfbf1b8{font-size:32px!important}
+.rb6611f{font-size:18px!important;line-height:29px!important}
+.ra482ba{font-size:18px!important}
+.r65ac80{padding:24px 22px 24px 22px!important}
+.r462190{font-size:17px!important}
+.r102837{padding:18px 18px 0px 18px!important}
+.r20faa6{gap:10px 20px!important;padding:12px 18px 12px 18px!important}
+.r9f4402{padding:12px 0px 12px 0px!important}
+.rfb7316{padding:10px 28px 10px 28px!important}
+}
+
+.ob-filters{display:flex;flex-wrap:wrap;gap:10px}
+.ob-filters button{background:transparent;color:#FFFFFF;border:1px solid #8A857A;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:8px 20px;cursor:pointer}
+.ob-filters button[aria-pressed="true"]{background:#ECBF31;border-color:#ECBF31;color:#050505}
+.ob-list{display:flex;flex-direction:column;gap:18px;width:100%}
+.ob-card{background:#0E0E0E;border:1px solid #3A3A3A;border-top:5px solid #ECBF31;padding:24px 22px;display:flex;flex-direction:column;gap:10px}
+.ob-card.feat{border-top-color:#F0544F}
+.ob-tag{font-weight:600;font-size:12px;letter-spacing:.25em;color:#ECBF31;text-transform:uppercase}
+.ob-card h3{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:20px;line-height:1.2;color:#FFFFFF;text-transform:uppercase}
+.ob-meta{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px;line-height:24px;color:#C9C2B2}
+.ob-meta b{font-weight:600;color:#FFFFFF}
+.ob-desc{font-size:16px;line-height:26px;white-space:pre-line}
+.ob-btn{align-self:flex-start;background:#ECBF31;color:#050505;border:0;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:10px 24px;cursor:pointer;text-decoration:none}
+.ob-contact{background:#000;border-left:4px solid #5DBB6B;padding:14px 16px;font-size:16px;line-height:26px;white-space:pre-line;overflow-wrap:anywhere}
+.ob-form{background:#0E0E0E;border:1px solid #3A3A3A;padding:32px;box-sizing:border-box;width:100%;display:flex;flex-direction:column;gap:18px}
+.ob-form label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px;color:#FFFFFF}
+.ob-form input,.ob-form select,.ob-form textarea{background:#000;color:#EDEAE3;border:1px solid #8A857A;border-radius:4px;font:inherit;font-weight:300;font-size:16px;padding:10px 12px;box-sizing:border-box;width:100%}
+.ob-form textarea{min-height:120px}
+.ob-row{display:flex;flex-wrap:wrap;gap:18px}.ob-row>label{flex:1 1 220px}
+.ob-note{font-size:15px;line-height:24px;color:#C9C2B2}
+.ob-msg{font-weight:600}
+.ob-form fieldset{border:1px solid #8A857A;border-radius:4px;margin:0;padding:14px 16px;display:flex;flex-wrap:wrap;gap:6px 26px;min-width:0}
+.ob-form legend{font-weight:600;font-size:15px;color:#FFFFFF;padding:0 6px}
+.ob-form label.ob-check{flex-direction:row;align-items:center;gap:10px;font-weight:300;font-size:16px;min-height:44px}
+.ob-form input[type=checkbox]{width:22px;height:22px;flex:none;padding:0;accent-color:#ECBF31}
+.ob-why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%}
+.ob-why div{background:#0E0E0E;border:1px solid #3A3A3A;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
+.ob-why b{color:#ECBF31;font-weight:600;font-size:17px;line-height:24px}
+.ob-why span{font-size:16px;line-height:26px}
+@media (max-width:760px){.ob-why{grid-template-columns:minmax(0,1fr)}}
+.ob-rules{border:1px solid #ECBF31;padding:18px 20px;max-width:720px;box-sizing:border-box}
+.ob-rules b{color:#ECBF31;font-weight:600}
+.ob-rules ul{margin:8px 0 0;padding-left:20px;font-size:16px;line-height:26px}
+.ob-ver{font-weight:600;font-size:12px;letter-spacing:.2em;color:#5DBB6B;border:1px solid #5DBB6B;padding:2px 8px;text-transform:uppercase;align-self:flex-start}
+.ob-tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+[hidden]{display:none!important}
+.ob-hp{position:absolute;left:-9999px}
+@media (max-width:760px){.ob-form{padding:22px 18px}.ob-main{padding:28px 18px 56px!important}.ob-h1{font-size:32px!important}}
+
+.mb-wrap{max-width:1000px;margin:0 auto;padding:44px 28px 96px;display:flex;flex-direction:column;align-items:flex-start;gap:24px;text-align:left}
+.mb-eyebrow{font-weight:600;font-size:13px;line-height:18px;letter-spacing:.3em;color:#ECBF31;text-transform:uppercase}
+.mb-h1{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:clamp(32px,4.6vw,52px);line-height:1;color:#FFFFFF;text-transform:uppercase;overflow-wrap:anywhere}
+.mb-h2{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:22px;line-height:1.2;color:#FFFFFF;text-transform:uppercase}
+.mb-lead{font-size:20px;line-height:31px;max-width:720px;color:#FFFFFF}
+.mb-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;width:100%;align-items:start}
+.mb-list{list-style:none;display:flex;flex-direction:column;gap:12px;width:100%}
+.mb-row{background:#000;border:1px solid #3A3A3A;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:16px;line-height:26px;overflow-wrap:anywhere}
+.mb-row b{font-weight:600;color:#FFFFFF}
+.mb-row .mb-quote{white-space:pre-line;color:#C9C2B2}
+.mb-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.mb-ghost{background:transparent;color:#FFFFFF;border:1px solid #8A857A;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:10px 24px;cursor:pointer;min-height:44px}
+.ob-btn{min-height:44px}
+.ob-btn[disabled],.mb-ghost[disabled]{opacity:.5;cursor:default}
+.mb-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;width:100%}
+@media (max-width:760px){.mb-two{grid-template-columns:minmax(0,1fr)}.mb-wrap{padding:28px 18px 56px}}
+</style>
+</head>
+<body>
+<div style="background: #000000; color: #EDEAE3">
+<header class="dhead" style="background: #000000">
+<div style="max-width: 1160px; margin: 0 auto; padding: 10px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 40px">
+<a href="/" style="text-decoration: none; display: flex"><img alt="Black Theatre Girl Magic" src="/assets/btgm-wordmark-white.png" style="height: 46px; width: auto; display: block"/></a>
+<nav aria-label="Main" style="flex: 1 1 520px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 28px">
+<a href="/" style="color: #FFFFFF; text-decoration: none; font-weight: 300; font-size: 16px; padding: 12px 0">Home</a>
+<a href="/about" style="color: #FFFFFF; text-decoration: none; font-weight: 300; font-size: 16px; padding: 12px 0">About</a>
+<a href="/programs" style="color: #FFFFFF; text-decoration: none; font-weight: 300; font-size: 16px; padding: 12px 0">Programs</a>
+<a href="/juneteenth" style="color: #FFFFFF; text-decoration: none; font-weight: 300; font-size: 16px; padding: 12px 0">Juneteenth</a>
+<a href="/resources" style="color: #FFFFFF; text-decoration: none; font-weight: 300; font-size: 16px; padding: 12px 0">Resources</a>
+<a href="/opportunities" style="color: #FFFFFF; text-decoration: none; font-weight: 300; font-size: 16px; padding: 12px 0">Opportunities</a>
+<a href="/get-involved" style="color: #FFFFFF; text-decoration: none; font-weight: 300; font-size: 16px; padding: 12px 0">Get Involved</a>
+</nav>
+</div>
+</header><header class="mhead" style="background: #000000; border-bottom: 1px solid #2A2A2A; position: relative">
+<div style="padding: 8px 14px 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+<a href="/" style="text-decoration: none; display: flex"><img alt="Black Theatre Girl Magic" src="/assets/btgm-wordmark-white.png" style="height: 40px; width: auto; display: block"/></a>
+<div style="display: flex; align-items: center; gap: 10px">
+<a href="/get-involved#donate" style="background: #ECBF31; color: #050505; text-decoration: none; font-weight: 600; font-size: 15px; padding: 9px 20px 9px 20px; border-radius: 999px">Donate</a>
+<details class="mmenu"><summary aria-label="Menu" style="background: transparent; border: 1px solid #8A857A; border-radius: 6px; width: 46px; height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; cursor: pointer; list-style: none"><span style="display: block; width: 20px; height: 2px; background: #FFFFFF"></span><span style="display: block; width: 20px; height: 2px; background: #FFFFFF"></span><span style="display: block; width: 20px; height: 2px; background: #FFFFFF"></span></summary><nav aria-label="Main menu" style="position: absolute; left: 0; right: 0; top: 100%; background: #000000; z-index: 20; border-bottom: 1px solid #2A2A2A"><a href="/" style="display: block; color: #FFFFFF; text-decoration: none; font-size: 18px; padding: 14px 18px; border-top: 1px solid #2A2A2A">Home</a><a href="/about" style="display: block; color: #FFFFFF; text-decoration: none; font-size: 18px; padding: 14px 18px; border-top: 1px solid #2A2A2A">About</a><a href="/programs" style="display: block; color: #FFFFFF; text-decoration: none; font-size: 18px; padding: 14px 18px; border-top: 1px solid #2A2A2A">Programs</a><a href="/juneteenth" style="display: block; color: #FFFFFF; text-decoration: none; font-size: 18px; padding: 14px 18px; border-top: 1px solid #2A2A2A">Juneteenth</a><a href="/resources" style="display: block; color: #FFFFFF; text-decoration: none; font-size: 18px; padding: 14px 18px; border-top: 1px solid #2A2A2A">Resources</a><a href="/opportunities" style="display: block; color: #FFFFFF; text-decoration: none; font-size: 18px; padding: 14px 18px; border-top: 1px solid #2A2A2A">Opportunities</a><a href="/get-involved" style="display: block; color: #FFFFFF; text-decoration: none; font-size: 18px; padding: 14px 18px; border-top: 1px solid #2A2A2A">Get Involved</a></nav></details>
+</div>
+</div>
+</header>
+<main>
+<div class="mb-wrap">
+
+<p class="mb-eyebrow">For BTGM members</p>
+<h1 class="mb-h1">Member space</h1>
+<p class="mb-lead">Auditions, jobs, resources and community for Black and Brown women in the performing arts. Sign in with your email. There is no password to remember.</p>
+<div class="mb-two">
+<form class="ob-form" id="signin" novalidate>
+<h2 class="mb-h2">Sign in</h2>
+<label>Your email<input type="email" name="email" autocomplete="email" inputmode="email" required></label>
+<label class="ob-hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+<button class="ob-btn" type="submit">Email me a sign-in link</button>
+<p class="ob-msg" id="signin-msg" role="status" hidden></p>
+<p class="ob-note">Use the email BTGM has for you. If you were part of the BTGM Facebook group, that is the one you gave us there.</p>
+</form>
+<form class="ob-form" id="join" novalidate>
+<h2 class="mb-h2">Ask to join</h2>
+<p class="ob-note">Not a member yet? Tell us who you are. The BTGM team reads every request, and you will get an email if you are approved.</p>
+<label>Your name<input type="text" name="name" autocomplete="name" maxlength="120" required></label>
+<label>Your email<input type="email" name="email" autocomplete="email" inputmode="email" required></label>
+<label>Your work in the performing arts<textarea name="note" maxlength="1200" required placeholder="What you do, where you are based, and how you heard about BTGM. Links are welcome."></textarea></label>
+<label class="ob-hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+<button class="ob-btn" type="submit">Send my request</button>
+<p class="ob-msg" id="join-msg" role="status" hidden></p>
+</form>
+</div>
+
+</div>
+</main>
+<script>
+
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? { credentials: 'same-origin' } : {
+    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
+}
+function say(el, text, good) { el.textContent = text; el.style.color = good ? '#5DBB6B' : '#F0544F'; el.hidden = false; }
+
+api('/api/member/me').then((r) => { if (r.ok) location.replace('/members/home'); });
+
+function wire(formId, msgId, path, done) {
+  const form = document.getElementById(formId), msg = document.getElementById(msgId), btn = form.querySelector('button');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    btn.disabled = true; msg.hidden = true;
+    const r = await api(path, Object.fromEntries(new FormData(form)));
+    btn.disabled = false;
+    if (r.ok) { say(msg, done, true); form.reset(); }
+    else say(msg, r.data.error || 'Something went wrong. Please try again.', false);
+  });
+}
+wire('signin', 'signin-msg', '/api/member/signin', 'If that email is on the member list, a sign-in link is on its way. It can take a minute, and it may land in spam.');
+wire('join', 'join-msg', '/api/member/join', 'Thank you. Your request is with the BTGM team.');
+
+</script>
+<footer style="background: #000000; border-top: 1px solid #2A2A2A">
+<div class="r102837" style="max-width: 1160px; margin: 0 auto; padding: 18px 32px 0; display: flex; flex-direction: column; gap: 4px">
+<p style="font-weight: 300; font-size: 14px; line-height: 22px; color: #D8D4CB; max-width: 860px">Black Theatre Girl Magic (BTGM) is an Orlando 501(c)(3) nonprofit, founded in 2017 as a network for Black and Brown women in the performing arts and a registered nonprofit since March 2021.</p>
+<p style="font-weight: 300; font-size: 14px; line-height: 22px; color: #D8D4CB">Contact: <a href="mailto:blacktheatregirlmagic@gmail.com" style="color: inherit; font-weight: 600">blacktheatregirlmagic@gmail.com</a> or <a href="mailto:admin@blacktheatregirlmagic.com" style="color: inherit; font-weight: 600">admin@blacktheatregirlmagic.com</a></p>
+<p style="font-weight: 300; font-size: 14px; line-height: 22px; color: #D8D4CB">Mailing address: 200 E Robinson Street, Suite 1120-K91, Orlando, FL 32801</p>
+</div>
+<div class="r20faa6" style="max-width: 1160px; margin: 0 auto; padding: 12px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px">
+<div style="display: flex; gap: 20px">
+<a class="r9f4402" href="https://www.facebook.com/BlackTheatreGirlMagic/" style="color: #FFFFFF; font-weight: 300; font-size: 14px; padding: 12px 0">Facebook</a>
+<a class="r9f4402" href="https://www.instagram.com/blacktheatregirlmagic/" style="color: #FFFFFF; font-weight: 300; font-size: 14px; padding: 12px 0">Instagram</a>
+<a class="r9f4402" href="/get-involved#contact" style="color: #FFFFFF; font-weight: 300; font-size: 14px; padding: 12px 0">Contact</a>
+<a class="r9f4402" href="/news" style="color: #FFFFFF; font-weight: 300; font-size: 14px; padding: 12px 0">News</a>
+</div>
+<a class="rfb7316" href="/get-involved#donate" style="background: #ECBF31; color: #050505; text-decoration: none; font-weight: 600; font-size: 17px; padding: 10px 40px; border-radius: 999px">Donate</a>
+<p style="font-weight: 300; font-size: 14px; color: #D8D4CB">© 2026 Black Theatre Girl Magic, a volunteer-run 501(c)(3)</p>
+</div>
+</footer>
+</div>
+</body>
+</html>

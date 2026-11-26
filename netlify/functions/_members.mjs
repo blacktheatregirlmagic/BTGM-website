@@ -1,0 +1,193 @@
+// Shared helpers for the member app functions.
+// Settings come from Netlify environment variables:
+//   SUPABASE_URL               the btgm-members project address
+//   SUPABASE_PUBLISHABLE_KEY   public key, used to check a member's own session
+//   SUPABASE_SECRET_KEY        server-only key, used to read and write the member list
+//   RESEND_API_KEY, BTGM_FROM_EMAIL   for sign-in and welcome emails
+//
+// The member list is only ever read here, on the server. The browser holds two
+// sign-in cookies it cannot read (HttpOnly) and nothing else.
+
+export const INVITES_PER_MEMBER = 3;
+const AT = "btgm_at";
+const RT = "btgm_rt";
+
+export function json(data, status = 200, cookies = []) {
+  const headers = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  for (const c of cookies) headers.append("Set-Cookie", c);
+  return new Response(JSON.stringify(data), { status, headers });
+}
+
+export const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+export const oneLine = (s) => String(s || "").replace(/[\r\n]+/g, " ").trim();
+export const cleanEmail = (s) => oneLine(s).toLowerCase().slice(0, 200);
+
+export function configured() {
+  const e = process.env;
+  return !!(e.SUPABASE_URL && e.SUPABASE_PUBLISHABLE_KEY && e.SUPABASE_SECRET_KEY && e.RESEND_API_KEY && e.BTGM_FROM_EMAIL);
+}
+
+const base = () => process.env.SUPABASE_URL.replace(/\/+$/, "");
+
+// ---- Supabase calls -------------------------------------------------------
+
+async function sb(path, { method = "GET", body, key, bearer, headers = {} } = {}) {
+  const k = key || process.env.SUPABASE_SECRET_KEY;
+  const res = await fetch(`${base()}${path}`, {
+    method,
+    headers: { apikey: k, Authorization: `Bearer ${bearer || k}`, "Content-Type": "application/json", ...headers },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => null);
+  return { ok: res.ok, status: res.status, data };
+}
+
+// Member list (table public.members), always with the secret key
+export async function findMember(email) {
+  const r = await sb(`/rest/v1/members?email=eq.${encodeURIComponent(email)}&select=*&limit=1`);
+  if (!r.ok) throw new Error(`members read ${r.status}`);
+  return r.data?.[0] || null;
+}
+export async function listMembers(query) {
+  const r = await sb(`/rest/v1/members?${query}`);
+  if (!r.ok) throw new Error(`members list ${r.status}`);
+  return r.data || [];
+}
+export async function addMember(row) {
+  const r = await sb(`/rest/v1/members`, { method: "POST", body: row, headers: { Prefer: "return=representation" } });
+  if (!r.ok) throw new Error(`members add ${r.status}: ${r.data?.message || ""}`);
+  return r.data?.[0];
+}
+export async function updateMember(id, patch) {
+  const r = await sb(`/rest/v1/members?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH", body: patch, headers: { Prefer: "return=representation" },
+  });
+  if (!r.ok) throw new Error(`members update ${r.status}: ${r.data?.message || ""}`);
+  return r.data?.[0];
+}
+
+// One-time sign-in link for an email. Returns the pieces the confirm page needs.
+export async function makeSignInToken(email) {
+  const r = await sb(`/auth/v1/admin/generate_link`, { method: "POST", body: { type: "magiclink", email } });
+  const token = r.data?.hashed_token || r.data?.properties?.hashed_token;
+  const type = r.data?.verification_type || r.data?.properties?.verification_type || "magiclink";
+  if (!r.ok || !token) throw new Error(`sign-in link ${r.status}: ${r.data?.msg || r.data?.message || ""}`);
+  return { token, type };
+}
+export async function redeemSignInToken(token, type) {
+  const r = await sb(`/auth/v1/verify`, {
+    method: "POST", key: process.env.SUPABASE_PUBLISHABLE_KEY, body: { type, token_hash: token },
+  });
+  return r.ok && r.data?.access_token ? r.data : null;
+}
+async function userFor(accessToken) {
+  const r = await sb(`/auth/v1/user`, { key: process.env.SUPABASE_PUBLISHABLE_KEY, bearer: accessToken });
+  return r.ok && r.data?.email ? r.data : null;
+}
+async function refresh(refreshToken) {
+  const r = await sb(`/auth/v1/token?grant_type=refresh_token`, {
+    method: "POST", key: process.env.SUPABASE_PUBLISHABLE_KEY, body: { refresh_token: refreshToken },
+  });
+  return r.ok && r.data?.access_token ? r.data : null;
+}
+export async function endSession(accessToken) {
+  if (!accessToken) return;
+  await sb(`/auth/v1/logout?scope=local`, {
+    method: "POST", key: process.env.SUPABASE_PUBLISHABLE_KEY, bearer: accessToken,
+  }).catch(() => {});
+}
+
+// ---- Cookies and sessions -------------------------------------------------
+
+function readCookies(req) {
+  const out = {};
+  for (const part of (req.headers.get("cookie") || "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}
+const cookie = (name, value, maxAge) =>
+  `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+
+export function sessionCookies(session) {
+  return [
+    cookie(AT, session.access_token, Math.max(60, (session.expires_in || 3600) - 60)),
+    cookie(RT, session.refresh_token, 60 * 60 * 24 * 60),
+  ];
+}
+export const clearCookies = () => [cookie(AT, "", 0), cookie(RT, "", 0)];
+export const accessTokenOf = (req) => readCookies(req)[AT] || "";
+
+// Who is signed in? Returns { member, cookies } for an approved member, or null.
+// `cookies` must be passed to json() so a renewed session reaches the browser.
+export async function signedIn(req) {
+  const c = readCookies(req);
+  let cookies = [];
+  let user = c[AT] ? await userFor(c[AT]) : null;
+  if (!user && c[RT]) {
+    const fresh = await refresh(c[RT]);
+    if (fresh) {
+      user = fresh.user?.email ? fresh.user : await userFor(fresh.access_token);
+      cookies = sessionCookies(fresh);
+    }
+  }
+  if (!user) return null;
+  const member = await findMember(cleanEmail(user.email));
+  if (!member || member.status !== "approved") return null;
+  return { member, cookies };
+}
+
+// Forms must be sent from this site itself
+export function sameSite(req) {
+  const origin = req.headers.get("origin");
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === new URL(req.url).host;
+  } catch {
+    return false;
+  }
+}
+
+export async function readBody(req) {
+  try {
+    const b = await req.json();
+    return b && typeof b === "object" ? b : {};
+  } catch {
+    return {};
+  }
+}
+
+// ---- Email ----------------------------------------------------------------
+
+export async function sendEmail(to, subject, text) {
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: process.env.BTGM_FROM_EMAIL, to: [to], subject, text }),
+  });
+  if (!res.ok) throw new Error(`Email ${res.status}: ${await res.text().catch(() => "")}`);
+}
+
+const FOOT = [
+  "",
+  "Black Theatre Girl Magic is a network for Black and Brown women in the performing arts.",
+  "If you didn't ask for this email, you can ignore it.",
+].join("\n");
+
+// Emails a one-time sign-in link. `intro` is the opening line or lines.
+export async function sendSignInLink(req, member, subject, intro) {
+  const { token, type } = await makeSignInToken(member.email);
+  const link = `${new URL(req.url).origin}/members/confirm?t=${encodeURIComponent(token)}&k=${encodeURIComponent(type)}`;
+  const hello = member.name ? `Hello ${member.name.split(" ")[0]},` : "Hello,";
+  const text = [hello, "", intro, "", link, "", "The link works once and expires in an hour.", FOOT].join("\n");
+  await sendEmail(member.email, subject, text);
+  await updateMember(member.id, { last_link_at: new Date().toISOString() });
+}
+
+// A member can ask for a new link once a minute
+export const linkTooSoon = (member) =>
+  !!member.last_link_at && Date.now() - new Date(member.last_link_at).getTime() < 60_000;
+
+// What the browser is allowed to know about a member
+export const publicMember = (m) => ({ name: m.name, email: m.email, isTeam: !!m.is_team, source: m.source });
