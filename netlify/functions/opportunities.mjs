@@ -76,6 +76,11 @@ export default async () => {
         verified: !!p["Verified"]?.checkbox,
         badges,
         correctedOn: p["Corrected on"]?.date?.start?.slice(0, 10) || "",
+        // Answered questions only. Waiting questions and who asked stay in Notion.
+        qa: text(p["Questions and answers"]).split(/\n\s*\n/).map((block) => {
+          const m = block.trim().match(/^Q:\s*([\s\S]*?)\nA:\s*([\s\S]*)$/);
+          return m ? { q: m[1].trim(), a: m[2].trim() } : null;
+        }).filter(Boolean),
         materials: (p["Materials"]?.multi_select || []).map((m) => m.name),
         contract: select(p["Contract"]),
         agreements: (p["Union agreement"]?.multi_select || [])

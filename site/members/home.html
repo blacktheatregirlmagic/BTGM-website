@@ -146,6 +146,15 @@ form,fieldset,section,div,li,figure{min-width:0}
 <p class="ob-msg" id="team-msg" role="status" hidden></p>
 </section>
 
+<section class="ob-form" id="ques" hidden aria-labelledby="ques-h">
+<p class="ob-tag">BTGM team only</p>
+<h2 class="mb-h2" id="ques-h">Member questions to answer</h2>
+<p class="ob-note" id="ques-count"></p>
+<ul class="mb-list" id="ques-list"></ul>
+<p class="ob-msg" id="ques-msg" role="status" hidden></p>
+<p class="ob-note">Your answer is published on the posting with the question, without the member's name, and she gets it by email.</p>
+</section>
+
 <section class="ob-form" id="corr" hidden aria-labelledby="corr-h">
 <p class="ob-tag">BTGM team only</p>
 <h2 class="mb-h2" id="corr-h">Corrections to check</h2>
@@ -215,6 +224,7 @@ async function load() {
   }
 
   if (d.team) {
+    loadQuestions();
     loadCorrections();
     $('team').hidden = false;
     const n = d.team.pending.length;
@@ -244,6 +254,36 @@ async function load() {
       acts.append(yes, no); li.append(acts); list.append(li);
     }
   }
+}
+
+async function loadQuestions() {
+  const r = await api('/api/member/questions');
+  if (!r.ok) return;
+  $('ques').hidden = false;
+  const items = r.data.items, list = $('ques-list');
+  $('ques-count').textContent = items.length === 0 ? 'No questions are waiting.'
+    : items.length + (items.length === 1 ? ' question is' : ' questions are') + ' waiting, oldest first.';
+  list.replaceChildren();
+  items.forEach((it, n) => {
+    const li = el('li', 'mb-row');
+    li.append(el('b', '', it.question), el('span', '', 'About: ' + it.title + (it.organization ? ' (' + it.organization + ')' : '')), el('span', '', 'Asked by ' + it.name + ' · ' + it.email + ' · ' + it.when));
+    const lab = el('label', '', 'Your answer'); lab.style.cssText = 'display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px;color:#fff';
+    const ta = document.createElement('textarea'); ta.maxLength = 600; ta.id = 'ans-' + n;
+    ta.style.cssText = 'background:#000;color:#EDEAE3;border:1px solid #8A857A;border-radius:4px;font:inherit;font-weight:300;font-size:16px;padding:10px 12px;min-height:84px';
+    lab.append(ta); li.append(lab);
+    const acts = el('div', 'mb-actions');
+    const pub = el('button', 'ob-btn', 'Publish answer'), no = el('button', 'mb-ghost', 'Remove without answering');
+    pub.type = no.type = 'button';
+    const send = async (body, done) => {
+      pub.disabled = no.disabled = true;
+      const res = await api('/api/member/questions', { id: it.id, line: it.line, ...body });
+      if (res.ok) { say($('ques-msg'), done(res.data), true); loadQuestions(); }
+      else { say($('ques-msg'), res.data.error || 'That did not save. Please try again.', false); pub.disabled = no.disabled = false; }
+    };
+    pub.addEventListener('click', () => send({ answer: ta.value }, (d) => d.emailed ? 'Published on the posting, and ' + it.name + ' has been emailed.' : 'Published on the posting. The email to ' + it.name + ' did not send.'));
+    no.addEventListener('click', () => send({ dismiss: true }, () => 'Removed. Nothing was published and no email was sent.'));
+    acts.append(pub, no); li.append(acts); list.append(li);
+  });
 }
 
 async function loadCorrections() {

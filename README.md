@@ -22,6 +22,8 @@ Posting rules the board enforces: pay stated (see the pay policy on the page), u
 
 Corrections: every posting has a "Submit a correction" link, open to anyone. `/api/opportunity-correction` saves it on the posting in Notion ("Correction notes", "Open corrections") and changes nothing else. The team handles the queue on `/members/home` through `/api/member/corrections`. Set `BTGM_TEAM_EMAIL` in Netlify to also get an email for each correction.
 
+Questions: a signed-in member can "Ask BTGM a question" on a posting (`/api/opportunity-question`). It waits privately in "Question notes". The team answers on `/members/home` (`/api/member/questions`); the question and answer are then saved in "Questions and answers" and shown on the posting without the member's name. There are no open comments.
+
 ## Member space
 
 `/members` is where BTGM members sign in. There are no passwords: a member types her email and gets a one-time link.
