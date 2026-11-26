@@ -56,7 +56,11 @@ export default async () => {
       if (paying && hasPay) badges.push("Pay listed");
       else if (tags.includes("Pay not provided") || waitedOut) badges.push("Pay not provided");
       else if (paying || comp === "Not stated" || !comp) badges.push("Pay requested");
-      for (const t of ["Shared by BTGM", "Details pending"]) if (tags.includes(t)) badges.push(t);
+      // A correction that BTGM is checking shows as Details pending until it is handled
+      const checking = !!p["Correction pending"]?.checkbox;
+      for (const t of ["Shared by BTGM", "Details pending"]) {
+        if (tags.includes(t) || (t === "Details pending" && checking)) badges.push(t);
+      }
       return {
         id: r.id,
         title: text(p["Title"]),
@@ -71,6 +75,7 @@ export default async () => {
         featured: !!p["Featured"]?.checkbox,
         verified: !!p["Verified"]?.checkbox,
         badges,
+        correctedOn: p["Corrected on"]?.date?.start?.slice(0, 10) || "",
         materials: (p["Materials"]?.multi_select || []).map((m) => m.name),
         contract: select(p["Contract"]),
         agreements: (p["Union agreement"]?.multi_select || [])

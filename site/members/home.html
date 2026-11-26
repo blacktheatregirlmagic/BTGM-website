@@ -146,6 +146,15 @@ form,fieldset,section,div,li,figure{min-width:0}
 <p class="ob-msg" id="team-msg" role="status" hidden></p>
 </section>
 
+<section class="ob-form" id="corr" hidden aria-labelledby="corr-h">
+<p class="ob-tag">BTGM team only</p>
+<h2 class="mb-h2" id="corr-h">Corrections to check</h2>
+<p class="ob-note" id="corr-count"></p>
+<ul class="mb-list" id="corr-list"></ul>
+<p class="ob-msg" id="corr-msg" role="status" hidden></p>
+<p class="ob-note">Fix the posting itself in Notion first. Then choose Corrected, and the posting shows the date. Choose Nothing to change if the posting was already right.</p>
+</section>
+
 <section class="ob-card" aria-labelledby="opp-h">
 <p class="ob-tag">Auditions, submissions, gigs and jobs</p>
 <h2 class="mb-h2" id="opp-h">Opportunity Board</h2>
@@ -206,6 +215,7 @@ async function load() {
   }
 
   if (d.team) {
+    loadCorrections();
     $('team').hidden = false;
     const n = d.team.pending.length;
     $('team-count').textContent = d.team.memberCount + (d.team.memberCount === 1 ? ' member' : ' members') + ' so far. ' +
@@ -233,6 +243,37 @@ async function load() {
       no.addEventListener('click', () => decide('decline'));
       acts.append(yes, no); li.append(acts); list.append(li);
     }
+  }
+}
+
+async function loadCorrections() {
+  const r = await api('/api/member/corrections');
+  if (!r.ok) return;
+  $('corr').hidden = false;
+  const items = r.data.items, list = $('corr-list');
+  $('corr-count').textContent = items.length === 0 ? 'No corrections are waiting.'
+    : items.length + (items.length === 1 ? ' posting has' : ' postings have') + ' corrections waiting.';
+  list.replaceChildren();
+  for (const it of items) {
+    const li = el('li', 'mb-row');
+    li.append(el('b', '', it.title), el('span', '', (it.organization ? it.organization + ' · ' : '') + it.count + (it.count === 1 ? ' correction' : ' corrections') + (it.checking ? ' · showing Details pending' : '')), el('span', 'mb-quote', it.notes));
+    if (/^https:\/\/(www\.|app\.)?notion\.(so|com)\//.test(it.notionUrl || '')) {
+      const a = el('a', '', 'Open the posting in Notion'); a.href = it.notionUrl; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.append(a);
+    }
+    const acts = el('div', 'mb-actions');
+    const mk = (label, cls, action, done) => {
+      const b = el('button', cls, label); b.type = 'button'; b.setAttribute('aria-label', label + ': ' + it.title);
+      b.addEventListener('click', async () => {
+        acts.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+        const res = await api('/api/member/corrections', { id: it.id, action });
+        if (res.ok) { say($('corr-msg'), done, true); loadCorrections(); }
+        else { say($('corr-msg'), res.data.error || 'That did not save. Please try again.', false); acts.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
+      });
+      return b;
+    };
+    if (!it.checking) acts.append(mk('Show Details pending', 'mb-ghost', 'checking', 'The posting now shows Details pending.'));
+    acts.append(mk('Corrected', 'ob-btn', 'corrected', 'Marked as corrected. The posting shows today as its corrected date.'), mk('Nothing to change', 'mb-ghost', 'dismissed', 'Cleared. Nothing shows on the posting.'));
+    li.append(acts); list.append(li);
   }
 }
 
