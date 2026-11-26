@@ -86,6 +86,10 @@ form,fieldset,section,div,li,figure{min-width:0}
 .ob-bdg-pay-not-provided{color:#F28B87;border-color:#F28B87}
 .ob-bdg-shared-by-btgm{color:#C3B1F0;border-color:#C3B1F0}
 .ob-bdg-details-pending{color:#ECBF31;border-color:#ECBF31;border-style:dashed}
+.ob-lbl{font-weight:600;font-size:12px;letter-spacing:.2em;padding:2px 8px;text-transform:uppercase;align-self:flex-start;background:#2A2A2A;color:#FFFFFF}
+.ob-frow{display:flex;flex-direction:column;gap:8px;width:100%}
+.ob-frow>span{font-weight:600;font-size:12px;letter-spacing:.25em;color:#C9C2B2;text-transform:uppercase}
+.ob-filters button{min-height:44px}
 .ob-legend{max-width:720px;width:100%;border:1px solid #3A3A3A;background:#0E0E0E;padding:14px 18px;box-sizing:border-box}
 .ob-legend summary{cursor:pointer;font-weight:600;color:#FFFFFF;min-height:32px;display:flex;align-items:center}
 .ob-legend dl{margin:12px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 16px;font-size:15px;line-height:24px;align-items:start}
@@ -129,12 +133,35 @@ form,fieldset,section,div,li,figure{min-width:0}
 <h1 class="ob-h1" style="font-family: Archivo, 'Arial Black', sans-serif; font-stretch: 125%; font-weight: 900; font-size: clamp(32px, 4.6vw, 52px); line-height: 1; color: #FFFFFF">OPPORTUNITY BOARD</h1>
 <p style="font-size: 20px; line-height: 31px; max-width: 720px; color: #FFFFFF">Work and calls shared with the BTGM community. Anyone can browse and anyone can post. How to apply is for BTGM members.</p>
 <p><a class="ob-btn" href="#post">Post an opportunity</a></p>
-<div class="ob-filters" id="ob-filters" role="group" aria-label="Filter by type">
+<div class="ob-frow"><span id="ob-f1">Type</span>
+<div class="ob-filters" id="ob-filters" role="group" aria-labelledby="ob-f1">
 <button type="button" data-type="" aria-pressed="true">All</button>
 <button type="button" data-type="Audition" aria-pressed="false">Auditions</button>
 <button type="button" data-type="Submission" aria-pressed="false">Submissions</button>
 <button type="button" data-type="Gig" aria-pressed="false">Gigs</button>
 <button type="button" data-type="Job" aria-pressed="false">Jobs</button>
+</div>
+</div>
+<div class="ob-frow"><span id="ob-f2">Field of work, choose any</span>
+<div class="ob-filters" id="ob-fields" role="group" aria-labelledby="ob-f2">
+<button type="button" data-field="Theatre" aria-pressed="false">Theatre</button>
+<button type="button" data-field="Industrial Theatre" aria-pressed="false">Industrial Theatre</button>
+<button type="button" data-field="Film" aria-pressed="false">Film</button>
+<button type="button" data-field="Television" aria-pressed="false">Television</button>
+<button type="button" data-field="Voice Over" aria-pressed="false">Voice Over</button>
+<button type="button" data-field="Dance" aria-pressed="false">Dance</button>
+<button type="button" data-field="Music" aria-pressed="false">Music</button>
+<button type="button" data-field="Live Entertainment" aria-pressed="false">Live Entertainment</button>
+<button type="button" data-field="Commercial" aria-pressed="false">Commercial</button>
+<button type="button" data-field="Modeling" aria-pressed="false">Modeling</button>
+</div>
+</div>
+<div class="ob-frow"><span id="ob-f3">Union status</span>
+<div class="ob-filters" id="ob-union" role="group" aria-labelledby="ob-f3">
+<button type="button" data-union="" aria-pressed="true">All</button>
+<button type="button" data-union="Union" aria-pressed="false">Union</button>
+<button type="button" data-union="Non-union" aria-pressed="false">Non-union</button>
+</div>
 </div>
 <div class="ob-list" id="ob-list" aria-live="polite"><p class="ob-note">Loading the board...</p></div>
 <div class="ob-rules" id="pay-policy">
@@ -172,6 +199,8 @@ form,fieldset,section,div,li,figure{min-width:0}
 <li>Theatre companies and businesses must pay. Unpaid postings are only for community theatre and independent projects.</li>
 <li>If one role is paid, every role is paid.</li>
 <li>Stipends are welcome when the amount is given.</li>
+<li>Say whether the work is union, non-union or both, and name the agreement.</li>
+<li>Commercial and Modeling work is accepted from verified casting agencies only, and artists are never charged.</li>
 </ul>
 </div>
 <form class="ob-form" id="ob-form" novalidate>
@@ -193,8 +222,38 @@ form,fieldset,section,div,li,figure{min-width:0}
 </div>
 <p class="ob-msg" id="ob-pay-msg" role="status" style="color:#F0544F" hidden>Theatre companies and businesses can't post unpaid work on BTGM. Please list the pay or stipend.</p>
 <div class="ob-row">
-<label>Contract<select name="contract"><option value="">Not applicable</option><option>Union</option><option>Non-union</option><option>Both</option></select></label>
+<label>Union status<select name="contract" required><option value="">Choose one</option><option>Union</option><option>Non-union</option><option value="Both">Both considered</option></select></label>
 <label>Deadline to apply<input name="deadline" type="date"></label>
+</div>
+<div id="ob-agree" hidden style="display:flex;flex-direction:column;gap:12px">
+<fieldset>
+<legend>Which union agreement</legend>
+<label class="ob-check"><input type="checkbox" name="agreements" value="AEA">AEA</label>
+<label class="ob-check"><input type="checkbox" name="agreements" value="SAG-AFTRA">SAG-AFTRA</label>
+<label class="ob-check"><input type="checkbox" name="agreements" value="AGMA">AGMA</label>
+<label class="ob-check"><input type="checkbox" name="agreements" value="AGVA">AGVA</label>
+<label class="ob-check"><input type="checkbox" name="agreements" value="AFM">AFM</label>
+<label class="ob-check"><input type="checkbox" name="agreements" value="Other">Other</label>
+</fieldset>
+<label id="ob-other" hidden>Name of the other agreement<input name="otherAgreement" maxlength="200" placeholder="IATSE, USA 829, SDC"></label>
+</div>
+<fieldset>
+<legend>Field of work, tick all that apply</legend>
+<label class="ob-check"><input type="checkbox" name="fields" value="Theatre">Theatre</label>
+<label class="ob-check"><input type="checkbox" name="fields" value="Industrial Theatre">Industrial Theatre</label>
+<label class="ob-check"><input type="checkbox" name="fields" value="Film">Film</label>
+<label class="ob-check"><input type="checkbox" name="fields" value="Television">Television</label>
+<label class="ob-check"><input type="checkbox" name="fields" value="Voice Over">Voice Over</label>
+<label class="ob-check"><input type="checkbox" name="fields" value="Dance">Dance</label>
+<label class="ob-check"><input type="checkbox" name="fields" value="Music">Music</label>
+<label class="ob-check"><input type="checkbox" name="fields" value="Live Entertainment">Live Entertainment</label>
+<label class="ob-check"><input type="checkbox" name="fields" value="Commercial">Commercial</label>
+<label class="ob-check"><input type="checkbox" name="fields" value="Modeling">Modeling</label>
+</fieldset>
+<div class="ob-rules" id="ob-gated" hidden style="max-width:none">
+<b>Commercial and Modeling</b>
+<p style="margin-top:8px;font-size:16px;line-height:26px">BTGM accepts these from verified casting agencies only. Your posting will ask for verification, and it goes up once BTGM has verified your agency. Please give your agency name and website above.</p>
+<label class="ob-check" style="margin-top:8px"><input type="checkbox" name="noFees">We confirm artists are never charged to submit, audition or be represented, and are not required to buy photos or classes.</label>
 </div>
 <label>Rehearsal, show or work dates<input name="eventDates" maxlength="300"></label>
 <label>Description<textarea name="description" required maxlength="1900" placeholder="Roles or skills needed, who you are looking for, and what the work involves"></textarea></label>
@@ -218,6 +277,7 @@ form,fieldset,section,div,li,figure{min-width:0}
 <label>Your email<input name="submitterEmail" type="email" required maxlength="200" autocomplete="email"></label>
 </div>
 <label class="ob-check"><input type="checkbox" name="verifiedRequest">Ask BTGM to make us a verified poster. Verified posters show a badge on their postings.</label>
+<p class="ob-note" id="ob-gated-note" hidden>BTGM accepts these from verified casting agencies only.</p>
 <label class="ob-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
 <p class="ob-note">Your name and email are for BTGM only, in case we have a question. They are not shown on the board.</p>
 <button class="ob-btn" type="submit">Send for review</button>
@@ -227,7 +287,7 @@ form,fieldset,section,div,li,figure{min-width:0}
 </main>
 <script>
 (function(){
-var list=document.getElementById('ob-list'),items=[],filter='',me=null,signInOn=false,codeOn=true,KEY='btgmMemberCode',LABEL={Submission:'Submission request',Job:'Non-performing job'};
+var list=document.getElementById('ob-list'),items=[],filter='',fieldsOn=[],unionOn='',me=null,signInOn=false,codeOn=true,KEY='btgmMemberCode',LABEL={Submission:'Submission request',Job:'Non-performing job'};
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function getCode(){try{return sessionStorage.getItem(KEY)||''}catch(e){return ''}}
 function setCode(c){try{sessionStorage.setItem(KEY,c)}catch(e){}}
@@ -238,15 +298,20 @@ function applyForm(wrap,it,code){wrap.textContent='';var f=el('form','ob-form');
 function offerApply(box,it,code){if(!it.acceptsSubmissions)return;var wrap=el('div');var b=el('button','ob-btn','Submit directly');b.type='button';b.style.marginTop='12px';b.addEventListener('click',function(){applyForm(wrap,it,code)});wrap.appendChild(b);box.parentNode.insertBefore(wrap,box.nextSibling)}
 function askCode(box,it,note){box.textContent='';box.className='';if(signInOn){var sp=el('p');var sa=el('a','ob-btn','Sign in to see how to apply');sa.href='/members';sa.style.display='inline-block';sp.appendChild(sa);box.appendChild(sp);if(!codeOn){if(note)box.appendChild(el('p','ob-note',note));return}box.appendChild(el('p','ob-note','Or use the member code:'))}var f=el('form','ob-row');f.style.alignItems='flex-end';var l=el('label',null,'Member code');l.style.cssText='display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px;color:#fff;flex:0 1 260px';var i=el('input');i.type='password';i.required=true;i.autocomplete='off';i.style.cssText='background:#000;color:#EDEAE3;border:1px solid #8A857A;border-radius:4px;font:inherit;font-size:16px;padding:10px 12px';l.appendChild(i);var b=el('button',signInOn?'mb-ghost':'ob-btn','Show how to apply');b.type='submit';f.appendChild(l);f.appendChild(b);box.appendChild(f);if(note)box.appendChild(el('p','ob-note',note));f.addEventListener('submit',function(e){e.preventDefault();load(box,it,i.value)});if(!signInOn)i.focus()}
 function load(box,it,code){box.textContent='';box.appendChild(el('p','ob-note','Checking...'));fetch('/api/opportunity-contact',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:it.id,code:code})}).then(function(r){return r.json().then(function(d){return{ok:r.ok,status:r.status,d:d}})}).then(function(x){if(x.ok){if(code)setCode(code);showContact(box,x.d);offerApply(box,it,code)}else if(x.status===401){setCode('');me=null;askCode(box,it,code?x.d.error:'')}else{box.textContent='';box.appendChild(el('p','ob-note',x.d.error||'Something went wrong. Try again soon.'))}}).catch(function(){box.textContent='';box.appendChild(el('p','ob-note','Something went wrong. Try again soon.'))})}
-function render(){list.textContent='';var shown=items.filter(function(it){return !filter||it.type===filter});if(!shown.length){list.appendChild(el('p','ob-note',items.length?'Nothing of that type right now.':'No open postings right now. Check back soon, or post one below.'));return}
-shown.forEach(function(it){var c=el('article','ob-card'+(it.featured?' feat':''));var tg=el('div','ob-tags');tg.appendChild(el('span','ob-tag',(it.featured?'Featured · ':'')+(LABEL[it.type]||it.type||'Opportunity')));if(it.verified)tg.appendChild(el('span','ob-ver','Verified'));(it.badges||[]).forEach(function(b){tg.appendChild(el('span','ob-bdg ob-bdg-'+b.toLowerCase().replace(/[^a-z]+/g,'-'),b))});c.appendChild(tg);c.appendChild(el('h3',null,it.title));var m=el('div','ob-meta');meta(m,'Who',it.organization);meta(m,'Where',it.location);meta(m,'Pay',[it.compensation&&it.compensation!=='Not stated'?it.compensation:'',it.payDetails].filter(Boolean).join(', '));meta(m,'Apply by',it.deadline?fmt(it.deadline):'');meta(m,'Dates',it.eventDates);meta(m,'Contract',it.contract);meta(m,'Send',(it.materials||[]).join(', '));if(m.childNodes.length)c.appendChild(m);if(it.description)c.appendChild(el('p','ob-desc',it.description));var box=el('div');var b=el('button','ob-btn','How to apply (members)');b.type='button';b.addEventListener('click',function(){b.remove();var code=getCode();if(me||code)load(box,it,me?'':code);else askCode(box,it)});c.appendChild(b);c.appendChild(box);list.appendChild(c)})}
+function render(){list.textContent='';var shown=items.filter(function(it){if(filter&&it.type!==filter)return false;if(fieldsOn.length&&!(it.fields||[]).some(function(x){return fieldsOn.indexOf(x)>-1}))return false;if(unionOn&&it.contract!==unionOn&&it.contract!=='Both')return false;return true});if(!shown.length){list.appendChild(el('p','ob-note',items.length?'Nothing matches those filters right now.':'No open postings right now. Check back soon, or post one below.'));return}
+shown.forEach(function(it){var c=el('article','ob-card'+(it.featured?' feat':''));var tg=el('div','ob-tags');tg.appendChild(el('span','ob-tag',(it.featured?'Featured · ':'')+(LABEL[it.type]||it.type||'Opportunity')));if(it.verified)tg.appendChild(el('span','ob-ver','Verified'));var ag=(it.agreements||[]).join(', ');var ul=it.contract==='Union'?'Union'+(ag?' · '+ag:''):it.contract==='Non-union'?'Non-union':it.contract==='Both'?'Union and non-union'+(ag?' · '+ag:''):'';if(ul)tg.appendChild(el('span','ob-lbl',ul));(it.badges||[]).forEach(function(b){tg.appendChild(el('span','ob-bdg ob-bdg-'+b.toLowerCase().replace(/[^a-z]+/g,'-'),b))});c.appendChild(tg);c.appendChild(el('h3',null,it.title));var m=el('div','ob-meta');meta(m,'Who',it.organization);meta(m,'Where',it.location);meta(m,'Pay',[it.compensation&&it.compensation!=='Not stated'?it.compensation:'',it.payDetails].filter(Boolean).join(', '));meta(m,'Apply by',it.deadline?fmt(it.deadline):'');meta(m,'Dates',it.eventDates);meta(m,'Field',(it.fields||[]).join(', '));meta(m,'Send',(it.materials||[]).join(', '));if(m.childNodes.length)c.appendChild(m);if(it.description)c.appendChild(el('p','ob-desc',it.description));var box=el('div');var b=el('button','ob-btn','How to apply (members)');b.type='button';b.addEventListener('click',function(){b.remove();var code=getCode();if(me||code)load(box,it,me?'':code);else askCode(box,it)});c.appendChild(b);c.appendChild(box);list.appendChild(c)})}
 document.getElementById('ob-filters').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;filter=b.getAttribute('data-type');[].forEach.call(this.querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});render()});
+document.getElementById('ob-fields').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var f=b.getAttribute('data-field'),i=fieldsOn.indexOf(f);if(i>-1)fieldsOn.splice(i,1);else fieldsOn.push(f);b.setAttribute('aria-pressed',i>-1?'false':'true');render()});
+document.getElementById('ob-union').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;unionOn=b.getAttribute('data-union');[].forEach.call(this.querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});render()});
 fetch('/api/member/me',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.member)me=d.member}).catch(function(){});
 fetch('/api/opportunities').then(function(r){return r.json()}).then(function(d){items=d.items||[];signInOn=!!d.signInOn;codeOn=d.codeOn!==false;if(d.submissionsOn){var sb=document.getElementById('ob-sub');if(sb)sb.hidden=false}if(d.error&&!items.length){list.textContent='';list.appendChild(el('p','ob-note',d.error))}else render()}).catch(function(){list.textContent='';list.appendChild(el('p','ob-note','The board is not available right now. Please try again soon.'))});
 var form=document.getElementById('ob-form'),msg=document.getElementById('ob-form-msg'),payMsg=document.getElementById('ob-pay-msg');
 function payRule(){payMsg.hidden=!(form.elements.compensation.value==='Unpaid'&&form.elements.postingAs.value==='Theatre company or business')}
+function checked(name){return [].filter.call(form.querySelectorAll('input[name="'+name+'"]'),function(x){return x.checked}).map(function(x){return x.value})}
+function formRules(){var c=form.elements.contract.value,ag=checked('agreements'),fl=checked('fields'),g=fl.indexOf('Commercial')>-1||fl.indexOf('Modeling')>-1;document.getElementById('ob-agree').hidden=!(c==='Union'||c==='Both');document.getElementById('ob-other').hidden=ag.indexOf('Other')<0;document.getElementById('ob-gated').hidden=!g;document.getElementById('ob-gated-note').hidden=!g;if(g)form.elements.verifiedRequest.checked=true;form.elements.verifiedRequest.disabled=g}
+form.addEventListener('change',formRules);form.addEventListener('reset',function(){setTimeout(formRules,0)});
 form.elements.compensation.addEventListener('change',payRule);form.elements.postingAs.addEventListener('change',payRule);form.addEventListener('reset',function(){payMsg.hidden=true});
-form.addEventListener('submit',function(e){e.preventDefault();var data={materials:[]};[].forEach.call(form.elements,function(x){if(!x.name)return;if(x.type==='checkbox'){if(x.name==='materials'){if(x.checked)data.materials.push(x.value)}else data[x.name]=x.checked}else data[x.name]=x.value});var btn=form.querySelector('button[type=submit]');btn.disabled=true;msg.style.color='#C9C2B2';msg.textContent='Sending...';fetch('/api/opportunity-submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(x){btn.disabled=false;if(x.ok){form.reset();msg.style.color='#5DBB6B';msg.textContent='Thank you. Your posting was sent to BTGM for review.'}else{msg.style.color='#F0544F';msg.textContent=x.d.error||'Something went wrong. Please try again.'}}).catch(function(){btn.disabled=false;msg.style.color='#F0544F';msg.textContent='Something went wrong. Please try again.'})});
+form.addEventListener('submit',function(e){e.preventDefault();var data={materials:[],agreements:[],fields:[]};[].forEach.call(form.elements,function(x){if(!x.name)return;if(x.type==='checkbox'){if(data[x.name] instanceof Array){if(x.checked)data[x.name].push(x.value)}else data[x.name]=x.checked}else data[x.name]=x.value});var btn=form.querySelector('button[type=submit]');btn.disabled=true;msg.style.color='#C9C2B2';msg.textContent='Sending...';fetch('/api/opportunity-submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(x){btn.disabled=false;if(x.ok){form.reset();msg.style.color='#5DBB6B';msg.textContent='Thank you. Your posting was sent to BTGM for review.'}else{msg.style.color='#F0544F';msg.textContent=x.d.error||'Something went wrong. Please try again.'}}).catch(function(){btn.disabled=false;msg.style.color='#F0544F';msg.textContent='Something went wrong. Please try again.'})});
 })();
 </script>
 <footer style="background: #000000; border-top: 1px solid #2A2A2A">

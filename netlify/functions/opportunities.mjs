@@ -3,6 +3,7 @@
 // Contact details are never included here; members get them from /api/opportunity-contact.
 import { notion, settings, text, select, json, todayISO } from "./_notion.mjs";
 import { submissionsOn } from "./opportunity-apply.mjs";
+import { GATED_FIELDS } from "./opportunity-submit.mjs";
 import { configured as signInOn, codeOn } from "./_members.mjs";
 
 const PAY_WAIT_DAYS = 7;
@@ -72,12 +73,19 @@ export default async () => {
         badges,
         materials: (p["Materials"]?.multi_select || []).map((m) => m.name),
         contract: select(p["Contract"]),
+        agreements: (p["Union agreement"]?.multi_select || [])
+          .map((m) => (m.name === "Other" ? text(p["Other agreement"]).trim() || "Other" : m.name)),
+        fields: (p["Field of work"]?.multi_select || []).map((m) => m.name),
         // The casting email itself is never sent to the browser
         acceptsSubmissions: on && !!p["Accept BTGM submissions"]?.checkbox && !!p["Submissions email"]?.email,
         hasContact: !!(text(p["How to apply"]) || p["Link"]?.url),
         posted: r.created_time,
       };
     });
+    // Commercial and Modeling work is shown only from verified posters, whatever its Status says
+    for (let i = items.length - 1; i >= 0; i--) {
+      if (!items[i].verified && items[i].fields.some((x) => GATED_FIELDS.includes(x))) items.splice(i, 1);
+    }
     // Featured first, then paid work on top: Paid, Stipend, Unpaid. Deadline order is kept within each group.
     const payRank = { Paid: 0, Stipend: 1, Unpaid: 2 };
     const rank = (it) => (it.featured ? 0 : 10) + (payRank[it.compensation] ?? 3);
