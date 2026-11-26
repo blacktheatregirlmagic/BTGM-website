@@ -1,16 +1,33 @@
 // GET /api/opportunities
-// Lists approved postings whose deadline has not passed (or that have no deadline), paid work first.
-// Contact details are never included here; members get them from /api/opportunity-contact.
+// The public teaser: approved postings whose deadline has not passed (or that have no deadline),
+// paid work first. Anyone can see that a posting exists: its title, who posted it, its type,
+// field, union status, badges and deadline. Everything else (pay amount, location, dates,
+// description, what to send, answered questions) is for members and comes from
+// /api/opportunities-full. How to apply is never in either list; see /api/opportunity-contact.
+//
+// This function also emails a poster once, the first time her posting is seen live.
 import { notion, settings, text, select, json, todayISO } from "./_notion.mjs";
 import { submissionsOn } from "./opportunity-apply.mjs";
 import { GATED_FIELDS } from "./opportunity-submit.mjs";
-import { configured as signInOn, codeOn } from "./_members.mjs";
+import { configured as signInOn, codeOn, sendEmail, isEmail } from "./_members.mjs";
+
+// What the public may see of a posting
+const TEASER = ["id", "title", "type", "organization", "deadline", "featured", "verified", "badges", "correctedOn", "contract", "agreements", "fields", "compensation"];
+export const teaser = (it) => Object.fromEntries(TEASER.map((k) => [k, it[k]]));
+
+export const posterLink = (origin, id, key) => `${origin}/opportunities/posting?p=${id.replace(/-/g, "")}&k=${key}`;
 
 const PAY_WAIT_DAYS = 7;
 const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
 
-export default async () => {
-  try {
+// One posting, as members see it. `on` says whether direct submissions are switched on.
+export function fullItem(r, on, today = todayISO()) {
+  const p = r.properties;
+  return buildItem(r, p, on, today);
+}
+
+// Every live posting in board order, as members see them. Also returns the raw Notion rows.
+export async function loadPostings() {
     const { db } = settings();
     const today = todayISO();
     const results = [];
@@ -40,8 +57,19 @@ export default async () => {
     } while (cursor && results.length < 300);
 
     const on = submissionsOn();
-    const items = results.map((r) => {
-      const p = r.properties;
+    const items = results.map((r) => buildItem(r, r.properties, on, today));
+    // Commercial and Modeling work is shown only from verified posters, whatever its Status says
+    for (let i = items.length - 1; i >= 0; i--) {
+      if (!items[i].verified && items[i].fields.some((x) => GATED_FIELDS.includes(x))) items.splice(i, 1);
+    }
+    // Featured first, then paid work on top: Paid, Stipend, Unpaid. Deadline order is kept within each group.
+    const payRank = { Paid: 0, Stipend: 1, Unpaid: 2 };
+    const rank = (it) => (it.featured ? 0 : 10) + (payRank[it.compensation] ?? 3);
+    items.sort((a, b) => rank(a) - rank(b));
+    return { items, results, on };
+}
+
+function buildItem(r, p, on, today) {
       // Badges state facts about a posting. They are not ratings of the company.
       // The pay badge is worked out here; the others are ticked by the BTGM team in Notion.
       const tags = (p["Badges"]?.multi_select || []).map((m) => m.name);
@@ -91,16 +119,48 @@ export default async () => {
         hasContact: !!(text(p["How to apply"]) || p["Link"]?.url),
         posted: r.created_time,
       };
-    });
-    // Commercial and Modeling work is shown only from verified posters, whatever its Status says
-    for (let i = items.length - 1; i >= 0; i--) {
-      if (!items[i].verified && items[i].fields.some((x) => GATED_FIELDS.includes(x))) items.splice(i, 1);
+}
+
+// Tells a poster, once, that her posting is live. Only for postings sent in through the form
+// (they have a poster key). The box is ticked before the email goes, so a hiccup can never send two.
+async function announceLive(results, items, origin) {
+  const live = new Set(items.map((i) => i.id));
+  let sent = 0;
+  for (const r of results) {
+    if (sent >= 3) break;
+    const p = r.properties;
+    const key = text(p["Poster key"]).trim();
+    const to = p["Submitter email"]?.email || "";
+    if (!key || !isEmail(to) || p["Live email sent"]?.checkbox || !live.has(r.id)) continue;
+    sent++;
+    try {
+      await notion(`pages/${r.id}`, "PATCH", { properties: { "Live email sent": { checkbox: true } } });
+      const title = text(p["Title"]).replace(/[\r\n]+/g, " ").trim();
+      const first = text(p["Submitted by"]).trim().split(/\s+/)[0];
+      const direct = !!p["Accept BTGM submissions"]?.checkbox && !!p["Submissions email"]?.email;
+      await sendEmail(to, `Your posting is live on BTGM: ${title}`.slice(0, 200), [
+        first ? `Hello ${first},` : "Hello,", "",
+        `"${title}" is now live on the Black Theatre Girl Magic Opportunity Board. Our members can see the full details${direct ? " and submit directly to you" : ""}.`, "",
+        "See your posting as members see it, or send us a correction, at your private link:",
+        posterLink(origin, r.id, key), "",
+        "Thank you for posting with BTGM.", "",
+        "Black Theatre Girl Magic", "A network for Black and Brown women in the performing arts",
+      ].join("\n"));
+    } catch (err) {
+      console.error(err);
     }
-    // Featured first, then paid work on top: Paid, Stipend, Unpaid. Deadline order is kept within each group.
-    const payRank = { Paid: 0, Stipend: 1, Unpaid: 2 };
-    const rank = (it) => (it.featured ? 0 : 10) + (payRank[it.compensation] ?? 3);
-    items.sort((a, b) => rank(a) - rank(b));
-    return json({ items, submissionsOn: on, signInOn: signInOn(), codeOn: codeOn() }, 200, { "Cache-Control": "public, max-age=300" });
+  }
+}
+
+export default async (req) => {
+  try {
+    const { items, results, on } = await loadPostings();
+    // Preview copies of the site (their address has "--" in it) never email posters.
+    const origin = new URL(req.url).origin;
+    if (process.env.RESEND_API_KEY && process.env.BTGM_FROM_EMAIL && !origin.includes("--")) {
+      await announceLive(results, items, origin);
+    }
+    return json({ items: items.map(teaser), teaser: true, submissionsOn: on, signInOn: signInOn(), codeOn: codeOn() }, 200, { "Cache-Control": "public, max-age=300" });
   } catch (err) {
     console.error(err);
     return json({ items: [], error: "The board is not available right now." }, 503);

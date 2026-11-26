@@ -12,7 +12,9 @@
 //   - Commercial and Modeling postings come from verified casting agencies only: they need a named
 //     business with a website, a promise that nothing is charged, and they never show on the board
 //     until BTGM ticks Verified (that last part is enforced in opportunities.mjs)
+import { randomBytes } from "node:crypto";
 import { notion, settings, richText, json } from "./_notion.mjs";
+import { sendEmail } from "./_members.mjs";
 
 const TYPES = ["Audition", "Submission", "Gig", "Job", "Other"];
 const PAY = ["Paid", "Stipend", "Unpaid"];
@@ -86,6 +88,7 @@ export default async (req) => {
     .map((m) => String(m).trim())
     .filter((m, i, a) => MATERIALS.includes(m) && a.indexOf(m) === i);
 
+  const posterKey = randomBytes(16).toString("hex");
   try {
     const { db } = settings();
     const props = {
@@ -110,6 +113,8 @@ export default async (req) => {
       "No fees confirmed": { checkbox: gated },
       "Submitted by": { rich_text: richText(v("submittedBy"), 200) },
       "Submitter email": { email: v("submitterEmail").slice(0, 200) },
+      // Makes the poster's private link work. Never sent to the board.
+      "Poster key": { rich_text: richText(posterKey, 64) },
     };
     if (acceptSubmissions) {
       props["Accept BTGM submissions"] = { checkbox: true };
@@ -118,8 +123,29 @@ export default async (req) => {
     if (v("deadline")) props.Deadline = { date: { start: v("deadline") } };
     if (v("link")) props.Link = { url: v("link").slice(0, 1000) };
     if (v("orgWebsite")) props["Organization website"] = { url: v("orgWebsite").slice(0, 1000) };
-    await notion("pages", "POST", { parent: { database_id: db }, properties: props });
-    return json({ ok: true });
+    const made = await notion("pages", "POST", { parent: { database_id: db }, properties: props });
+    // The poster cannot see the members' board, so she gets a private link to her own posting.
+    // A failed email must not fail the posting.
+    let emailed = false;
+    if (made?.id && process.env.RESEND_API_KEY && process.env.BTGM_FROM_EMAIL) {
+      try {
+        const title = v("title").replace(/[\r\n]+/g, " ").slice(0, 150);
+        const first = v("submittedBy").split(/\s+/)[0];
+        const link = `${new URL(req.url).origin}/opportunities/posting?p=${made.id.replace(/-/g, "")}&k=${posterKey}`;
+        await sendEmail(v("submitterEmail"), `We received your posting: ${title}`.slice(0, 200), [
+          first ? `Hello ${first},` : "Hello,", "",
+          `Thank you for sharing "${title}" with Black Theatre Girl Magic. BTGM reads every posting before it goes up, and we will email you again when yours is live.`, "",
+          "The full board is for BTGM members. You can see your own posting exactly as members will, and check where it stands, at this private link:",
+          link, "",
+          "Use the same link to send us a correction at any time. Please keep it to yourself, because anyone with the link can see your posting.", "",
+          "Black Theatre Girl Magic", "A network for Black and Brown women in the performing arts",
+        ].join("\n"));
+        emailed = true;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    return json({ ok: true, emailed });
   } catch (err) {
     console.error(err);
     return json({ error: "We couldn't save your posting. Please try again, or email blacktheatregirlmagic@gmail.com." }, 503);

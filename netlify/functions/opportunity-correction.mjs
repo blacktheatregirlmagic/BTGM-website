@@ -6,10 +6,12 @@
 // One thing does show on the board while BTGM checks: the Details pending badge. A signed-in
 // member's correction switches it on straight away. A correction from anyone else waits until
 // the team marks it as being checked, so a stranger cannot put a badge on a posting.
+// A correction sent from the poster's own private link is trusted the same way as a member's.
 //
 // Optional setting: BTGM_TEAM_EMAIL. When set, the team gets an email for each correction.
 import { notion, text, select, richText, todayISO } from "./_notion.mjs";
 import { json, readBody, sameSite, isEmail, oneLine, configured, signedIn, sendEmail } from "./_members.mjs";
+import { keyMatches } from "./opportunity-poster.mjs";
 
 const ROLES = { member: "BTGM member", company: "with the company", other: "someone else" };
 const MAX_OPEN = 5;
@@ -39,35 +41,41 @@ export default async (req) => {
     name: member ? member.name || oneLine(f.name).slice(0, 120) : oneLine(f.name).slice(0, 120),
     email: member ? member.email : oneLine(f.email).slice(0, 200).toLowerCase(),
   };
-  const missing = [];
-  if (c.wrong.length < 5) missing.push("what is wrong");
-  if (c.right.length < 3) missing.push("the right information");
-  if (c.source.length < 3) missing.push("where that comes from");
-  if (!c.name) missing.push("your name");
-  if (!isEmail(c.email)) missing.push("a valid email");
-  if (missing.length) return reply({ error: `Please add ${missing.join(", ")}.` }, 400);
-
   const id = String(f.id || "").replace(/[^a-f0-9-]/gi, "");
   if (!id) return reply({ error: "Missing posting" }, 400);
 
   try {
     const page = await notion(`pages/${id}`);
     const p = page.properties || {};
-    if (select(p["Status"]) !== "Approved") return reply({ error: "Posting not found" }, 404);
+    // The poster, proven by her private link. She may correct her posting before it is live too.
+    const poster = !member && !!f.key && keyMatches(f.key, text(p["Poster key"]));
+    if (poster) {
+      c.name = c.name || oneLine(text(p["Submitted by"])).slice(0, 120) || "The poster";
+      c.email = isEmail(c.email) ? c.email : p["Submitter email"]?.email || "";
+    }
+    const missing = [];
+    if (c.wrong.length < 5) missing.push("what is wrong");
+    if (c.right.length < 3) missing.push("the right information");
+    if (c.source.length < 3 && !poster) missing.push("where that comes from");
+    if (!c.name) missing.push("your name");
+    if (!isEmail(c.email)) missing.push("a valid email");
+    if (missing.length) return reply({ error: `Please add ${missing.join(", ")}.` }, 400);
+    const status = select(p["Status"]);
+    if (status !== "Approved" && !(poster && status === "Pending")) return reply({ error: "Posting not found" }, 404);
     const open = p["Open corrections"]?.number || 0;
     if (open >= MAX_OPEN) {
       return reply({ error: "BTGM is already checking several corrections on this posting. Thank you. Please try again in a few days." }, 429);
     }
-    const who = member ? "signed-in member" : `not signed in, says ${ROLES[f.role] || ROLES.other}`;
+    const who = member ? "signed-in member" : poster ? "the poster, through their private link" : `not signed in, says ${ROLES[f.role] || ROLES.other}`;
     const when = new Date().toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
-    const entry = [`[${when}] From ${c.name} <${c.email}> (${who})`, `Wrong: ${c.wrong}`, `Right: ${c.right}`, `Source: ${c.source}`].join("\n");
+    const entry = [`[${when}] From ${c.name} <${c.email}> (${who})`, `Wrong: ${c.wrong}`, `Right: ${c.right}`, `Source: ${c.source || (poster ? "the poster" : "")}`].join("\n");
     const notes = [text(p["Correction notes"]).trim(), entry].filter(Boolean).join("\n\n");
     const props = {
       "Open corrections": { number: open + 1 },
       // Notion holds 2,000 characters in one piece of text; keep the newest if it ever runs over
       "Correction notes": { rich_text: richText(notes.length > 1900 ? notes.slice(-1900) : notes, 1900) },
     };
-    if (member) props["Correction pending"] = { checkbox: true };
+    if (member || poster) props["Correction pending"] = { checkbox: true };
     await notion(`pages/${id}`, "PATCH", { properties: props });
 
     const team = (process.env.BTGM_TEAM_EMAIL || "").trim();
@@ -75,7 +83,7 @@ export default async (req) => {
       const title = oneLine(text(p["Title"]));
       await sendEmail(team, `Correction sent in: ${title}`.slice(0, 200), [`A correction was sent in for "${title}".`, "", entry, "", "Check it on the member home page or on the posting in Notion."].join("\n")).catch((err) => console.error(err));
     }
-    return reply({ ok: true, pending: !!member });
+    return reply({ ok: true, pending: !!(member || poster) });
   } catch (err) {
     console.error(err);
     return reply({ error: "We couldn't save your correction just now. Please try again in a minute." }, 503);
