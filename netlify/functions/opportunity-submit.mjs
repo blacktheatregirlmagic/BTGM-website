@@ -7,6 +7,11 @@
 //   - Paid and Stipend postings give the amount or a range
 //   - Unpaid is only for community theatre and independent projects;
 //     a theatre company or business may not post unpaid work
+//   - every posting says Union, Non-union or Both, and names the agreement when a union is involved
+//   - every posting names at least one field of work
+//   - Commercial and Modeling postings come from verified casting agencies only: they need a named
+//     business with a website, a promise that nothing is charged, and they never show on the board
+//     until BTGM ticks Verified (that last part is enforced in opportunities.mjs)
 import { notion, settings, richText, json } from "./_notion.mjs";
 
 const TYPES = ["Audition", "Submission", "Gig", "Job", "Other"];
@@ -15,6 +20,11 @@ const POSTERS = ["Theatre company or business", "Community theatre", "Independen
 const UNPAID_OK = ["Community theatre", "Independent project"];
 const MATERIALS = ["Headshot", "Resume", "Self-tape", "Reel or links", "Cover letter", "Portfolio"];
 const CONTRACTS = ["Union", "Non-union", "Both"];
+const AGREEMENTS = ["AEA", "SAG-AFTRA", "AGMA", "AGVA", "AFM", "Other"];
+export const FIELDS = ["Theatre", "Industrial Theatre", "Film", "Television", "Voice Over", "Dance", "Music", "Live Entertainment", "Commercial", "Modeling"];
+export const GATED_FIELDS = ["Commercial", "Modeling"];
+const pick = (value, allowed) =>
+  (Array.isArray(value) ? value : []).map((x) => String(x).trim()).filter((x, i, a) => allowed.includes(x) && a.indexOf(x) === i);
 const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 const isUrl = (s) => { try { return ["http:", "https:"].includes(new URL(s).protocol); } catch { return false; } };
@@ -41,12 +51,26 @@ export default async (req) => {
     return json({ error: "Theatre companies and businesses can't post unpaid work on BTGM. Please list the pay or stipend." }, 400);
   }
 
+  const contract = v("contract");
+  const agreements = contract === "Union" || contract === "Both" ? pick(f.agreements, AGREEMENTS) : [];
+  const fields = pick(f.fields, FIELDS);
+  const gated = fields.some((x) => GATED_FIELDS.includes(x));
+  if (gated && f.noFees !== true && f.noFees !== "true") {
+    return json({ error: "BTGM only shares Commercial and Modeling work that is free for artists. Please confirm there are no fees, or remove those fields." }, 400);
+  }
+
   const errors = [];
   if (!v("title")) errors.push("a title");
   if (!TYPES.includes(v("type"))) errors.push("a type");
   if (!POSTERS.includes(poster)) errors.push("who is posting");
   if (!PAY.includes(pay)) errors.push("how this pays");
   if ((pay === "Paid" || pay === "Stipend") && !/\d/.test(v("payDetails"))) errors.push("the pay amount or range");
+  if (!CONTRACTS.includes(contract)) errors.push("whether this is union, non-union or both");
+  else if (contract !== "Non-union" && !agreements.length) errors.push("which union agreement applies");
+  if (agreements.includes("Other") && !v("otherAgreement")) errors.push("the name of the other agreement");
+  if (!fields.length) errors.push("at least one field of work");
+  if (gated && !v("organization")) errors.push("your agency or business name");
+  if (gated && !isUrl(v("orgWebsite"))) errors.push("your agency website");
   if (!v("description")) errors.push("a description");
   if (!v("howToApply") && !v("link")) errors.push("how to apply or a link");
   if (!v("submittedBy")) errors.push("your name");
@@ -77,7 +101,13 @@ export default async (req) => {
       Description: { rich_text: richText(v("description"), 1900) },
       "How to apply": { rich_text: richText(v("howToApply"), 1900) },
       Materials: { multi_select: materials.map((name) => ({ name })) },
-      "Verified request": { checkbox: f.verifiedRequest === true || f.verifiedRequest === "true" },
+      // A Commercial or Modeling posting always asks for verification, because it cannot go up without it
+      "Verified request": { checkbox: gated || f.verifiedRequest === true || f.verifiedRequest === "true" },
+      Contract: { select: { name: contract } },
+      "Union agreement": { multi_select: agreements.map((name) => ({ name })) },
+      "Other agreement": { rich_text: richText(agreements.includes("Other") ? v("otherAgreement") : "", 200) },
+      "Field of work": { multi_select: fields.map((name) => ({ name })) },
+      "No fees confirmed": { checkbox: gated },
       "Submitted by": { rich_text: richText(v("submittedBy"), 200) },
       "Submitter email": { email: v("submitterEmail").slice(0, 200) },
     };
@@ -85,7 +115,6 @@ export default async (req) => {
       props["Accept BTGM submissions"] = { checkbox: true };
       props["Submissions email"] = { email: v("submissionsEmail").slice(0, 200) };
     }
-    if (CONTRACTS.includes(v("contract"))) props.Contract = { select: { name: v("contract") } };
     if (v("deadline")) props.Deadline = { date: { start: v("deadline") } };
     if (v("link")) props.Link = { url: v("link").slice(0, 1000) };
     if (v("orgWebsite")) props["Organization website"] = { url: v("orgWebsite").slice(0, 1000) };

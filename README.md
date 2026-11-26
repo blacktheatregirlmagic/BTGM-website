@@ -18,6 +18,8 @@ Netlify environment variables: `NOTION_TOKEN`, `NOTION_OPPORTUNITIES_DB`, `BTGM_
 
 For "Submit me" (optional): `RESEND_API_KEY` and `BTGM_FROM_EMAIL`, for example `Black Theatre Girl Magic <submissions@blacktheatregirlmagic.com>`.
 
+Posting rules the board enforces: pay stated (see the pay policy on the page), union status with the agreement named, at least one field of work, and Commercial or Modeling work only from posters BTGM has ticked as Verified in Notion.
+
 ## Member space
 
 `/members` is where BTGM members sign in. There are no passwords: a member types her email and gets a one-time link.
