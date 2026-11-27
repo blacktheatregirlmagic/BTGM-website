@@ -18,7 +18,7 @@ Netlify environment variables: `NOTION_TOKEN`, `NOTION_OPPORTUNITIES_DB`, `BTGM_
 
 For "Submit me" (optional): `RESEND_API_KEY` and `BTGM_FROM_EMAIL`, for example `Black Theatre Girl Magic <submissions@blacktheatregirlmagic.com>`.
 
-Posting rules the board enforces: pay stated (see the pay policy on the page), union status with the agreement named, at least one field of work, and Commercial or Modeling work only from posters BTGM has ticked as Verified in Notion.
+Posting rules the board enforces: pay stated (see the pay policy on the page), union status with the agreement named, at least one field of work, at least one region (the `REGIONS` list in `opportunity-submit.mjs`, matching the "Region" property in Notion), and Commercial or Modeling work only from posters BTGM has ticked as Verified in Notion.
 
 Corrections: every posting has a "Submit a correction" link, open to anyone. `/api/opportunity-correction` saves it on the posting in Notion ("Correction notes", "Open corrections") and changes nothing else. The team handles the queue on `/members/home` through `/api/member/corrections`. Set `BTGM_TEAM_EMAIL` in Netlify to also get an email for each correction.
 
@@ -51,3 +51,7 @@ How someone gets in:
 A member whose status is changed to `removed` in the table is locked out on her next click. Setting `is_team` to true on a member shows her the review queue.
 
 Netlify environment variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, plus `RESEND_API_KEY` and `BTGM_FROM_EMAIL` for the emails.
+
+## Future Members
+
+`/future-members` describes the workshops, mentorship and audition coaching for school-aged students and holds the Netlify form `future-members` (the Future Members mailing list). A parent or guardian signs up for each student; the form collects the guardian's name and email, the student's first name, school level, city and region, interests and disciplines, and the guardian's consent. Student emails are never collected. Linked from the Programs page.
