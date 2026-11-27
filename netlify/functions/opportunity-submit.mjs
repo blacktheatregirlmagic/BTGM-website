@@ -8,7 +8,7 @@
 //   - Unpaid is only for community theatre and independent projects;
 //     a theatre company or business may not post unpaid work
 //   - every posting says Union, Non-union or Both, and names the agreement when a union is involved
-//   - every posting names at least one field of work
+//   - every posting names at least one field of work and at least one region
 //   - Commercial and Modeling postings come from verified casting agencies only: they need a named
 //     business with a website, a promise that nothing is charged, and they never show on the board
 //     until BTGM ticks Verified (that last part is enforced in opportunities.mjs)
@@ -25,6 +25,8 @@ const CONTRACTS = ["Union", "Non-union", "Both"];
 const AGREEMENTS = ["AEA", "SAG-AFTRA", "AGMA", "AGVA", "AFM", "Other"];
 export const FIELDS = ["Theatre", "Industrial Theatre", "Film", "Television", "Voice Over", "Dance", "Music", "Live Entertainment", "Commercial", "Modeling"];
 export const GATED_FIELDS = ["Commercial", "Modeling"];
+// Entertainment regions, US markets plus touring, cruise and remote work. A posting can be in more than one.
+export const REGIONS = ["Northeast", "Mid-Atlantic", "Southeast", "Florida", "Midwest", "Southwest and Texas", "West Coast", "Mountain and Pacific Northwest", "National tour", "Cruise and international", "Remote"];
 const pick = (value, allowed) =>
   (Array.isArray(value) ? value : []).map((x) => String(x).trim()).filter((x, i, a) => allowed.includes(x) && a.indexOf(x) === i);
 const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
@@ -56,6 +58,7 @@ export default async (req) => {
   const contract = v("contract");
   const agreements = contract === "Union" || contract === "Both" ? pick(f.agreements, AGREEMENTS) : [];
   const fields = pick(f.fields, FIELDS);
+  const regions = pick(f.regions, REGIONS);
   const gated = fields.some((x) => GATED_FIELDS.includes(x));
   if (gated && f.noFees !== true && f.noFees !== "true") {
     return json({ error: "BTGM only shares Commercial and Modeling work that is free for artists. Please confirm there are no fees, or remove those fields." }, 400);
@@ -71,6 +74,7 @@ export default async (req) => {
   else if (contract !== "Non-union" && !agreements.length) errors.push("which union agreement applies");
   if (agreements.includes("Other") && !v("otherAgreement")) errors.push("the name of the other agreement");
   if (!fields.length) errors.push("at least one field of work");
+  if (!regions.length) errors.push("at least one region");
   if (gated && !v("organization")) errors.push("your agency or business name");
   if (gated && !isUrl(v("orgWebsite"))) errors.push("your agency website");
   if (!v("description")) errors.push("a description");
@@ -110,6 +114,7 @@ export default async (req) => {
       "Union agreement": { multi_select: agreements.map((name) => ({ name })) },
       "Other agreement": { rich_text: richText(agreements.includes("Other") ? v("otherAgreement") : "", 200) },
       "Field of work": { multi_select: fields.map((name) => ({ name })) },
+      Region: { multi_select: regions.map((name) => ({ name })) },
       "No fees confirmed": { checkbox: gated },
       "Submitted by": { rich_text: richText(v("submittedBy"), 200) },
       "Submitter email": { email: v("submitterEmail").slice(0, 200) },

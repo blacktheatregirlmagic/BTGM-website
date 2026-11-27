@@ -1,7 +1,7 @@
 // GET /api/opportunities
 // The public teaser: approved postings whose deadline has not passed (or that have no deadline),
 // paid work first. Anyone can see that a posting exists: its title, who posted it, its type,
-// field, union status, badges and deadline. Everything else (pay amount, location, dates,
+// field, region, union status, badges and deadline. Everything else (pay amount, location, dates,
 // description, what to send, answered questions) is for members and comes from
 // /api/opportunities-full. How to apply is never in either list; see /api/opportunity-contact.
 //
@@ -12,7 +12,7 @@ import { GATED_FIELDS } from "./opportunity-submit.mjs";
 import { configured as signInOn, codeOn, sendEmail, isEmail } from "./_members.mjs";
 
 // What the public may see of a posting
-const TEASER = ["id", "title", "type", "organization", "deadline", "featured", "verified", "badges", "correctedOn", "contract", "agreements", "fields", "compensation"];
+const TEASER = ["id", "title", "type", "organization", "deadline", "featured", "verified", "badges", "correctedOn", "contract", "agreements", "fields", "regions", "compensation"];
 export const teaser = (it) => Object.fromEntries(TEASER.map((k) => [k, it[k]]));
 
 export const posterLink = (origin, id, key) => `${origin}/opportunities/posting?p=${id.replace(/-/g, "")}&k=${key}`;
@@ -114,6 +114,7 @@ function buildItem(r, p, on, today) {
         agreements: (p["Union agreement"]?.multi_select || [])
           .map((m) => (m.name === "Other" ? text(p["Other agreement"]).trim() || "Other" : m.name)),
         fields: (p["Field of work"]?.multi_select || []).map((m) => m.name),
+        regions: (p["Region"]?.multi_select || []).map((m) => m.name),
         // The casting email itself is never sent to the browser
         acceptsSubmissions: on && !!p["Accept BTGM submissions"]?.checkbox && !!p["Submissions email"]?.email,
         hasContact: !!(text(p["How to apply"]) || p["Link"]?.url),
