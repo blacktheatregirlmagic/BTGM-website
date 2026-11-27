@@ -164,6 +164,14 @@ form,fieldset,section,div,li,figure{min-width:0}
 <p class="ob-note">Fix the posting itself in Notion first. Then choose Corrected, and the posting shows the date. Choose Nothing to change if the posting was already right.</p>
 </section>
 
+<section class="ob-form" id="intr" hidden aria-labelledby="intr-h">
+<p class="ob-tag">BTGM team only</p>
+<h2 class="mb-h2" id="intr-h">Interest and RSVPs</h2>
+<p class="ob-note" id="intr-count"></p>
+<ul class="mb-list" id="intr-list"></ul>
+<p class="ob-note">Members see counts on the board and posters see theirs on their private page. These names are for the team only.</p>
+</section>
+
 <section class="ob-card" aria-labelledby="opp-h">
 <p class="ob-tag">Auditions, submissions, gigs and jobs</p>
 <h2 class="mb-h2" id="opp-h">Opportunity Board</h2>
@@ -226,6 +234,7 @@ async function load() {
   if (d.team) {
     loadQuestions();
     loadCorrections();
+    loadInterest();
     $('team').hidden = false;
     const n = d.team.pending.length;
     $('team-count').textContent = d.team.memberCount + (d.team.memberCount === 1 ? ' member' : ' members') + ' so far. ' +
@@ -286,6 +295,22 @@ async function loadQuestions() {
   });
 }
 
+async function loadInterest() {
+  const r = await api('/api/member/interest');
+  if (!r.ok) return;
+  $('intr').hidden = false;
+  const items = r.data.items, list = $('intr-list');
+  $('intr-count').textContent = items.length === 0 ? 'No members have marked a live posting yet.'
+    : items.length + (items.length === 1 ? ' live posting has' : ' live postings have') + ' member interest, most first.';
+  list.replaceChildren();
+  for (const it of items) {
+    const li = el('li', 'mb-row');
+    li.append(el('b', '', it.title), el('span', '', (it.organization ? it.organization + ' · ' : '') + it.interested.length + ' interested' + (it.rsvp ? ' · ' + it.going.length + ' going' + (it.eventDates ? ' (' + it.eventDates + ')' : '') : '')));
+    if (it.going.length) li.append(el('span', '', 'Going: ' + it.going.join(', ')));
+    if (it.interested.length) li.append(el('span', '', 'Interested: ' + it.interested.join(', ')));
+    list.append(li);
+  }
+}
 async function loadCorrections() {
   const r = await api('/api/member/corrections');
   if (!r.ok) return;

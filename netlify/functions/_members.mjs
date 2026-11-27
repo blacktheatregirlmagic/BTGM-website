@@ -68,6 +68,48 @@ export async function updateMember(id, patch) {
   return r.data?.[0];
 }
 
+// ---- Member interest in postings (table public.posting_interest) ------------
+// kind is "interested" (any posting) or "going" (RSVP for an in-person open call).
+
+export const INTEREST_KINDS = ["interested", "going"];
+const uuid = (s) => {
+  const h = String(s || "").replace(/[^a-f0-9]/gi, "").toLowerCase();
+  return h.length === 32 ? `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}` : "";
+};
+export const postingUuid = uuid;
+
+// Every tap, optionally for one posting. Small: one row per member per posting per kind.
+export async function listInterest(postingId) {
+  const one = postingId ? `posting_id=eq.${uuid(postingId)}&` : "";
+  const r = await sb(`/rest/v1/posting_interest?${one}select=posting_id,member_id,kind,created_at&order=created_at.asc&limit=10000`);
+  if (!r.ok) throw new Error(`interest read ${r.status}`);
+  return r.data || [];
+}
+
+// { postingId: { interested, going } } from a list of taps
+export function countInterest(rows) {
+  const out = {};
+  for (const row of rows) {
+    const c = (out[row.posting_id] ||= { interested: 0, going: 0 });
+    if (row.kind in c) c[row.kind]++;
+  }
+  return out;
+}
+
+export async function setInterest(memberId, postingId, kind, on) {
+  const pid = uuid(postingId);
+  if (!pid || !INTEREST_KINDS.includes(kind)) throw new Error("bad interest");
+  const r = on
+    ? await sb(`/rest/v1/posting_interest?on_conflict=posting_id,member_id,kind`, {
+        method: "POST", body: { posting_id: pid, member_id: memberId, kind },
+        headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
+      })
+    : await sb(`/rest/v1/posting_interest?posting_id=eq.${pid}&member_id=eq.${memberId}&kind=eq.${kind}`, {
+        method: "DELETE", headers: { Prefer: "return=minimal" },
+      });
+  if (!r.ok) throw new Error(`interest ${on ? "add" : "remove"} ${r.status}`);
+}
+
 // One-time sign-in link for an email. Returns the pieces the confirm page needs.
 export async function makeSignInToken(email) {
   const r = await sb(`/auth/v1/admin/generate_link`, { method: "POST", body: { type: "magiclink", email } });

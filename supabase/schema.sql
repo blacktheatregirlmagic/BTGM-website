@@ -32,3 +32,21 @@ alter table public.members enable row level security;
 -- Only the server role, used by the site's functions, may touch the member list.
 revoke all on public.members from anon, authenticated;
 grant select, insert, update, delete on public.members to service_role;
+
+-- Member interest in Opportunity Board postings. Added Nov 27, 2026.
+-- One row per member, posting and kind. "interested" works on every posting;
+-- "going" is the RSVP for an in-person open call. Names are seen only by the BTGM team;
+-- members and posters see counts. Removing a member removes her taps.
+create table if not exists public.posting_interest (
+  posting_id uuid not null,
+  member_id uuid not null references public.members (id) on delete cascade,
+  kind text not null check (kind in ('interested', 'going')),
+  created_at timestamptz not null default now(),
+  primary key (posting_id, member_id, kind)
+);
+
+create index if not exists posting_interest_member_idx on public.posting_interest (member_id);
+
+alter table public.posting_interest enable row level security;
+revoke all on public.posting_interest from anon, authenticated;
+grant select, insert, update, delete on public.posting_interest to service_role;

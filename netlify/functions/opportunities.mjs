@@ -9,7 +9,7 @@
 import { notion, settings, text, select, json, todayISO } from "./_notion.mjs";
 import { submissionsOn } from "./opportunity-apply.mjs";
 import { GATED_FIELDS } from "./opportunity-submit.mjs";
-import { configured as signInOn, codeOn, sendEmail, isEmail } from "./_members.mjs";
+import { configured as signInOn, codeOn, sendEmail, isEmail, listInterest, countInterest } from "./_members.mjs";
 
 // What the public may see of a posting
 const TEASER = ["id", "title", "type", "organization", "deadline", "featured", "verified", "badges", "correctedOn", "contract", "agreements", "fields", "regions", "compensation"];
@@ -62,11 +62,22 @@ export async function loadPostings() {
     for (let i = items.length - 1; i >= 0; i--) {
       if (!items[i].verified && items[i].fields.some((x) => GATED_FIELDS.includes(x))) items.splice(i, 1);
     }
-    // Featured first, then paid work on top: Paid, Stipend, Unpaid. Deadline order is kept within each group.
+    // Member interest: counts for each posting. If the member list can't be reached, the board
+    // still loads, just without counts.
+    let taps = [];
+    if (signInOn()) {
+      try { taps = await listInterest(); } catch (err) { console.error(err); }
+    }
+    const counts = countInterest(taps);
+    for (const it of items) it.interest = counts[it.id] || { interested: 0, going: 0 };
+    // Featured first, then paid work on top: Paid, Stipend, Unpaid. Within each group, the postings
+    // with the most member interest come first; ties keep deadline order. Interest never lifts a
+    // posting out of its pay group.
     const payRank = { Paid: 0, Stipend: 1, Unpaid: 2 };
     const rank = (it) => (it.featured ? 0 : 10) + (payRank[it.compensation] ?? 3);
-    items.sort((a, b) => rank(a) - rank(b));
-    return { items, results, on };
+    const heat = (it) => it.interest.interested + it.interest.going;
+    items.sort((a, b) => rank(a) - rank(b) || heat(b) - heat(a));
+    return { items, results, on, taps };
 }
 
 function buildItem(r, p, on, today) {
@@ -119,6 +130,9 @@ function buildItem(r, p, on, today) {
         acceptsSubmissions: on && !!p["Accept BTGM submissions"]?.checkbox && !!p["Submissions email"]?.email,
         hasContact: !!(text(p["How to apply"]) || p["Link"]?.url),
         posted: r.created_time,
+        // "I'm going" is offered on in-person auditions that give dates (open calls)
+        rsvp: select(p["Type"]) === "Audition" && !!text(p["Event dates"]).trim() &&
+          !(p["Region"]?.multi_select || []).every((m) => m.name === "Remote"),
       };
 }
 
