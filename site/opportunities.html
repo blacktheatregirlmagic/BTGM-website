@@ -146,7 +146,7 @@ form,fieldset,section,div,li,figure{min-width:0}
 <p style="font-weight: 600; font-size: 13px; line-height: 18px; letter-spacing: 0.3em; color: #ECBF31">AUDITIONS, SUBMISSIONS, GIGS AND JOBS</p>
 <h1 class="ob-h1" style="font-family: Archivo, 'Arial Black', sans-serif; font-stretch: 125%; font-weight: 900; font-size: clamp(32px, 4.6vw, 52px); line-height: 1; color: #FFFFFF">OPPORTUNITY BOARD</h1>
 <p style="font-size: 20px; line-height: 31px; max-width: 720px; color: #FFFFFF">Work and calls shared with the BTGM community. Anyone can post. BTGM members see every posting in full, with how to apply.</p>
-<p><a class="ob-btn" href="#post">Post an opportunity</a></p>
+<p><a class="ob-btn" href="/opportunities/post">Post an opportunity</a></p>
 <div class="ob-frow"><span id="ob-f1">Type</span>
 <div class="ob-filters" id="ob-filters" role="group" aria-labelledby="ob-f1">
 <button type="button" data-type="" aria-pressed="true">All</button>
@@ -221,126 +221,12 @@ form,fieldset,section,div,li,figure{min-width:0}
 <p>Badges state facts about a posting. BTGM does not rate companies.</p>
 </details>
 <p class="ob-note" style="max-width: 720px">BTGM reviews each posting before it appears, but we do not run these projects. Check the details with the organization before you commit. Members: <a href="/members">sign in</a> to see how to apply. Not a member yet? <a href="/members">Ask to join</a>.</p>
+<p class="ob-note" style="max-width: 720px">Casting, hiring or calling for work? <a href="/opportunities/post">Post an opportunity</a>.</p>
 
-<h2 id="post" style="font-family: Archivo, 'Arial Black', sans-serif; font-stretch: 125%; font-weight: 900; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1; color: #ECBF31; padding-top: 28px">POST AN OPPORTUNITY</h2>
-<p style="max-width: 720px">Casting, hiring or calling for work? Share it here. BTGM reviews every posting before it goes up. Postings come down after their deadline.</p>
-<h3 id="why" style="font-family: Archivo, 'Arial Black', sans-serif; font-stretch: 125%; font-weight: 900; font-size: 20px; line-height: 1.2; color: #FFFFFF; padding-top: 8px">WHY POST WITH BTGM</h3>
-<p style="max-width: 720px">Your posting goes straight to Black and Brown women working in the performing arts: performers, directors, designers, stage managers, teaching artists and administrators. Posting is currently free.</p>
-<div class="ob-why">
-<div><b>Reach artists you may be missing</b><span>BTGM has been a network for Black and Brown women in the performing arts since 2017. Posting here puts your call in front of them directly.</span></div>
-<div><b>Lead with pay and build trust</b><span>BTGM members look at pay first. State your rate or range and your posting carries a Pay listed badge. Artists can decide quickly when they know the rate, and it shows them you value the work.</span></div>
-<div><b>Read by a person first</b><span>BTGM reviews every posting before it goes up, so members know that what they see here is real.</span></div>
-<div><b>Earn a Verified badge</b><span>Organizations that post with us and follow the rules can become verified posters, with a badge on every posting.</span></div>
-</div>
-<div class="ob-rules">
-<b>Before you post</b>
-<ul>
-<li>State the pay when you post: the amount or a range.</li>
-<li>Theatre companies and businesses must pay. Unpaid postings are only for community theatre and independent projects.</li>
-<li>If one role is paid, every role is paid.</li>
-<li>Stipends are welcome when the amount is given.</li>
-<li>Say whether the work is union, non-union or both, and name the agreement.</li>
-<li>Choose the region or regions where the work happens. Pick Remote for self-tape and virtual work.</li>
-<li>Commercial and Modeling work is accepted from verified casting agencies only, and artists are never charged.</li>
-</ul>
-</div>
-<form class="ob-form" id="ob-form" novalidate>
-<div class="ob-row">
-<label>Title<input name="title" required maxlength="200" placeholder="Seeking vocalists for a summer concert"></label>
-<label>Type<select name="type" required><option value="">Choose one</option><option value="Audition">Audition, in person or virtual</option><option value="Submission">Submission request, materials only</option><option value="Gig">Gig or direct hire</option><option value="Job">Non-performing job: crew, design, admin, teaching</option><option value="Other">Other</option></select></label>
-</div>
-<div class="ob-row">
-<label>Who is posting<select name="postingAs" required><option value="">Choose one</option><option>Theatre company or business</option><option>Community theatre</option><option>Independent project</option></select></label>
-<label>Organization or producer<input name="organization" maxlength="200"></label>
-</div>
-<div class="ob-row">
-<label>Organization website<input name="orgWebsite" type="url" maxlength="1000" placeholder="https://"></label>
-<label>Location<input name="location" maxlength="200" placeholder="Orlando, FL or Remote"></label>
-</div>
-<div class="ob-row">
-<label>Pay<select name="compensation" required><option value="">Choose one</option><option>Paid</option><option>Stipend</option><option value="Unpaid">Unpaid (community theatre or independent project only)</option></select></label>
-<label>Pay amount or range<input name="payDetails" maxlength="300" placeholder="$150 per show, or $500 to $700 a week"></label>
-</div>
-<p class="ob-msg" id="ob-pay-msg" role="status" style="color:#F0544F" hidden>Theatre companies and businesses can't post unpaid work on BTGM. Please list the pay or stipend.</p>
-<div class="ob-row">
-<label>Union status<select name="contract" required><option value="">Choose one</option><option>Union</option><option>Non-union</option><option value="Both">Both considered</option></select></label>
-<label>Deadline to apply<input name="deadline" type="date"></label>
-</div>
-<div id="ob-agree" hidden style="display:flex;flex-direction:column;gap:12px">
-<fieldset>
-<legend>Which union agreement</legend>
-<label class="ob-check"><input type="checkbox" name="agreements" value="AEA">AEA</label>
-<label class="ob-check"><input type="checkbox" name="agreements" value="SAG-AFTRA">SAG-AFTRA</label>
-<label class="ob-check"><input type="checkbox" name="agreements" value="AGMA">AGMA</label>
-<label class="ob-check"><input type="checkbox" name="agreements" value="AGVA">AGVA</label>
-<label class="ob-check"><input type="checkbox" name="agreements" value="AFM">AFM</label>
-<label class="ob-check"><input type="checkbox" name="agreements" value="Other">Other</label>
-</fieldset>
-<label id="ob-other" hidden>Name of the other agreement<input name="otherAgreement" maxlength="200" placeholder="IATSE, USA 829, SDC"></label>
-</div>
-<fieldset>
-<legend>Field of work, tick all that apply</legend>
-<label class="ob-check"><input type="checkbox" name="fields" value="Theatre">Theatre</label>
-<label class="ob-check"><input type="checkbox" name="fields" value="Industrial Theatre">Industrial Theatre</label>
-<label class="ob-check"><input type="checkbox" name="fields" value="Film">Film</label>
-<label class="ob-check"><input type="checkbox" name="fields" value="Television">Television</label>
-<label class="ob-check"><input type="checkbox" name="fields" value="Voice Over">Voice Over</label>
-<label class="ob-check"><input type="checkbox" name="fields" value="Dance">Dance</label>
-<label class="ob-check"><input type="checkbox" name="fields" value="Music">Music</label>
-<label class="ob-check"><input type="checkbox" name="fields" value="Live Entertainment">Live Entertainment</label>
-<label class="ob-check"><input type="checkbox" name="fields" value="Commercial">Commercial</label>
-<label class="ob-check"><input type="checkbox" name="fields" value="Modeling">Modeling</label>
-</fieldset>
-<fieldset>
-<legend>Region, tick all that apply</legend>
-<label class="ob-check"><input type="checkbox" name="regions" value="Northeast">Northeast <span class="ob-note">(New York, New England)</span></label>
-<label class="ob-check"><input type="checkbox" name="regions" value="Mid-Atlantic">Mid-Atlantic <span class="ob-note">(DC, Baltimore, Philadelphia, Virginia)</span></label>
-<label class="ob-check"><input type="checkbox" name="regions" value="Southeast">Southeast <span class="ob-note">(Atlanta, the Carolinas, Tennessee, Gulf Coast)</span></label>
-<label class="ob-check"><input type="checkbox" name="regions" value="Florida">Florida <span class="ob-note">(Orlando, Tampa, Miami, Jacksonville)</span></label>
-<label class="ob-check"><input type="checkbox" name="regions" value="Midwest">Midwest <span class="ob-note">(Chicago, Detroit, Ohio, Minneapolis)</span></label>
-<label class="ob-check"><input type="checkbox" name="regions" value="Southwest and Texas">Southwest and Texas <span class="ob-note">(Texas, Arizona, New Mexico, Oklahoma)</span></label>
-<label class="ob-check"><input type="checkbox" name="regions" value="West Coast">West Coast <span class="ob-note">(Los Angeles, San Francisco, San Diego)</span></label>
-<label class="ob-check"><input type="checkbox" name="regions" value="Mountain and Pacific Northwest">Mountain and Pacific Northwest <span class="ob-note">(Seattle, Portland, Denver, Utah, Las Vegas)</span></label>
-<label class="ob-check"><input type="checkbox" name="regions" value="National tour">National tour</label>
-<label class="ob-check"><input type="checkbox" name="regions" value="Cruise and international">Cruise and international</label>
-<label class="ob-check"><input type="checkbox" name="regions" value="Remote">Remote <span class="ob-note">(Self-tape, virtual or work from home)</span></label>
-</fieldset>
-<div class="ob-rules" id="ob-gated" hidden style="max-width:none">
-<b>Commercial and Modeling</b>
-<p style="margin-top:8px;font-size:16px;line-height:26px">BTGM accepts these from verified casting agencies only. Your posting will ask for verification, and it goes up once BTGM has verified your agency. Please give your agency name and website above.</p>
-<label class="ob-check" style="margin-top:8px"><input type="checkbox" name="noFees">We confirm artists are never charged to submit, audition or be represented, and are not required to buy photos or classes.</label>
-</div>
-<label>Rehearsal, show or work dates<input name="eventDates" maxlength="300"></label>
-<label>Description<textarea name="description" required maxlength="1900" placeholder="Roles or skills needed, who you are looking for, and what the work involves"></textarea></label>
-<fieldset>
-<legend>What applicants should send</legend>
-<label class="ob-check"><input type="checkbox" name="materials" value="Headshot">Headshot</label>
-<label class="ob-check"><input type="checkbox" name="materials" value="Resume">Resume</label>
-<label class="ob-check"><input type="checkbox" name="materials" value="Self-tape">Self-tape</label>
-<label class="ob-check"><input type="checkbox" name="materials" value="Reel or links">Reel or links</label>
-<label class="ob-check"><input type="checkbox" name="materials" value="Cover letter">Cover letter</label>
-<label class="ob-check"><input type="checkbox" name="materials" value="Portfolio">Portfolio</label>
-</fieldset>
-<label>How to apply (members only)<textarea name="howToApply" maxlength="1900" placeholder="Who to contact and where to send materials"></textarea></label>
-<label>Link (members only)<input name="link" type="url" maxlength="1000" placeholder="https://"></label>
-<div id="ob-sub" hidden style="display:flex;flex-direction:column;gap:12px">
-<label class="ob-check"><input type="checkbox" name="acceptSubmissions">Let BTGM members submit directly to us. Each submission arrives by email with the member's name, links and a note.</label>
-<label>Email for member submissions<input name="submissionsEmail" type="email" maxlength="200" placeholder="casting@yourcompany.org"></label>
-</div>
-<div class="ob-row">
-<label>Your name<input name="submittedBy" required maxlength="200" autocomplete="name"></label>
-<label>Your email<input name="submitterEmail" type="email" required maxlength="200" autocomplete="email"></label>
-</div>
-<label class="ob-check"><input type="checkbox" name="verifiedRequest">Ask BTGM to make us a verified poster. Verified posters show a badge on their postings.</label>
-<p class="ob-note" id="ob-gated-note" hidden>BTGM accepts these from verified casting agencies only.</p>
-<label class="ob-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
-<p class="ob-note">Your name and email are for BTGM only, in case we have a question. They are not shown on the board. We will email you a private link to see your posting as members do, since the full board is for members.</p>
-<button class="ob-btn" type="submit">Send for review</button>
-<p class="ob-msg" id="ob-form-msg" role="status"></p>
-</form>
 </div>
 </main>
 <script>
+if(location.hash==='#post'||location.hash==='#why')location.replace('/opportunities/post');
 (function(){
 var list=document.getElementById('ob-list'),items=[],filter='',fieldsOn=[],regionsOn=[],unionOn='',full=false,me=null,signInOn=false,codeOn=true,KEY='btgmMemberCode',LABEL={Submission:'Submission request',Job:'Non-performing job'};
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
@@ -366,14 +252,7 @@ function wall(){wallBox.hidden=full;codeForm.hidden=!codeOn;var n=items.length;d
 function tryFull(code,fromForm){var opt=code?{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:code})}:{credentials:'same-origin'};return fetch('/api/opportunities-full',opt).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(x){if(x.ok){if(code)setCode(code);items=x.d.items||[];full=true;wall();render()}else{if(code)setCode('');if(fromForm){wallMsg.hidden=false;wallMsg.style.color='#F0544F';wallMsg.textContent=x.d.error||'That did not work. Please try again.'}}}).catch(function(){if(fromForm){wallMsg.hidden=false;wallMsg.style.color='#F0544F';wallMsg.textContent='Something went wrong. Please try again.'}})}
 codeForm.addEventListener('submit',function(e){e.preventDefault();var btn=codeForm.querySelector('button');btn.disabled=true;wallMsg.hidden=true;tryFull(codeForm.elements.code.value,true).then(function(){btn.disabled=false})});
 var meReady=fetch('/api/member/me',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.member)me=d.member}).catch(function(){});
-fetch('/api/opportunities').then(function(r){return r.json()}).then(function(d){items=d.items||[];signInOn=!!d.signInOn;codeOn=d.codeOn!==false;if(d.submissionsOn){var sb=document.getElementById('ob-sub');if(sb)sb.hidden=false}if(d.error&&!items.length){list.textContent='';list.appendChild(el('p','ob-note',d.error))}else{wall();render();meReady.then(function(){var code=getCode();if(me||code)tryFull(me?'':code)})}}).catch(function(){list.textContent='';list.appendChild(el('p','ob-note','The board is not available right now. Please try again soon.'))});
-var form=document.getElementById('ob-form'),msg=document.getElementById('ob-form-msg'),payMsg=document.getElementById('ob-pay-msg');
-function payRule(){payMsg.hidden=!(form.elements.compensation.value==='Unpaid'&&form.elements.postingAs.value==='Theatre company or business')}
-function checked(name){return [].filter.call(form.querySelectorAll('input[name="'+name+'"]'),function(x){return x.checked}).map(function(x){return x.value})}
-function formRules(){var c=form.elements.contract.value,ag=checked('agreements'),fl=checked('fields'),g=fl.indexOf('Commercial')>-1||fl.indexOf('Modeling')>-1;document.getElementById('ob-agree').hidden=!(c==='Union'||c==='Both');document.getElementById('ob-other').hidden=ag.indexOf('Other')<0;document.getElementById('ob-gated').hidden=!g;document.getElementById('ob-gated-note').hidden=!g;if(g)form.elements.verifiedRequest.checked=true;form.elements.verifiedRequest.disabled=g}
-form.addEventListener('change',formRules);form.addEventListener('reset',function(){setTimeout(formRules,0)});
-form.elements.compensation.addEventListener('change',payRule);form.elements.postingAs.addEventListener('change',payRule);form.addEventListener('reset',function(){payMsg.hidden=true});
-form.addEventListener('submit',function(e){e.preventDefault();var data={materials:[],agreements:[],fields:[],regions:[]};[].forEach.call(form.elements,function(x){if(!x.name)return;if(x.type==='checkbox'){if(data[x.name] instanceof Array){if(x.checked)data[x.name].push(x.value)}else data[x.name]=x.checked}else data[x.name]=x.value});var btn=form.querySelector('button[type=submit]');btn.disabled=true;msg.style.color='#C9C2B2';msg.textContent='Sending...';fetch('/api/opportunity-submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(x){btn.disabled=false;if(x.ok){form.reset();msg.style.color='#5DBB6B';msg.textContent=x.d.emailed?'Thank you. Your posting was sent to BTGM for review. Check your email for a private link to see it.':'Thank you. Your posting was sent to BTGM for review.'}else{msg.style.color='#F0544F';msg.textContent=x.d.error||'Something went wrong. Please try again.'}}).catch(function(){btn.disabled=false;msg.style.color='#F0544F';msg.textContent='Something went wrong. Please try again.'})});
+fetch('/api/opportunities').then(function(r){return r.json()}).then(function(d){items=d.items||[];signInOn=!!d.signInOn;codeOn=d.codeOn!==false;if(d.error&&!items.length){list.textContent='';list.appendChild(el('p','ob-note',d.error))}else{wall();render();meReady.then(function(){var code=getCode();if(me||code)tryFull(me?'':code)})}}).catch(function(){list.textContent='';list.appendChild(el('p','ob-note','The board is not available right now. Please try again soon.'))});
 })();
 </script>
 <footer style="background: #000000; border-top: 1px solid #2A2A2A">
