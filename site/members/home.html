@@ -97,6 +97,13 @@ form,fieldset,section,div,li,figure{min-width:0}
 .mb-ghost{background:transparent;color:#FFFFFF;border:1px solid #8A857A;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:10px 24px;cursor:pointer;min-height:44px}
 .ob-btn{min-height:44px}
 .ob-btn[disabled],.mb-ghost[disabled]{opacity:.5;cursor:default}
+.mb-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.mb-pill{font-weight:600;font-size:12px;letter-spacing:.15em;text-transform:uppercase;padding:2px 8px;border:1px solid #C3B1F0;color:#C3B1F0}
+.mb-pill-wait{border-color:#ECBF31;color:#ECBF31}
+.mb-wait{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.mb-wait label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px;color:#FFFFFF}
+.mb-wait select,.mb-wait input{background:#000;color:#EDEAE3;border:1px solid #8A857A;border-radius:4px;font:inherit;font-weight:300;font-size:16px;padding:10px 12px;box-sizing:border-box;width:100%}
+.mb-label{font-weight:600;font-size:12px;letter-spacing:.2em;text-transform:uppercase;padding:3px 10px;border:1px solid #ECBF31;color:#ECBF31;align-self:flex-start}
 .mb-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;width:100%}
 @media (max-width:760px){.mb-two{grid-template-columns:minmax(0,1fr)}.mb-wrap{padding:28px 18px 56px}}
 </style>
@@ -132,6 +139,7 @@ form,fieldset,section,div,li,figure{min-width:0}
 <div style="display:flex;flex-direction:column;gap:14px">
 <p class="mb-eyebrow">BTGM member space</p>
 <h1 class="mb-h1" id="hello">Welcome</h1>
+<p class="mb-label" id="mlabel" hidden></p>
 </div>
 <button class="mb-ghost" id="signout" type="button">Sign out</button>
 </div>
@@ -191,7 +199,7 @@ form,fieldset,section,div,li,figure{min-width:0}
 <button class="ob-btn" type="submit">Send the invite</button>
 </form>
 <p class="ob-msg" id="inv-msg" role="status" hidden></p>
-<p class="ob-note">An invite lets her in right away, with no review, so invite women you know and would vouch for.</p>
+<p class="ob-note">An invite lets her in right away, with no review, because you are vouching for her. Your name stays on record with her invite, so invite people you know and trust.</p>
 </section>
 </div>
 
@@ -219,6 +227,7 @@ async function load() {
   $('load-msg').hidden = true; $('space').hidden = false;
   const first = (d.member.name || '').trim().split(/\s+/)[0];
   $('hello').textContent = first ? 'Welcome, ' + first : 'Welcome';
+  if (d.member.label) { $('mlabel').textContent = d.member.label; $('mlabel').hidden = false; }
 
   const left = d.invites.left;
   $('inv-left').textContent = left === 0 ? 'You have used all ' + d.invites.allowed + ' of your invites.'
@@ -236,31 +245,60 @@ async function load() {
     loadCorrections();
     loadInterest();
     $('team').hidden = false;
-    const n = d.team.pending.length;
+    const n = d.team.pending.length, w = d.team.pending.filter((p) => p.status === 'waiting').length;
     $('team-count').textContent = d.team.memberCount + (d.team.memberCount === 1 ? ' member' : ' members') + ' so far. ' +
-      (n === 0 ? 'No requests are waiting.' : n + (n === 1 ? ' request is' : ' requests are') + ' waiting, oldest first.');
+      (n === 0 ? 'No requests are waiting.' : n + (n === 1 ? ' request is' : ' requests are') + ' open, oldest first' +
+        (w ? ', ' + w + ' of them waiting to confirm' : '') + '.');
     const list = $('pending'); list.replaceChildren();
+    const day = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     for (const p of d.team.pending) {
       const li = el('li', 'mb-row');
-      const when = new Date(p.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-      li.append(el('b', '', p.name), el('span', '', p.email + ' · asked ' + when), el('span', 'mb-quote', p.note));
+      const top = el('div', 'mb-tags'); top.append(el('b', '', p.name));
+      if (p.status === 'waiting') top.append(el('span', 'mb-pill mb-pill-wait', 'Waiting to confirm'));
+      if (p.fb_group_name) top.append(el('span', 'mb-pill', 'Says she was in the Facebook group'));
+      li.append(top, el('span', '', p.email + ' · asked ' + day(p.created_at)));
+      const soc = el('span', ''); soc.append(el('b', '', 'Social: '), document.createTextNode(p.social_handle || 'none given')); li.append(soc);
+      if (p.fb_group_name) { const fb = el('span', ''); fb.append(el('b', '', 'Name or profile in the group: '), document.createTextNode(p.fb_group_name)); li.append(fb); }
+      li.append(el('span', 'mb-quote', p.note));
+      if (p.status === 'waiting') {
+        const due = new Date(new Date(p.waiting_since).getTime() + d.team.waitHours * 3600000);
+        const wn = el('span', ''); wn.append(el('b', '', 'Confirming: '), document.createTextNode((p.review_note || '') + ' · since ' + day(p.waiting_since) +
+          '. If there is no answer, the can\u2019t-confirm email sends on its own on ' + due.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.'));
+        li.append(wn);
+      }
       const acts = el('div', 'mb-actions');
-      const yes = el('button', 'ob-btn', 'Approve'), no = el('button', 'mb-ghost', 'Decline');
-      yes.type = no.type = 'button';
-      yes.setAttribute('aria-label', 'Approve ' + p.name); no.setAttribute('aria-label', 'Decline ' + p.name);
-      const decide = async (action) => {
-        yes.disabled = no.disabled = true;
-        const res = await api('/api/member/review', { id: p.id, action });
+      const btns = [];
+      const mk = (label, cls, action) => { const b = el('button', cls, label); b.type = 'button'; b.setAttribute('aria-label', label + ': ' + p.name); b.addEventListener('click', () => decide(action)); btns.push(b); acts.append(b); return b; };
+      const noteBox = el('div', 'mb-wait'); noteBox.hidden = true;
+      const lab = el('label', '', 'How you are confirming');
+      const sel = el('select'); [['Messaged her account', 'Messaged her account'], ['Zoom call', 'Zoom call set up'], ['Other', 'Other']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; sel.append(o); });
+      const det = el('input'); det.maxLength = 300; det.placeholder = 'Details (optional): which account, the Zoom date';
+      lab.append(sel); noteBox.append(lab, det);
+      const save = el('button', 'ob-btn', 'Save: waiting to confirm'); save.type = 'button'; noteBox.append(save);
+      const decide = async (action, note) => {
+        if (action === 'cant_confirm' && !confirm('Decline ' + p.name + ' and send the can\u2019t-confirm email now?')) return;
+        btns.forEach((b) => (b.disabled = true)); save.disabled = true;
+        const res = await api('/api/member/review', { id: p.id, action, note });
         if (res.ok) {
-          say($('team-msg'), action === 'approve'
-            ? (res.data.emailed ? p.name + ' is approved and has been emailed a sign-in link.' : p.name + ' is approved, but the welcome email did not send. She can ask for a link on the sign-in page.')
-            : p.name + ' was declined. No email was sent.', true);
+          const msgs = {
+            approve: res.data.emailed ? ' is approved and has been emailed a sign-in link.' : ' is approved, but the welcome email did not send. She can ask for a link on the sign-in page.',
+            approve_founding: res.data.emailed ? ' is approved as a Founding Member and has been emailed a sign-in link.' : ' is approved as a Founding Member, but the email did not send. She can ask for a link on the sign-in page.',
+            wait: ' is marked waiting to confirm. The can\u2019t-confirm email sends on its own after ' + d.team.waitHours + ' hours with no answer.',
+            cant_confirm: res.data.emailed ? ' was declined, and the can\u2019t-confirm email went out.' : ' was declined, but the can\u2019t-confirm email did not send. Email her from admin@.',
+            decline: ' was declined. No email was sent.',
+          };
+          say($('team-msg'), p.name + msgs[action], true);
           load();
-        } else { say($('team-msg'), res.data.error || 'That did not save. Please try again.', false); yes.disabled = no.disabled = false; }
+        } else { say($('team-msg'), res.data.error || 'That did not save. Please try again.', false); btns.forEach((b) => (b.disabled = false)); save.disabled = false; }
       };
-      yes.addEventListener('click', () => decide('approve'));
-      no.addEventListener('click', () => decide('decline'));
-      acts.append(yes, no); li.append(acts); list.append(li);
+      if (p.fb_group_name) mk('Approve as Founding Member', 'ob-btn', 'approve_founding');
+      mk('Approve', p.fb_group_name ? 'mb-ghost' : 'ob-btn', 'approve');
+      const waitBtn = el('button', 'mb-ghost', p.status === 'waiting' ? 'Update confirming note' : 'Waiting to confirm'); waitBtn.type = 'button';
+      waitBtn.addEventListener('click', () => { noteBox.hidden = !noteBox.hidden; }); btns.push(waitBtn); acts.append(waitBtn);
+      save.addEventListener('click', () => decide('wait', sel.value + (det.value.trim() ? ': ' + det.value.trim() : '')));
+      mk('Can\u2019t confirm', 'mb-ghost', 'cant_confirm');
+      mk('Decline, no email', 'mb-ghost', 'decline');
+      li.append(acts, noteBox); list.append(li);
     }
   }
 }

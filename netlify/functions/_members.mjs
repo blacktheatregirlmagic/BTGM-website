@@ -11,6 +11,17 @@
 import { timingSafeEqual } from "node:crypto";
 
 export const INVITES_PER_MEMBER = 3;
+export const INVITES_PER_LEADER = 10;
+// Founding Leaders (the former Facebook group admins and moderators) get 10 invites
+export const inviteLimit = (m) => (m && m.founding_leader ? INVITES_PER_LEADER : INVITES_PER_MEMBER);
+// The label shown on her account: Founding Leader, Founding Member, or none
+export const memberLabel = (m) => (m.founding_leader ? "Founding Leader" : m.source === "founding" ? "Founding Member" : "");
+
+// Founding members can claim their place from Jan 1 through Mar 31, 2027 (Eastern time)
+export function foundingLaneOpen(now = new Date()) {
+  return now >= new Date("2027-01-01T05:00:00Z") && now < new Date("2027-04-01T04:00:00Z");
+}
+export const WAIT_HOURS = 48;
 const AT = "btgm_at";
 const RT = "btgm_rt";
 
@@ -204,11 +215,13 @@ export async function readBody(req) {
 
 // ---- Email ----------------------------------------------------------------
 
-export async function sendEmail(to, subject, text) {
+export async function sendEmail(to, subject, text, replyTo) {
+  const msg = { from: process.env.BTGM_FROM_EMAIL, to: [to], subject, text };
+  if (replyTo) msg.reply_to = replyTo;
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: process.env.BTGM_FROM_EMAIL, to: [to], subject, text }),
+    body: JSON.stringify(msg),
   });
   if (!res.ok) throw new Error(`Email ${res.status}: ${await res.text().catch(() => "")}`);
 }
@@ -234,7 +247,24 @@ export const linkTooSoon = (member) =>
   !!member.last_link_at && Date.now() - new Date(member.last_link_at).getTime() < 60_000;
 
 // What the browser is allowed to know about a member
-export const publicMember = (m) => ({ name: m.name, email: m.email, isTeam: !!m.is_team, source: m.source });
+export const publicMember = (m) => ({ name: m.name, email: m.email, isTeam: !!m.is_team, source: m.source, label: memberLabel(m) });
+
+// The email sent when BTGM can't confirm a request (approved copy, Nov 27, 2026).
+// Replies go to admin@ so she can answer it.
+export async function sendCantConfirm(member) {
+  const first = (member.name || "").trim().split(/\s+/)[0];
+  const text = [
+    first ? `Hi ${first},` : "Hi,",
+    "",
+    "Thank you for your interest in Black Theatre Girl Magic. We review every request by hand to keep the space safe for our members, and we weren't able to confirm your identity or eligibility from the information we received, so we can't approve this request right now.",
+    "",
+    "If you think we got this wrong, please send a message to @blacktheatregirlmagic on Instagram from the account you listed, or reply to this email and we can set up a short Zoom call to confirm who you are. We're glad to take another look.",
+    "",
+    "With care,",
+    "The Black Theatre Girl Magic team",
+  ].join("\n");
+  await sendEmail(member.email, "Your request to join Black Theatre Girl Magic", text, "admin@blacktheatregirlmagic.com");
+}
 
 // ---- Members-only parts of the Opportunity Board ---------------------------
 

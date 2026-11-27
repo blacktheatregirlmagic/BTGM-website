@@ -42,11 +42,17 @@ Questions: a signed-in member can "Ask BTGM a question" on a posting (`/api/oppo
 
 The member list lives in the Supabase project `btgm-members`, in one table, `members`. `supabase/schema.sql` creates it. The browser can never read that table. Only the functions in `netlify/functions/member-*.mjs` can, and they keep a member signed in with two cookies that page scripts cannot read.
 
+`/membership` is the public page with who can join, how it works, what members get and the FAQ. It has no main menu link until Feb 1, 2027 (then add "Join"); Get Involved, Future Members and the sign-in page link to it.
+
 How someone gets in:
 
 - **Founding members** (from the original Facebook group) are added to the list as approved, then sign in with that email.
 - **Invites**: each member can bring in three people, who are approved right away.
-- **Requests**: anyone else asks to join and waits for the BTGM team to approve or decline.
+- **Requests**: anyone else asks to join and waits for the BTGM team. A request must give an Instagram, Facebook or Threads handle (`social_handle`). From Jan 1 through Mar 31, 2027 the form also shows "I was a member of the BTGM Facebook group" (`fb_group_name`), and the team can approve her as a Founding Member.
+
+The team's review queue on `/members/home` offers: Approve, Approve as Founding Member (when she ticked the Facebook group box), Waiting to confirm (with a note: a message to her account or a Zoom call), Can't confirm (declines and sends the can't-confirm email now) and Decline, no email. The scheduled function `member-waiting-check` runs hourly and sends the can't-confirm email by itself once a request has been Waiting to confirm for 48 hours. Scheduled functions run only on the published site; use Run now in Netlify to run it by hand.
+
+Labels: `source = 'founding'` shows "Founding Member" on her account. Tick `founding_leader` in the table for the former Facebook group admins and moderators: they show "Founding Leader" and get 10 invites instead of 3.
 
 A member whose status is changed to `removed` in the table is locked out on her next click. Setting `is_team` to true on a member shows her the review queue.
 

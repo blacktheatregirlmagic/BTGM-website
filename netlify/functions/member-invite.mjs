@@ -3,7 +3,7 @@
 // The person invited is approved right away and gets a sign-in link by email.
 import {
   json, configured, sameSite, readBody, cleanEmail, oneLine, isEmail, signedIn, findMember, addMember,
-  updateMember, listMembers, sendSignInLink, INVITES_PER_MEMBER,
+  updateMember, listMembers, sendSignInLink, inviteLimit,
 } from "./_members.mjs";
 
 export default async (req) => {
@@ -20,7 +20,8 @@ export default async (req) => {
     if (!name || !isEmail(email)) return json({ error: "Please add her name and a valid email." }, 400, cookies);
 
     const used = await listMembers(`invited_by=eq.${member.id}&select=id`);
-    if (used.length >= INVITES_PER_MEMBER) return json({ error: "You've used all three of your invites." }, 400, cookies);
+    const limit = inviteLimit(member);
+    if (used.length >= limit) return json({ error: `You've used all ${limit} of your invites.` }, 400, cookies);
 
     const now = new Date().toISOString();
     let invited = await findMember(email);
@@ -45,7 +46,7 @@ export default async (req) => {
     try {
       await sendSignInLink(
         req, invited, `${member.name || "A BTGM member"} invited you to the BTGM member space`,
-        `${member.name || "A BTGM member"} invited you to the Black Theatre Girl Magic member space: auditions, jobs, resources and community. Here is your link to sign in:`
+        `${member.name || "A BTGM member"} invited you to Black Theatre Girl Magic: auditions, jobs, resources and community. She is vouching for you, so you're approved already. Here is your link to sign in:`
       );
     } catch (err) {
       console.error(err);

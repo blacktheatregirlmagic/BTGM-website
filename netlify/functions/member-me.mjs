@@ -1,6 +1,6 @@
 // GET /api/member/me
 // The signed-in member, her invites, and for the BTGM team the requests waiting for review.
-import { json, configured, signedIn, listMembers, publicMember, INVITES_PER_MEMBER } from "./_members.mjs";
+import { json, configured, signedIn, listMembers, publicMember, inviteLimit, foundingLaneOpen, WAIT_HOURS } from "./_members.mjs";
 
 export default async (req) => {
   if (!configured()) return json({ error: "Member sign-in isn't switched on yet." }, 503);
@@ -14,15 +14,17 @@ export default async (req) => {
     const out = {
       member: publicMember(member),
       invites: {
-        allowed: INVITES_PER_MEMBER,
-        left: Math.max(0, INVITES_PER_MEMBER - invited.length),
+        allowed: inviteLimit(member),
+        left: Math.max(0, inviteLimit(member) - invited.length),
         sent: invited.map((i) => ({ name: i.name, email: i.email, joined: !!i.last_seen_at })),
       },
     };
     if (member.is_team) {
-      const pending = await listMembers(`status=eq.pending&select=id,name,email,note,created_at&order=created_at.asc&limit=200`);
+      const pending = await listMembers(
+        `status=in.(pending,waiting)&select=id,name,email,note,social_handle,fb_group_name,status,review_note,waiting_since,created_at&order=created_at.asc&limit=200`
+      );
       const count = await listMembers(`status=eq.approved&select=id`);
-      out.team = { pending, memberCount: count.length };
+      out.team = { pending, memberCount: count.length, foundingLane: foundingLaneOpen(), waitHours: WAIT_HOURS };
     }
     return json(out, 200, cookies);
   } catch (err) {
