@@ -20,6 +20,18 @@ For "Submit me" (optional): `RESEND_API_KEY` and `BTGM_FROM_EMAIL`, for example 
 
 Posting rules the board enforces: pay stated (see the pay policy on the page), union status with the agreement named, at least one field of work, and Commercial or Modeling work only from posters BTGM has ticked as Verified in Notion.
 
+Corrections: every posting has a "Submit a correction" link, open to anyone. `/api/opportunity-correction` saves it on the posting in Notion ("Correction notes", "Open corrections") and changes nothing else. The team handles the queue on `/members/home` through `/api/member/corrections`. Set `BTGM_TEAM_EMAIL` in Netlify to also get an email for each correction.
+
+Questions: a signed-in member can "Ask BTGM a question" on a posting (`/api/opportunity-question`). It waits privately in "Question notes". The team answers on `/members/home` (`/api/member/questions`); the question and answer are then saved in "Questions and answers" and shown on the posting without the member's name. There are no open comments.
+
+### Who sees what
+
+- **Anyone** sees a teaser of each live posting: title, company, type, field of work, union label, badges, deadline and whether it pays. This comes from `/api/opportunities`.
+- **Members** (signed in, or using the shared code while it is still on) see everything else: pay amount, place, dates, description, what to send and answered questions. This comes from `/api/opportunities-full`.
+- **The poster** gets a private link by email when she submits, and again when the posting goes live. The link opens `/opportunities/posting`, which shows where the posting stands and the posting as members see it, and lets her send a correction. The link works because of the "Poster key" saved on the posting in Notion. Clearing that field turns her link off.
+- The "now live" email goes out once, the first time the board loads after the posting is Approved. Notion's "Live email sent" box records it. Tick that box by hand to stop an email; untick it to send one again. Preview copies of the site never send it.
+- Postings BTGM adds straight into Notion have no poster key, so nobody is emailed.
+
 ## Member space
 
 `/members` is where BTGM members sign in. There are no passwords: a member types her email and gets a one-time link.
