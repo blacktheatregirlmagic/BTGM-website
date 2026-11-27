@@ -6,7 +6,7 @@ Pages are plain HTML, one file per page. Images are in `site/assets/`.
 
 ## Opportunity Board
 
-`/opportunities` lists auditions, submissions and gigs. Postings live in the Notion database "BTGM Opportunity Board". The three small functions in `netlify/functions/` read and write it:
+`/opportunities` lists auditions, submissions and gigs. The posting form (with Why post with BTGM and the posting rules) is its own page, `/opportunities/post`; old links to `/opportunities#post` forward there. Postings live in the Notion database "BTGM Opportunity Board". The three small functions in `netlify/functions/` read and write it:
 
 - `/api/opportunities` lists postings with Status "Approved" whose deadline has not passed
 - `/api/opportunity-submit` saves a new posting as "Pending"
