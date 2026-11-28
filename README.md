@@ -82,3 +82,8 @@ Netlify environment variable: `SENDER_API_TOKEN` (secret). Optional: `SENDER_FUT
 ## Referral form
 
 `/refer` ("Who's your person?") collects member recommendations for the resource registry: voice teachers, audition coaches, therapists and money help. It is a Netlify form named `referral` with no menu link; the referral social post and the Founding Leader notes point to it. Submissions show in Netlify under Forms and email admin@ through the site-wide form notification. Before anyone is listed, BTGM sends them the courtesy email and the registry application.
+
+## Resource registry forms
+
+- `/registry/apply` is the registry application: contacts apply for a listing, update theirs, or ask to be removed. It is a Netlify form named `registry-application` (no menu link; the courtesy emails link to it) and emails admin@ through the site-wide form notification. Every applicant confirms she takes no payment from BTGM and pays BTGM nothing. "How do you identify?" is optional free text and never blocks a listing.
+- `/registry/report` is the confidential report form ("Had a bad experience with someone in our registry?"). It is deliberately not a Netlify form. `/api/registry-report` emails each report to `BTGM_SAFETY_EMAIL` and saves nothing anywhere: not in Netlify Forms, Supabase, Notion or the function log. Reports that tick a safety, harassment, sexual or upfront-payment box get "[SERIOUS]" in the subject. Change `BTGM_SAFETY_EMAIL` in Netlify when the board's private inbox exists.
