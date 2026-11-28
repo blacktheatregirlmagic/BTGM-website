@@ -52,6 +52,8 @@ form,fieldset,section,div,li,figure{min-width:0}
 .ob-card h3{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:20px;line-height:1.2;color:#FFFFFF;text-transform:uppercase}
 .ob-meta{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px;line-height:24px;color:#C9C2B2}
 .ob-meta b{font-weight:600;color:#FFFFFF}
+.ob-interest{font-size:15px;line-height:24px;color:#C9C2B2;border-top:1px solid #3A3A3A;padding-top:12px}
+.ob-interest b{color:#ECBF31;font-weight:600}
 .ob-desc{font-size:16px;line-height:26px;white-space:pre-line}
 .ob-btn{align-self:flex-start;background:#ECBF31;color:#050505;border:0;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:10px 24px;cursor:pointer;text-decoration:none}
 .ob-contact{background:#000;border-left:4px solid #5DBB6B;padding:14px 16px;font-size:16px;line-height:26px;white-space:pre-line;overflow-wrap:anywhere}
@@ -185,6 +187,7 @@ c.appendChild(el('p','ob-tag','How to apply, shown to members when they ask for 
 if(it.acceptsSubmissions)c.appendChild(el('p','ob-note','Members can also submit directly to you by email through BTGM.'));
 if((it.qa||[]).length){var qw=el('div','ob-qa');qw.appendChild(el('h4',null,'Questions answered by BTGM'));var dl=el('dl');it.qa.forEach(function(z){dl.appendChild(el('dt',null,z.q));dl.appendChild(el('dd',null,z.a))});qw.appendChild(dl);c.appendChild(qw)}
 if(it.correctedOn)c.appendChild(el('p','ob-note','Corrected on '+fmt(it.correctedOn)));
+var iv=it.interest||{interested:0,going:0};if(x.d.status==='Approved'){var ip=el('p','ob-interest');ip.appendChild(el('b',null,'Member interest: '));ip.appendChild(document.createTextNode(iv.interested+(iv.interested===1?' BTGM member is':' BTGM members are')+' interested'+(it.rsvp?', and '+iv.going+(iv.going===1?' has':' have')+' said they are going':'')+'. Names stay private.'));c.appendChild(ip)}
 document.getElementById('pp-card').appendChild(c);
 var f=document.getElementById('pp-form'),msg=document.getElementById('pp-msg'),btn=f.querySelector('button');
 f.addEventListener('submit',function(e){e.preventDefault();btn.disabled=true;msg.style.color='#C9C2B2';msg.textContent='Sending...';

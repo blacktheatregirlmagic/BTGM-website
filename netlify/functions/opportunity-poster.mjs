@@ -4,7 +4,7 @@
 // The key is checked here; a wrong or missing key shows nothing.
 import { timingSafeEqual } from "node:crypto";
 import { notion, text, select } from "./_notion.mjs";
-import { json, readBody, sameSite } from "./_members.mjs";
+import { json, readBody, sameSite, configured, listInterest, countInterest } from "./_members.mjs";
 import { fullItem } from "./opportunities.mjs";
 import { submissionsOn } from "./opportunity-apply.mjs";
 
@@ -36,10 +36,15 @@ export default async (req) => {
     const status = select(p["Status"]) || "Pending";
     const deadline = p["Deadline"]?.date?.start || "";
     const item = fullItem(page, submissionsOn());
+    // How many BTGM members marked her posting, never who
+    let interest = { interested: 0, going: 0 };
+    if (configured()) {
+      try { interest = countInterest(await listInterest(page.id))[page.id] || interest; } catch (err) { console.error(err); }
+    }
     return json({
       status,
       statusText: STATUS[status] || STATUS.Pending,
-      item: { ...item, howToApply: text(p["How to apply"]), link: p["Link"]?.url || "" },
+      item: { ...item, howToApply: text(p["How to apply"]), link: p["Link"]?.url || "", interest },
       waitingOnVerification: !p["Verified"]?.checkbox && item.fields.some((x) => x === "Commercial" || x === "Modeling"),
     });
   } catch (err) {
