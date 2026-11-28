@@ -72,3 +72,7 @@ Netlify environment variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPA
 - **Already installed:** a "You're all set" note with a link to the member space.
 
 `sw.js` is a tiny service worker the install button needs. It caches nothing. The icon and name come from `manifest.webmanifest`. The installed app opens to `/members` (member sign-in); `"id": "/"` keeps it the same app for anyone who installed it before that change.
+
+## Referral form
+
+`/refer` ("Who's your person?") collects member recommendations for the resource registry: voice teachers, audition coaches, therapists and money help. It is a Netlify form named `referral` with no menu link; the referral social post and the Founding Leader notes point to it. Submissions show in Netlify under Forms and email admin@ through the site-wide form notification. Before anyone is listed, BTGM sends them the courtesy email and the registry application.
