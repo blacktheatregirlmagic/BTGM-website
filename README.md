@@ -61,3 +61,14 @@ Netlify environment variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPA
 ## Future Members
 
 `/future-members` describes the workshops, mentorship and audition coaching for school-aged students and holds the Netlify form `future-members` (the Future Members mailing list). A parent or guardian signs up for each student; the form collects the guardian's name and email, the student's first name, school level, city and region, interests and disciplines, and the guardian's consent. Student emails are never collected. Linked from the Programs page.
+
+## The BTGM app (home screen icon)
+
+`/app` is the one link to share for getting the BTGM app (`/install` and `/get-the-app` forward there). The page works out what device the visitor is on:
+
+- **Android, and Chrome or Edge on a computer:** an "Install the BTGM app" button that opens the browser's own install prompt. One tap and a confirm.
+- **iPhone and iPad:** Apple doesn't let a site install itself, so the page shows the three taps (Share, Add to Home Screen, Add).
+- **Inside Instagram, Facebook, Threads and similar apps:** those can't install anything, so the page first tells her to open it in Safari or Chrome.
+- **Already installed:** a "You're all set" note with a link to the member space.
+
+`sw.js` is a tiny service worker the install button needs. It caches nothing. The icon and name come from `manifest.webmanifest`. The installed app opens to `/members` (member sign-in); `"id": "/"` keeps it the same app for anyone who installed it before that change.

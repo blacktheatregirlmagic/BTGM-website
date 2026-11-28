@@ -23,3 +23,7 @@ https://juneteenthorlando.org/yara-williams  https://blacktheatregirlmagic.com/y
 
 /contact /get-involved#contact 301
 /support /get-involved 301
+
+# Short links to the app install page
+/install /app 301
+/get-the-app /app 301
