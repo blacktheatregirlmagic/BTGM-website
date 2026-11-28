@@ -74,3 +74,18 @@ Netlify environment variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPA
 - **Already installed:** a "You're all set" note with a link to the member space.
 
 `sw.js` is a tiny service worker the install button needs. It caches nothing. The icon and name come from `manifest.webmanifest`. The installed app opens to `/members` (member sign-in); `"id": "/"` keeps it the same app for anyone who installed it before that change.
+
+## Future Members mailing list
+
+`/future-members` has the guardian sign-up form (Netlify form `future-members`). Every accepted sign-up runs `netlify/functions/submission-created.mjs`, which adds the parent or guardian (name and email only) to the Sender group "Future Members (guardians)". Joining that group starts the "Welcome to Future Members" automation in Sender. Students are never added or emailed.
+
+Netlify environment variable: `SENDER_API_TOKEN` (secret). Optional: `SENDER_FUTURE_MEMBERS_GROUP` to point at a different Sender group. If a guardian doesn't show up in Sender, check the function log for `submission-created` in Netlify.
+
+## Referral form
+
+`/refer` ("Who's your person?") collects member recommendations for the resource registry: voice teachers, audition coaches, therapists and money help. It is a Netlify form named `referral` with no menu link; the referral social post and the Founding Leader notes point to it. Submissions show in Netlify under Forms and email admin@ through the site-wide form notification. Before anyone is listed, BTGM sends them the courtesy email and the registry application.
+
+## Resource registry forms
+
+- `/registry/apply` is the registry application: contacts apply for a listing, update theirs, or ask to be removed. It is a Netlify form named `registry-application` (no menu link; the courtesy emails link to it) and emails admin@ through the site-wide form notification. Every applicant confirms she takes no payment from BTGM and pays BTGM nothing. "How do you identify?" is optional free text and never blocks a listing.
+- `/registry/report` is the confidential report form ("Had a bad experience with someone in our registry?"). It is deliberately not a Netlify form. `/api/registry-report` emails each report to `BTGM_SAFETY_EMAIL` and saves nothing anywhere: not in Netlify Forms, Supabase, Notion or the function log. Reports that tick a safety, harassment, sexual or upfront-payment box get "[SERIOUS]" in the subject. Change `BTGM_SAFETY_EMAIL` in Netlify when the board's private inbox exists.
