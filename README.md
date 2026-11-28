@@ -65,4 +65,4 @@ Netlify environment variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPA
 - **Inside Instagram, Facebook, Threads and similar apps:** those can't install anything, so the page first tells her to open it in Safari or Chrome.
 - **Already installed:** a "You're all set" note with a link to the member space.
 
-`sw.js` is a tiny service worker the install button needs. It caches nothing. The icon and name come from `manifest.webmanifest`.
+`sw.js` is a tiny service worker the install button needs. It caches nothing. The icon and name come from `manifest.webmanifest`. The installed app opens to `/members` (member sign-in); `"id": "/"` keeps it the same app for anyone who installed it before that change.
