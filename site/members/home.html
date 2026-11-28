@@ -105,6 +105,17 @@ form,fieldset,section,div,li,figure{min-width:0}
 .mb-wait select,.mb-wait input{background:#000;color:#EDEAE3;border:1px solid #8A857A;border-radius:4px;font:inherit;font-weight:300;font-size:16px;padding:10px 12px;box-sizing:border-box;width:100%}
 .mb-label{font-weight:600;font-size:12px;letter-spacing:.2em;text-transform:uppercase;padding:3px 10px;border:1px solid #ECBF31;color:#ECBF31;align-self:flex-start}
 .mb-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;width:100%}
+.mb-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:100%}
+.mb-stat{background:#000;border:1px solid #3A3A3A;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.mb-stat b{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:32px;line-height:1.1;color:#FFFFFF}
+.mb-stat.hi b{color:#ECBF31}
+.mb-stat span{font-size:14px;line-height:20px;color:#C9C2B2}
+.mb-more{width:100%;border-top:1px solid #3A3A3A}
+.mb-more summary{cursor:pointer;font-weight:600;font-size:16px;line-height:24px;color:#FFFFFF;padding:12px 0;min-height:44px;box-sizing:border-box}
+.mb-more[open] summary{margin-bottom:8px}
+.mb-more .mb-actions{margin:0 0 12px}
+.mb-copy{background:#000;color:#EDEAE3;border:1px solid #8A857A;border-radius:4px;font:inherit;font-weight:300;font-size:15px;padding:10px 12px;box-sizing:border-box;width:100%;min-height:84px;margin:0 0 12px}
+@media (max-width:760px){.mb-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.mb-two{grid-template-columns:minmax(0,1fr)}.mb-wrap{padding:28px 18px 56px}}
 </style>
 </head>
@@ -152,6 +163,27 @@ form,fieldset,section,div,li,figure{min-width:0}
 <p class="ob-note" id="team-count"></p>
 <ul class="mb-list" id="pending"></ul>
 <p class="ob-msg" id="team-msg" role="status" hidden></p>
+</section>
+
+<section class="ob-form" id="act" hidden aria-labelledby="act-h">
+<p class="ob-tag">BTGM team only</p>
+<h2 class="mb-h2" id="act-h">Member activity</h2>
+<div class="mb-stats" id="act-stats"></div>
+<p class="ob-note" id="act-groups"></p>
+<p class="ob-note" id="act-taps"></p>
+<details class="mb-more">
+<summary>Never signed in (<span id="act-never-n">0</span>)</summary>
+<p class="ob-note" style="margin-bottom:12px">Oldest on the list first. Each one shows whether a sign-in link has been emailed to her yet.</p>
+<div class="mb-actions"><button class="mb-ghost" id="act-copy" type="button">Copy their emails</button></div>
+<textarea class="mb-copy" id="act-copy-box" readonly hidden aria-label="Emails of members who have never signed in"></textarea>
+<ul class="mb-list" id="act-never"></ul>
+</details>
+<details class="mb-more">
+<summary>Signed in (<span id="act-in-n">0</span>), most recent first</summary>
+<ul class="mb-list" id="act-in"></ul>
+</details>
+<p class="ob-msg" id="act-msg" role="status" hidden></p>
+<p class="ob-note">A sign-in counts when she opens an emailed sign-in link. Members stay signed in for up to 60 days, so coming back on a saved sign-in doesn't change her date. These names and emails are for the team only.</p>
 </section>
 
 <section class="ob-form" id="ques" hidden aria-labelledby="ques-h">
@@ -241,12 +273,13 @@ async function load() {
   }
 
   if (d.team) {
+    loadActivity();
     loadQuestions();
     loadCorrections();
     loadInterest();
     $('team').hidden = false;
     const n = d.team.pending.length, w = d.team.pending.filter((p) => p.status === 'waiting').length;
-    $('team-count').textContent = d.team.memberCount + (d.team.memberCount === 1 ? ' member' : ' members') + ' so far. ' +
+    $('team-count').textContent = d.team.memberCount + (d.team.memberCount === 1 ? ' member has' : ' members have') + ' access so far. ' +
       (n === 0 ? 'No requests are waiting.' : n + (n === 1 ? ' request is' : ' requests are') + ' open, oldest first' +
         (w ? ', ' + w + ' of them waiting to confirm' : '') + '.');
     const list = $('pending'); list.replaceChildren();
@@ -302,6 +335,65 @@ async function load() {
     }
   }
 }
+
+let neverEmails = [];
+async function loadActivity() {
+  const r = await api('/api/member/activity');
+  if (!r.ok) return;
+  $('act').hidden = false;
+  const s = r.data.summary;
+  const pl = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const when = (t) => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const day = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+  const stats = $('act-stats'); stats.replaceChildren();
+  [[s.approved, 'with access'], [s.signedIn, 'signed in at least once', true], [s.never, 'never signed in'], [s.last7, 'signed in the last 7 days']]
+    .forEach(([n, label, hi]) => { const t = el('div', 'mb-stat' + (hi ? ' hi' : '')); t.append(el('b', '', String(n)), el('span', '', label)); stats.append(t); });
+
+  const names = { founding: 'Founding members and leaders', invite: 'Invited', request: 'Asked to join', team: 'BTGM team' };
+  const parts = ['founding', 'invite', 'request', 'team'].filter((g) => s.groups[g]).map((g) => names[g] + ': ' + s.groups[g].signedIn + ' of ' + s.groups[g].total);
+  $('act-groups').textContent = (parts.length ? 'Signed in, by how they got in. ' + parts.join('. ') + '. ' : '') +
+    (s.never ? 'Of those who never signed in, ' + s.neverLinkSent + (s.neverLinkSent === 1 ? ' was' : ' were') + ' emailed a sign-in link. ' : '') +
+    'Counted ' + when(r.data.asOf) + '.';
+  $('act-taps').textContent = s.tappedMembers === 0 ? 'No members have tapped Interested or I’m going on a posting yet.'
+    : pl(s.tappedMembers, 'member has', 'members have') + ' tapped a posting so far: ' + s.interestedTaps + ' Interested and ' + s.goingTaps + ' I’m going.';
+
+  const extra = (m) => {
+    const bits = [m.email];
+    if (m.label) bits.push(m.label + (m.invitedBy ? ' by ' + m.invitedBy : ''));
+    return bits.join(' · ');
+  };
+  const nl = $('act-never'); nl.replaceChildren();
+  for (const m of r.data.never) {
+    const li = el('li', 'mb-row');
+    li.append(el('b', '', m.name || m.email), el('span', '', extra(m)),
+      el('span', '', 'On the list since ' + day(m.added) + ' · ' + (m.lastLink ? 'sign-in link emailed ' + day(m.lastLink) + ', not opened' : 'no sign-in link sent yet')));
+    nl.append(li);
+  }
+  const il = $('act-in'); il.replaceChildren();
+  for (const m of r.data.signedIn) {
+    const li = el('li', 'mb-row');
+    const taps = [m.interested ? m.interested + ' interested' : '', m.going ? m.going + ' going' : ''].filter(Boolean).join(', ');
+    li.append(el('b', '', m.name || m.email), el('span', '', extra(m)),
+      el('span', '', 'Last sign-in ' + when(m.lastSignIn) + (taps ? ' · tapped ' + taps : '')));
+    il.append(li);
+  }
+  $('act-never-n').textContent = r.data.never.length;
+  $('act-in-n').textContent = r.data.signedIn.length;
+  neverEmails = r.data.never.map((m) => m.email);
+  $('act-copy').hidden = neverEmails.length === 0;
+}
+$('act-copy').addEventListener('click', async () => {
+  const list = neverEmails.join(', '), box = $('act-copy-box');
+  try {
+    await navigator.clipboard.writeText(list);
+    box.hidden = true;
+    say($('act-msg'), 'Copied ' + neverEmails.length + ' emails. Paste them into Bcc, so members don’t see each other’s addresses.', true);
+  } catch {
+    box.value = list; box.hidden = false; box.focus(); box.select();
+    say($('act-msg'), 'Copying isn’t allowed here, so the emails are in the box above. Select them and copy.', false);
+  }
+});
 
 async function loadQuestions() {
   const r = await api('/api/member/questions');
