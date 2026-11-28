@@ -78,3 +78,7 @@ Netlify environment variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPA
 `/future-members` has the guardian sign-up form (Netlify form `future-members`). Every accepted sign-up runs `netlify/functions/submission-created.mjs`, which adds the parent or guardian (name and email only) to the Sender group "Future Members (guardians)". Joining that group starts the "Welcome to Future Members" automation in Sender. Students are never added or emailed.
 
 Netlify environment variable: `SENDER_API_TOKEN` (secret). Optional: `SENDER_FUTURE_MEMBERS_GROUP` to point at a different Sender group. If a guardian doesn't show up in Sender, check the function log for `submission-created` in Netlify.
+
+## Referral form
+
+`/refer` ("Who's your person?") collects member recommendations for the resource registry: voice teachers, audition coaches, therapists and money help. It is a Netlify form named `referral` with no menu link; the referral social post and the Founding Leader notes point to it. Submissions show in Netlify under Forms and email admin@ through the site-wide form notification. Before anyone is listed, BTGM sends them the courtesy email and the registry application.
