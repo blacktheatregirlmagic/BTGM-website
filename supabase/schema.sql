@@ -50,3 +50,18 @@ create index if not exists posting_interest_member_idx on public.posting_interes
 alter table public.posting_interest enable row level security;
 revoke all on public.posting_interest from anon, authenticated;
 grant select, insert, update, delete on public.posting_interest to service_role;
+
+-- Membership page and join review. Added Nov 27, 2026 (pull request #12).
+-- social_handle: the Instagram, Facebook or Threads handle every request must give.
+-- fb_group_name: the name or profile a founding member used in the old Facebook group.
+-- "waiting" status: the team is confirming who she is (a message to her account or a Zoom call).
+--   After 48 hours in "waiting" the can't-confirm email sends on its own and the request is declined.
+-- founding_leader: the 17 former group admins and moderators. They get 10 invites (everyone else 3).
+alter table public.members add column if not exists social_handle text not null default '';
+alter table public.members add column if not exists fb_group_name text not null default '';
+alter table public.members add column if not exists review_note text not null default '';
+alter table public.members add column if not exists waiting_since timestamptz;
+alter table public.members add column if not exists founding_leader boolean not null default false;
+alter table public.members drop constraint if exists members_status_check;
+alter table public.members add constraint members_status_check
+  check (status in ('pending', 'waiting', 'approved', 'declined', 'removed'));
