@@ -2,10 +2,11 @@
 // BTGM team only. Who has signed in to the member space, and who has access but hasn't yet.
 //
 // What the member list records:
-//   last_seen_at  the last time she opened an emailed sign-in link (set in member-verify)
+//   last_seen_at  her last visit: set when she opens an emailed sign-in link (member-verify)
+//                 and when she comes back on a saved sign-in (signedIn in _members, about
+//                 once an hour of use). Return visits count from the day that went live.
 //   last_link_at  the last time a sign-in link was emailed to her
-// Members stay signed in on a saved sign-in for up to 60 days, so a return visit on a saved
-// sign-in does not change last_seen_at. "Never signed in" means she has never opened a link.
+// "Never signed in" means she has never opened a link, so she has never visited either.
 // Nothing here is shown to members or the public: the team sees names and emails, like the review queue.
 import { json, configured, signedIn, listMembers, listInterest, memberLabel } from "./_members.mjs";
 
@@ -51,15 +52,15 @@ export default async (req) => {
         label: m.is_team ? "BTGM team" : memberLabel(m) || (m.source === "invite" ? "Invited" : m.source === "request" ? "Asked to join" : ""),
         invitedBy: m.invited_by ? nameOf.get(m.invited_by) || "a member" : "",
         added: m.created_at,
-        lastSignIn: m.last_seen_at || null,
+        lastSeen: m.last_seen_at || null,
         lastLink: m.last_link_at || null,
         interested: t.interested,
         going: t.going,
       };
     });
 
-    const signedInRows = rows.filter((r) => r.lastSignIn).sort((a, b) => b.lastSignIn.localeCompare(a.lastSignIn));
-    const neverRows = rows.filter((r) => !r.lastSignIn);
+    const signedInRows = rows.filter((r) => r.lastSeen).sort((a, b) => b.lastSeen.localeCompare(a.lastSeen));
+    const neverRows = rows.filter((r) => !r.lastSeen);
     const since = (iso, days) => !!iso && now - new Date(iso).getTime() <= days * DAY;
 
     // Signed in out of total, for each way in
@@ -67,7 +68,7 @@ export default async (req) => {
     for (const r of rows) {
       const g = (groups[r.group] ||= { total: 0, signedIn: 0 });
       g.total++;
-      if (r.lastSignIn) g.signedIn++;
+      if (r.lastSeen) g.signedIn++;
     }
 
     const approvedIds = new Set(everyone.map((m) => m.id));
@@ -76,7 +77,7 @@ export default async (req) => {
       approved: rows.length,
       signedIn: signedInRows.length,
       never: neverRows.length,
-      last7: signedInRows.filter((r) => since(r.lastSignIn, 7)).length,
+      last7: signedInRows.filter((r) => since(r.lastSeen, 7)).length,
       neverLinkSent: neverRows.filter((r) => r.lastLink).length,
       tappedMembers: new Set(liveTaps.map((t) => t.member_id)).size,
       interestedTaps: liveTaps.filter((t) => t.kind === "interested").length,

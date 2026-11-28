@@ -179,11 +179,11 @@ form,fieldset,section,div,li,figure{min-width:0}
 <ul class="mb-list" id="act-never"></ul>
 </details>
 <details class="mb-more">
-<summary>Signed in (<span id="act-in-n">0</span>), most recent first</summary>
+<summary>Signed in (<span id="act-in-n">0</span>), most recent visit first</summary>
 <ul class="mb-list" id="act-in"></ul>
 </details>
 <p class="ob-msg" id="act-msg" role="status" hidden></p>
-<p class="ob-note">A sign-in counts when she opens an emailed sign-in link. Members stay signed in for up to 60 days, so coming back on a saved sign-in doesn't change her date. These names and emails are for the team only.</p>
+<p class="ob-note">A member's last visit updates when she opens an emailed sign-in link or comes back on a saved sign-in, at most about once an hour. Return visits count from the day this went live, so earlier dates are emailed-link sign-ins only. These names and emails are for the team only.</p>
 </section>
 
 <section class="ob-form" id="ques" hidden aria-labelledby="ques-h">
@@ -347,7 +347,7 @@ async function loadActivity() {
   const day = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
   const stats = $('act-stats'); stats.replaceChildren();
-  [[s.approved, 'with access'], [s.signedIn, 'signed in at least once', true], [s.never, 'never signed in'], [s.last7, 'signed in the last 7 days']]
+  [[s.approved, 'with access'], [s.signedIn, 'signed in at least once', true], [s.never, 'never signed in'], [s.last7, 'visited in the last 7 days']]
     .forEach(([n, label, hi]) => { const t = el('div', 'mb-stat' + (hi ? ' hi' : '')); t.append(el('b', '', String(n)), el('span', '', label)); stats.append(t); });
 
   const names = { founding: 'Founding members and leaders', invite: 'Invited', request: 'Asked to join', team: 'BTGM team' };
@@ -375,7 +375,7 @@ async function loadActivity() {
     const li = el('li', 'mb-row');
     const taps = [m.interested ? m.interested + ' interested' : '', m.going ? m.going + ' going' : ''].filter(Boolean).join(', ');
     li.append(el('b', '', m.name || m.email), el('span', '', extra(m)),
-      el('span', '', 'Last sign-in ' + when(m.lastSignIn) + (taps ? ' · tapped ' + taps : '')));
+      el('span', '', 'Last visit ' + when(m.lastSeen) + (taps ? ' · tapped ' + taps : '')));
     il.append(li);
   }
   $('act-never-n').textContent = r.data.never.length;
