@@ -117,6 +117,7 @@ form,fieldset,section,div,li,figure{min-width:0}
 .mb-copy{background:#000;color:#EDEAE3;border:1px solid #8A857A;border-radius:4px;font:inherit;font-weight:300;font-size:15px;padding:10px 12px;box-sizing:border-box;width:100%;min-height:84px;margin:0 0 12px}
 @media (max-width:760px){.mb-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.mb-two{grid-template-columns:minmax(0,1fr)}.mb-wrap{padding:28px 18px 56px}}
+.rs-sub{font-weight:600;font-size:13px;letter-spacing:.2em;color:#ECBF31;text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -219,6 +220,19 @@ form,fieldset,section,div,li,figure{min-width:0}
 <a class="ob-btn" href="/opportunities">Open the board</a>
 </section>
 
+<section class="ob-form" id="resources" aria-labelledby="res-h" style="scroll-margin-top:16px">
+<p class="ob-tag">Members only</p>
+<h2 class="mb-h2" id="res-h">Member resources</h2>
+<p class="ob-desc">BTGM's resource registry and extras for members. The public list is on <a href="/resources">Resources</a>. BTGM takes no money from anyone we list.</p>
+<div class="mb-actions">
+<a class="ob-btn" href="/refer">Recommend someone</a>
+<a class="mb-ghost" href="/registry/apply" style="text-decoration:none;display:inline-flex;align-items:center">Apply or update a listing</a>
+</div>
+<p class="ob-note"><a href="/registry/report">Had a bad experience with someone in our registry? Tell us here.</a></p>
+<div id="res-body" style="display:flex;flex-direction:column;gap:18px;width:100%"></div>
+<p class="ob-msg" id="res-msg" role="status" hidden></p>
+</section>
+
 <section class="ob-form" aria-labelledby="inv-h">
 <h2 class="mb-h2" id="inv-h">Bring someone in</h2>
 <p class="ob-note" id="inv-left"></p>
@@ -251,12 +265,54 @@ function say(el, text, good) { el.textContent = text; el.style.color = good ? '#
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
+async function loadResources() {
+  const r = await api('/api/member/resources');
+  if (!r.ok) { say($('res-msg'), r.data.error || 'Member resources are not available right now.', false); return; }
+  const d = r.data, box = $('res-body'); box.replaceChildren();
+  const link = (href, text) => { const a = el('a', '', text); a.href = href; return a; };
+  const block = (id, title, blurb) => {
+    const sec = el('div', 'mb-row'); sec.id = 'res-' + id; sec.style.scrollMarginTop = '16px';
+    const h = el('h3', 'mb-h2', title); h.style.fontSize = '18px'; sec.append(h);
+    if (blurb) sec.append(el('span', '', blurb));
+    box.append(sec); return sec;
+  };
+  box.append(el('p', 'rs-sub', 'BTGM resource registry'));
+  for (const ix of d.indexes) {
+    const sec = block(ix.id, ix.title, ix.blurb);
+    if (!ix.entries.length) {
+      const p = el('span', 'ob-note', 'No one is listed yet. We list people members recommend, after we let them know. ');
+      p.append(link(d.links.refer, 'Recommend someone'), document.createTextNode('.'));
+      sec.append(p); continue;
+    }
+    const ul = el('ul', 'mb-list');
+    for (const e of ix.entries) {
+      const li = el('li', 'mb-row');
+      li.append(e.link ? link(e.link, e.name) : el('b', '', e.name));
+      if (e.what) li.append(el('span', '', e.what));
+      const where = [e.city, (e.regions || []).join(', ')].filter(Boolean).join(' · ');
+      if (where) li.append(el('span', 'ob-note', where));
+      ul.append(li);
+    }
+    sec.append(ul);
+  }
+  box.append(el('p', 'rs-sub', 'More for members'));
+  for (const m of d.more) {
+    const sec = block(m.id, m.title, m.blurb);
+    if (m.items.length) { const ul = el('ul', ''); ul.style.paddingLeft = '22px'; for (const t of m.items) ul.append(el('li', '', t)); sec.append(ul); }
+    if (m.soon) sec.append(el('span', 'ob-note', m.soon));
+    else if (!m.items.length && m.empty) sec.append(el('span', 'ob-note', m.empty));
+    if (m.link) { const a = link(m.link.href, m.link.text); a.style.fontWeight = '600'; sec.append(a); }
+  }
+  if (location.hash.indexOf('#res') === 0) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+}
+
 async function load() {
   const r = await api('/api/member/me');
   if (r.status === 401) { location.replace('/members'); return; }
   if (!r.ok) { say($('load-msg'), r.data.error || 'We could not load your member space. Please refresh.', false); return; }
   const d = r.data;
   $('load-msg').hidden = true; $('space').hidden = false;
+  loadResources();
   const first = (d.member.name || '').trim().split(/\s+/)[0];
   $('hello').textContent = first ? 'Welcome, ' + first : 'Welcome';
   if (d.member.label) { $('mlabel').textContent = d.member.label; $('mlabel').hidden = false; }
