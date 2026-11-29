@@ -56,6 +56,8 @@ Labels: `source = 'founding'` shows "Founding Member" on her account. Tick `foun
 
 A member whose status is changed to `removed` in the table is locked out on her next click. Setting `is_team` to true on a member shows her the review queue.
 
+Member activity (team only, on `/members/home`, from `/api/member/activity`): how many approved members have signed in at least once, how many never have, who visited during the last 7 days, and two lists: members who have never signed in (with whether a sign-in link was emailed to her, and a button to copy their emails for a Bcc nudge) and members who have, with each one's last visit and her Interested and I'm going taps. A visit is `last_seen_at`: member-verify sets it when she opens an emailed link, and `signedIn()` sets it when a return visit on a saved sign-in renews her session (about once an hour of use; a failed write never blocks her). Return visits count from the day that went live. Deploy previews use the same member list, so signing in or visiting on a preview counts too.
+
 Netlify environment variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, plus `RESEND_API_KEY` and `BTGM_FROM_EMAIL` for the emails.
 
 ## Future Members

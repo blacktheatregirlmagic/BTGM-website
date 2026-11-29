@@ -176,21 +176,38 @@ export const accessTokenOf = (req) => readCookies(req)[AT] || "";
 
 // Who is signed in? Returns { member, cookies } for an approved member, or null.
 // `cookies` must be passed to json() so a renewed session reaches the browser.
+// A return visit on a saved sign-in renews the session (about once an hour of
+// use), and that renewal is recorded as a visit in last_seen_at, the same column
+// a fresh sign-in sets in member-verify. The team's member activity reads it.
 export async function signedIn(req) {
   const c = readCookies(req);
   let cookies = [];
+  let renewed = false;
   let user = c[AT] ? await userFor(c[AT]) : null;
   if (!user && c[RT]) {
     const fresh = await refresh(c[RT]);
     if (fresh) {
       user = fresh.user?.email ? fresh.user : await userFor(fresh.access_token);
       cookies = sessionCookies(fresh);
+      renewed = true;
     }
   }
   if (!user) return null;
   const member = await findMember(cleanEmail(user.email));
   if (!member || member.status !== "approved") return null;
+  if (renewed) await recordVisit(member);
   return { member, cookies };
+}
+
+// Best effort: a visit that can't be recorded never blocks the member.
+async function recordVisit(member) {
+  const at = new Date().toISOString();
+  try {
+    await updateMember(member.id, { last_seen_at: at });
+    member.last_seen_at = at;
+  } catch (err) {
+    console.error(err);
+  }
 }
 
 // Forms must be sent from this site itself
