@@ -24,6 +24,8 @@ Corrections: every posting has a "Submit a correction" link, open to anyone. `/a
 
 Questions: a signed-in member can "Ask BTGM a question" on a posting (`/api/opportunity-question`). It waits privately in "Question notes". The team answers on `/members/home` (`/api/member/questions`); the question and answer are then saved in "Questions and answers" and shown on the posting without the member's name. There are no open comments.
 
+The board itself (filters, posting cards, how to apply, Submit directly, questions, corrections, interest) is one script, `site/opportunities/board.js`, used by both `/opportunities` and the Opportunities tab of `/members/home`. Change it once and both update. Each page keeps its own copy of the board's styles.
+
 ### Who sees what
 
 - **Anyone** sees a teaser of each live posting: title, company, type, field of work, union label, badges, deadline and whether it pays. This comes from `/api/opportunities`.
@@ -38,7 +40,7 @@ Questions: a signed-in member can "Ask BTGM a question" on a posting (`/api/oppo
 
 - `/members` sign in, or ask to join
 - `/members/confirm` the page a sign-in email opens
-- `/members/home` the member space: Opportunity Board, her three invites, and for the BTGM team the requests waiting for review
+- `/members/home` the member space, in tabs: Opportunities (the full board, listed right in the tab), Resources, Invite, and for the BTGM team the Team tab
 
 The member list lives in the Supabase project `btgm-members`, in one table, `members`. `supabase/schema.sql` creates it. The browser can never read that table. Only the functions in `netlify/functions/member-*.mjs` can, and they keep a member signed in with two cookies that page scripts cannot read.
 
