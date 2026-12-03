@@ -117,34 +117,37 @@ form,fieldset,section,div,li,figure{min-width:0}
 .mb-copy{background:#000;color:#EDEAE3;border:1px solid #8A857A;border-radius:4px;font:inherit;font-weight:300;font-size:15px;padding:10px 12px;box-sizing:border-box;width:100%;min-height:84px;margin:0 0 12px}
 @media (max-width:760px){.mb-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.mb-two{grid-template-columns:minmax(0,1fr)}.mb-wrap{padding:28px 18px 56px}}
+.mtabs{position:sticky;top:0;z-index:30;background:#000000;border-bottom:1px solid #2A2A2A}
+.mtabs-in{max-width:1000px;margin:0 auto;padding:0 18px;display:flex;gap:6px}
+.mtabs a{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:6px 4px;color:#C9C2B2;text-decoration:none;font-weight:600;font-size:15px;line-height:18px;border-bottom:3px solid transparent;text-align:center}
+.mtabs a svg{width:22px;height:22px;display:none}
+.mtabs a[aria-current="page"]{color:#ECBF31;border-bottom-color:#ECBF31}
+.mtabs a:hover{color:#FFFFFF}
+.mtabs .mt-n{font-size:11px;line-height:14px;background:#F0544F;color:#FFFFFF;border-radius:999px;padding:0 6px;margin-left:4px}
+#space[data-tab] [data-tab]{display:none}
+#space[data-tab="board"] [data-tab="board"],#space[data-tab="resources"] [data-tab="resources"],#space[data-tab="invite"] [data-tab="invite"],#space[data-tab="team"] [data-tab="team"]{display:flex}
+#space [data-tab][hidden]{display:none!important}
+@media (max-width:760px){
+.mtabs{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid #2A2A2A;padding-bottom:env(safe-area-inset-bottom)}
+.mtabs-in{padding:0 4px;gap:0}
+.mtabs a{font-size:12px;line-height:15px;min-height:60px;border-bottom:0;border-top:3px solid transparent}
+.mtabs a[aria-current="page"]{border-top-color:#ECBF31}
+.mtabs a svg{display:block}
+body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+}
+@media (max-width:760px){.mb-top{flex-wrap:nowrap;align-items:center;gap:12px}.mb-top .mb-h1{font-size:26px}.mb-top .mb-ghost{padding:8px 16px;flex:none}.mb-wrap{gap:18px;padding-top:20px}}
 .rs-sub{font-weight:600;font-size:13px;letter-spacing:.2em;color:#ECBF31;text-transform:uppercase}
 </style>
 </head>
 <body>
 <div style="background: #000000; color: #EDEAE3">
-<header class="dhead" style="background: #000000">
-<div style="max-width: 1160px; margin: 0 auto; padding: 10px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 40px">
-<a href="/" style="text-decoration: none; display: flex"><img alt="Black Theatre Girl Magic" src="/assets/btgm-wordmark-white.png" style="height: 46px; width: auto; display: block"/></a>
-<nav aria-label="Main" style="flex: 1 1 520px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 28px">
-<a href="/" style="color: #FFFFFF; text-decoration: none; font-weight: 300; font-size: 16px; padding: 12px 0">Home</a>
-<a href="/about" style="color: #FFFFFF; text-decoration: none; font-weight: 300; font-size: 16px; padding: 12px 0">About</a>
-<a href="/programs" style="color: #FFFFFF; text-decoration: none; font-weight: 300; font-size: 16px; padding: 12px 0">Programs</a>
-<a href="/juneteenth" style="color: #FFFFFF; text-decoration: none; font-weight: 300; font-size: 16px; padding: 12px 0">Juneteenth</a>
-<a href="/resources" style="color: #FFFFFF; text-decoration: none; font-weight: 300; font-size: 16px; padding: 12px 0">Resources</a>
-<a href="/opportunities" style="color: #FFFFFF; text-decoration: none; font-weight: 300; font-size: 16px; padding: 12px 0">Opportunities</a>
-<a href="/get-involved" style="color: #FFFFFF; text-decoration: none; font-weight: 300; font-size: 16px; padding: 12px 0">Get Involved</a>
-<a href="/members" style="color: #ECBF31; text-decoration: none; font-weight: 300; font-size: 16px; padding: 12px 0">Members</a>
-</nav>
-</div>
-</header><header class="mhead" style="background: #000000; border-bottom: 1px solid #2A2A2A; position: relative">
-<div style="padding: 8px 14px 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+<header class="member-head" style="background: #000000; border-bottom: 1px solid #2A2A2A">
+<div style="max-width: 1160px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
 <a href="/" style="text-decoration: none; display: flex"><img alt="Black Theatre Girl Magic" src="/assets/btgm-wordmark-white.png" style="height: 40px; width: auto; display: block"/></a>
-<div style="display: flex; align-items: center; gap: 10px">
-<a href="/get-involved#donate" style="background: #ECBF31; color: #050505; text-decoration: none; font-weight: 600; font-size: 15px; padding: 9px 20px 9px 20px; border-radius: 999px">Donate</a>
-<details class="mmenu"><summary aria-label="Menu" style="background: transparent; border: 1px solid #8A857A; border-radius: 6px; width: 46px; height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; cursor: pointer; list-style: none"><span style="display: block; width: 20px; height: 2px; background: #FFFFFF"></span><span style="display: block; width: 20px; height: 2px; background: #FFFFFF"></span><span style="display: block; width: 20px; height: 2px; background: #FFFFFF"></span></summary><nav aria-label="Main menu" style="position: absolute; left: 0; right: 0; top: 100%; background: #000000; z-index: 20; border-bottom: 1px solid #2A2A2A"><a href="/" style="display: block; color: #FFFFFF; text-decoration: none; font-size: 18px; padding: 14px 18px; border-top: 1px solid #2A2A2A">Home</a><a href="/about" style="display: block; color: #FFFFFF; text-decoration: none; font-size: 18px; padding: 14px 18px; border-top: 1px solid #2A2A2A">About</a><a href="/programs" style="display: block; color: #FFFFFF; text-decoration: none; font-size: 18px; padding: 14px 18px; border-top: 1px solid #2A2A2A">Programs</a><a href="/juneteenth" style="display: block; color: #FFFFFF; text-decoration: none; font-size: 18px; padding: 14px 18px; border-top: 1px solid #2A2A2A">Juneteenth</a><a href="/resources" style="display: block; color: #FFFFFF; text-decoration: none; font-size: 18px; padding: 14px 18px; border-top: 1px solid #2A2A2A">Resources</a><a href="/opportunities" style="display: block; color: #FFFFFF; text-decoration: none; font-size: 18px; padding: 14px 18px; border-top: 1px solid #2A2A2A">Opportunities</a><a href="/get-involved" style="display: block; color: #FFFFFF; text-decoration: none; font-size: 18px; padding: 14px 18px; border-top: 1px solid #2A2A2A">Get Involved</a><a href="/members" style="display: block; color: #ECBF31; text-decoration: none; font-size: 18px; padding: 14px 18px; border-top: 1px solid #2A2A2A">Members</a></nav></details>
-</div>
+<a href="/" style="color: #FFFFFF; text-decoration: none; font-weight: 400; font-size: 16px; padding: 10px 16px; border: 1px solid #8A857A; border-radius: 999px; white-space: nowrap">&larr; Back to home</a>
 </div>
 </header>
+<nav class="mtabs" id="mtabs" aria-label="Member space" hidden><div class="mtabs-in"><a href="#board" data-go="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Opportunities</span></a><a href="#resources" data-go="resources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h6"/></svg><span>Resources</span></a><a href="#invite" data-go="invite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M19 8v6M16 11h6"/></svg><span>Invite</span></a><a href="#team" data-go="team" id="tab-team" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg><span>Team<b class="mt-n" id="tab-team-n" hidden></b></span></a></div></nav>
 <main>
 <div class="mb-wrap">
 
@@ -159,7 +162,7 @@ form,fieldset,section,div,li,figure{min-width:0}
 <p class="ob-msg" id="load-msg" role="status">Loading your member space...</p>
 <div id="space" hidden style="display:flex;flex-direction:column;gap:24px;width:100%">
 
-<section class="ob-form" id="team" hidden aria-labelledby="team-h">
+<section class="ob-form" id="team" data-tab="team" hidden aria-labelledby="team-h">
 <p class="ob-tag">BTGM team only</p>
 <h2 class="mb-h2" id="team-h">Requests to join</h2>
 <p class="ob-note" id="team-count"></p>
@@ -167,7 +170,7 @@ form,fieldset,section,div,li,figure{min-width:0}
 <p class="ob-msg" id="team-msg" role="status" hidden></p>
 </section>
 
-<section class="ob-form" id="act" hidden aria-labelledby="act-h">
+<section class="ob-form" id="act" data-tab="team" hidden aria-labelledby="act-h">
 <p class="ob-tag">BTGM team only</p>
 <h2 class="mb-h2" id="act-h">Member activity</h2>
 <div class="mb-stats" id="act-stats"></div>
@@ -188,7 +191,7 @@ form,fieldset,section,div,li,figure{min-width:0}
 <p class="ob-note">A member's last visit updates when she opens an emailed sign-in link or comes back on a saved sign-in, at most about once an hour. Return visits count from the day this went live, so earlier dates are emailed-link sign-ins only. These names and emails are for the team only.</p>
 </section>
 
-<section class="ob-form" id="ques" hidden aria-labelledby="ques-h">
+<section class="ob-form" id="ques" data-tab="team" hidden aria-labelledby="ques-h">
 <p class="ob-tag">BTGM team only</p>
 <h2 class="mb-h2" id="ques-h">Member questions to answer</h2>
 <p class="ob-note" id="ques-count"></p>
@@ -197,7 +200,7 @@ form,fieldset,section,div,li,figure{min-width:0}
 <p class="ob-note">Your answer is published on the posting with the question, without the member's name, and she gets it by email.</p>
 </section>
 
-<section class="ob-form" id="corr" hidden aria-labelledby="corr-h">
+<section class="ob-form" id="corr" data-tab="team" hidden aria-labelledby="corr-h">
 <p class="ob-tag">BTGM team only</p>
 <h2 class="mb-h2" id="corr-h">Corrections to check</h2>
 <p class="ob-note" id="corr-count"></p>
@@ -206,7 +209,7 @@ form,fieldset,section,div,li,figure{min-width:0}
 <p class="ob-note">Fix the posting itself in Notion first. Then choose Corrected, and the posting shows the date. Choose Nothing to change if the posting was already right.</p>
 </section>
 
-<section class="ob-form" id="intr" hidden aria-labelledby="intr-h">
+<section class="ob-form" id="intr" data-tab="team" hidden aria-labelledby="intr-h">
 <p class="ob-tag">BTGM team only</p>
 <h2 class="mb-h2" id="intr-h">Interest and RSVPs</h2>
 <p class="ob-note" id="intr-count"></p>
@@ -214,14 +217,14 @@ form,fieldset,section,div,li,figure{min-width:0}
 <p class="ob-note">Members see counts on the board and posters see theirs on their private page. These names are for the team only.</p>
 </section>
 
-<section class="ob-card" aria-labelledby="opp-h">
+<section class="ob-card" data-tab="board" aria-labelledby="opp-h">
 <p class="ob-tag">Auditions, submissions, gigs and jobs</p>
 <h2 class="mb-h2" id="opp-h">Opportunity Board</h2>
 <p class="ob-desc">Paid work is listed first. Each posting shows whether the pay is listed, requested or not provided.</p>
 <a class="ob-btn" href="/opportunities">Open the board</a>
 </section>
 
-<section class="ob-form" id="resources" aria-labelledby="res-h" style="scroll-margin-top:16px">
+<section class="ob-form" id="resources" data-tab="resources" aria-labelledby="res-h" style="scroll-margin-top:16px">
 <p class="ob-tag">Members only</p>
 <h2 class="mb-h2" id="res-h">Member resources</h2>
 <p class="ob-desc">BTGM's resource registry and extras for members. The public list is on <a href="/resources">Resources</a>. BTGM takes no money from anyone we list.</p>
@@ -234,7 +237,7 @@ form,fieldset,section,div,li,figure{min-width:0}
 <p class="ob-msg" id="res-msg" role="status" hidden></p>
 </section>
 
-<section class="ob-form" aria-labelledby="inv-h">
+<section class="ob-form" id="invite-sec" data-tab="invite" aria-labelledby="inv-h">
 <h2 class="mb-h2" id="inv-h">Bring someone in</h2>
 <p class="ob-note" id="inv-left"></p>
 <ul class="mb-list" id="inv-sent"></ul>
@@ -304,15 +307,40 @@ async function loadResources() {
     else if (!m.items.length && m.empty) sec.append(el('span', 'ob-note', m.empty));
     if (m.link) { const a = link(m.link.href, m.link.text); a.style.fontWeight = '600'; sec.append(a); }
   }
-  if (location.hash.indexOf('#res') === 0) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+  if (location.hash.indexOf('#res') === 0 && location.hash !== '#resources') { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
 }
+
+const TABS = ['board', 'resources', 'invite', 'team'];
+function tabFromHash() {
+  const h = location.hash.slice(1);
+  if (TABS.includes(h)) return h;
+  if (h.indexOf('res') === 0) return 'resources';
+  return 'board';
+}
+function showTab(t, scroll) {
+  if (t === 'team' && $('tab-team').hidden) t = 'board';
+  $('space').dataset.tab = t;
+  for (const a of document.querySelectorAll('#mtabs a')) {
+    if (a.dataset.go === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+  if (scroll) window.scrollTo(0, 0);
+}
+document.getElementById('mtabs').addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-go]'); if (!a) return;
+  e.preventDefault();
+  history.replaceState(null, '', '#' + a.dataset.go);
+  showTab(a.dataset.go, true);
+});
+window.addEventListener('hashchange', () => showTab(tabFromHash(), false));
 
 async function load() {
   const r = await api('/api/member/me');
   if (r.status === 401) { location.replace('/members'); return; }
   if (!r.ok) { say($('load-msg'), r.data.error || 'We could not load your member space. Please refresh.', false); return; }
   const d = r.data;
-  $('load-msg').hidden = true; $('space').hidden = false;
+  $('load-msg').hidden = true; $('space').hidden = false; $('mtabs').hidden = false;
+  if (d.team) { $('tab-team').hidden = false; const n = d.team.pending.length; if (n) { $('tab-team-n').textContent = n; $('tab-team-n').hidden = false; } }
+  showTab(tabFromHash(), false);
   loadResources();
   const first = (d.member.name || '').trim().split(/\s+/)[0];
   $('hello').textContent = first ? 'Welcome, ' + first : 'Welcome';
