@@ -51,6 +51,13 @@ export const INDEXES = [
 // Other members-only resources. `items` are plain text lines; `soon` marks what isn't ready yet.
 export const MORE = [
   {
+    id: "pay-guide",
+    title: "Orlando Entertainment Pay Guide",
+    blurb: "Starting hourly pay at Central Florida theme parks and entertainment companies, performer rates up top. Every number has a source and a date.",
+    items: [],
+    link: { href: "/members/pay-guide", text: "Open the pay guide" },
+  },
+  {
     id: "salons",
     title: "Black salons by city",
     blurb: "For touring and travel. Sourced from members.",

@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/app/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/app/icon-180.png">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="BTGM">
+<title>Orlando Entertainment Pay Guide | Black Theatre Girl Magic</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Poppins:wght@300;400;600&display=swap">
+<style>
+:root{
+  --bg:#000000;--card:#0E0E0E;--line:#3A3A3A;--grid:#262626;
+  --ink:#EDEAE3;--ink-strong:#FFFFFF;--ink-soft:#C9C2B2;--ink-mute:#8A857A;
+  --gold:#ECBF31;--other:#9E978A;--red:#F0544F;--green:#5DBB6B;--lav:#C3B1F0;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Poppins,"Helvetica Neue",Arial,sans-serif;font-weight:300;font-size:17px;line-height:27px;overflow-wrap:break-word}
+h1,h2,h3,p,ul{margin:0;padding:0;font-weight:inherit}
+a{color:var(--gold)}a:hover{color:#fff}
+.disp{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;text-transform:uppercase;color:var(--ink-strong)}
+.tag{font-weight:600;font-size:12px;letter-spacing:.25em;color:var(--gold);text-transform:uppercase}
+.head{border-bottom:1px solid #2A2A2A}
+.head-in{max-width:1160px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.head img{height:40px;width:auto;display:block}
+.pill-link{color:#fff;text-decoration:none;font-weight:400;font-size:15px;padding:9px 16px;border:1px solid var(--ink-mute);border-radius:999px;white-space:nowrap}
+.wrap{max-width:1000px;margin:0 auto;padding:40px 24px 72px;display:flex;flex-direction:column;gap:44px}
+.hero{display:flex;flex-direction:column;gap:14px}
+.hero h1{font-size:44px;line-height:1.05}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.lede{font-size:18px;line-height:29px;max-width:720px}
+.asof{font-size:14px;color:var(--ink-soft)}
+
+/* stat tiles */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--line);padding:16px 16px 14px;display:flex;flex-direction:column;gap:4px}
+.tile b{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:30px;line-height:1.1;color:var(--ink-strong)}
+.tile span{font-size:14px;line-height:20px;color:var(--ink-soft)}
+.tile.min{border-top-color:var(--ink-strong)}
+.tile.perf{border-top-color:var(--gold)}.tile.perf b{color:var(--gold)}
+
+section.block{display:flex;flex-direction:column;gap:16px}
+.block h2{font-size:26px;line-height:1.15}
+.block .sub{font-size:16px;line-height:26px;color:var(--ink-soft);max-width:720px}
+.panel{background:var(--card);border:1px solid var(--line);padding:20px 22px}
+
+/* how to read */
+.howto{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;line-height:20px;color:var(--ink-soft);padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid var(--grid)}
+.howto span{display:inline-flex;align-items:center;gap:8px}
+.k-bar{width:22px;height:10px;background:var(--gold);border-radius:0 3px 3px 0}
+.k-rng{width:22px;height:10px;background:linear-gradient(90deg,var(--gold) 50%,rgba(236,191,49,.4) 50%);border-radius:0 3px 3px 0}
+.k-min{width:2px;height:16px;background:var(--ink-strong)}
+.k-out{width:22px;height:10px;border:2px solid var(--red);border-radius:0 3px 3px 0}
+
+/* ranked rows */
+.rank{display:flex;flex-direction:column}
+.rr{border-bottom:1px solid var(--grid)}
+.rr:last-child{border-bottom:0}
+.rr summary{list-style:none;cursor:pointer;padding:12px 0 12px;display:flex;flex-direction:column;gap:7px}
+.rr summary::-webkit-details-marker{display:none}
+.rr summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.rtop{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.rname{display:flex;flex-direction:column;line-height:20px;min-width:0}
+.rname b{font-weight:600;font-size:15px;color:var(--ink-strong)}
+.rname span{font-size:13px;color:var(--ink-soft)}
+.ramt{text-align:right;flex:none;display:flex;flex-direction:column;align-items:flex-end}
+.ramt b{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:21px;line-height:1.1;color:var(--ink-strong);white-space:nowrap}
+.ramt span{font-size:12px;line-height:18px;font-weight:600;color:var(--green);white-space:nowrap}
+.rr.out .ramt b{color:var(--red)}.rr.out .ramt span{color:var(--red)}
+.rbar{position:relative;height:12px;background:#1B1B1B;border-radius:0 3px 3px 0}
+.rfill{position:absolute;top:0;bottom:0;left:0;background:var(--gold);border-radius:0 3px 3px 0}
+.rfill.hi{background:rgba(236,191,49,.4)}
+.rr.out .rfill{background:transparent;border:2px solid var(--red);border-left:0}
+.rmin{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink-strong)}
+.rmore{display:flex;flex-direction:column;gap:4px;padding:0 0 14px;font-size:14px;line-height:21px;color:var(--ink-soft)}
+.rr[open] summary .chev{transform:rotate(180deg)}
+.chev{display:inline-block;font-size:11px;color:var(--ink-mute);margin-left:4px;transition:transform .15s}
+.flag{display:inline-block;font-weight:600;font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:0 5px;margin-left:6px;border:1px solid var(--lav);color:var(--lav);line-height:16px;vertical-align:1px}
+.minlab{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-mute);margin-top:4px}
+
+/* compare */
+.cmp-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.cmp-head b{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:34px;line-height:1.1;color:var(--gold)}
+.cmp-head span{font-size:15px;color:var(--ink-soft)}
+.cmp .rfill{background:#6B6352}.cmp .here .rfill{background:var(--gold)}
+.cmp .rr summary{cursor:default}
+
+/* tabs */
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.filters button{background:transparent;color:#fff;border:1px solid var(--ink-mute);border-radius:999px;font:inherit;font-weight:600;font-size:14px;padding:7px 16px;cursor:pointer;min-height:40px}
+.filters button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#050505}
+.filters button small{font-weight:300;margin-left:4px}
+
+/* badges */
+.badge{display:inline-flex;align-items:center;gap:5px;font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;line-height:18px}
+.badge svg{width:14px;height:14px;flex:none}
+.b-official,.b-statement{color:var(--green)}
+.b-board,.b-aggregator{color:var(--ink-soft)}
+.b-reported{color:var(--gold)}
+.b-outdated{color:var(--red)}
+
+/* levels */
+.lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.lv-card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);padding:18px;display:flex;flex-direction:column;gap:12px}
+.lv-card h3{font-size:20px;line-height:1.15}
+.lv-floor{display:flex;flex-direction:column;gap:2px}
+.lv-floor b{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:30px;line-height:1.1;color:var(--gold)}
+.lv-floor span{font-size:14px;line-height:20px;color:var(--ink-soft)}
+.lv-lab{font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;line-height:18px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink)}
+.chip.rated{border-color:var(--gold);color:var(--ink-strong)}
+.chip em{font-style:normal;color:var(--gold);font-weight:600;margin-left:4px}
+.addons{display:flex;flex-direction:column;gap:6px}
+.addon{display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:20px;padding:8px 10px;background:#000;border-left:3px solid var(--gold)}
+.addon b{font-weight:600;color:var(--gold);white-space:nowrap}
+@media (max-width:760px){.lv{grid-template-columns:minmax(0,1fr)}}
+
+/* third party */
+.tp{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 24px}
+.tp-c{display:flex;flex-direction:column;gap:1px;padding:11px 0;border-bottom:1px solid var(--grid)}
+.tp-c b{font-weight:600;font-size:15px;line-height:21px;color:var(--ink-strong)}
+.tp-c span{font-size:13px;line-height:19px;color:var(--ink-soft)}
+.tp-c a{font-size:13px;font-weight:600}
+.notice{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px dashed var(--ink-mute);font-size:14px;line-height:21px;color:var(--ink-soft)}
+.notice b{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:22px;color:var(--ink-mute);flex:none}
+.rt{font-weight:600;color:var(--gold)}
+
+/* sources stacked bar */
+.stack{display:flex;height:34px;border-radius:4px;overflow:hidden;gap:2px}
+.stack span{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;color:#050505;min-width:0}
+.s-official{background:var(--green)}.s-board{background:#BDB6A8}.s-aggregator{background:#7D776C}.s-reported{background:var(--gold)}.s-outdated{background:var(--red)}.s-statement{background:#8FD99A}
+.slegend{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 24px;margin-top:14px}
+.slegend div{display:flex;gap:10px;font-size:14px;line-height:20px;color:var(--ink-soft)}
+.slegend i{width:12px;height:12px;border-radius:2px;flex:none;margin-top:4px}
+.slegend b{font-weight:600;color:var(--ink-strong)}
+
+/* waiting */
+.wait{display:flex;flex-direction:column}
+.wc{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 12px;padding:11px 0;border-bottom:1px solid var(--grid)}
+.wc:last-child{border-bottom:0}
+.wc .q{grid-row:span 2;font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:20px;line-height:1;color:var(--ink-mute);border:1px dashed var(--ink-mute);height:40px;display:flex;align-items:center;justify-content:center}
+.wc b{font-weight:600;font-size:15px;color:var(--ink-strong)}
+.wc span{font-size:14px;line-height:21px;color:var(--ink-soft)}
+
+/* list */
+details.all{border-top:1px solid var(--line)}
+details.all summary{cursor:pointer;font-weight:600;font-size:16px;color:#fff;padding:14px 0;min-height:44px}
+.co{margin:6px 0 18px}
+.co h3{font-weight:600;font-size:16px;color:var(--gold);margin-bottom:6px}
+.co ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.co li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;font-size:15px;line-height:22px;padding-bottom:8px;border-bottom:1px solid var(--grid)}
+.co li .r{font-weight:600;color:var(--ink-strong);text-align:right}
+.co li .m{grid-column:1 / -1;font-size:13px;color:var(--ink-soft)}
+
+.rules{display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:24px;color:var(--ink-soft)}
+.rules li{margin-left:20px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{background:var(--gold);color:#050505;border:0;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:10px 22px;text-decoration:none}
+.msg{padding:18px;border:1px solid var(--line);background:var(--card)}
+
+@media (max-width:760px){
+  .wrap{padding:26px 16px 64px;gap:36px}
+  .hero h1{font-size:30px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tile b{font-size:26px}
+  .panel{padding:16px 14px}
+  .block h2{font-size:22px}
+  .ramt b{font-size:19px}
+  .howto{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;font-size:13px;line-height:18px}
+}
+</style>
+</head>
+<body>
+<header class="head"><div class="head-in">
+<a href="/" style="display:flex"><img alt="Black Theatre Girl Magic" src="/assets/btgm-wordmark-white.png"></a>
+<a class="pill-link" href="/members/home#resources">&larr; Member space</a>
+</div></header>
+
+<main class="wrap" id="main">
+<div class="hero">
+<p class="tag">Members only &middot; Member resource</p>
+<h1 class="disp">Orlando Entertainment <em>Pay Guide</em></h1>
+<p class="lede">Starting hourly pay at Central Florida theme parks and entertainment companies, so you know the number before you walk in the room.</p>
+<p class="asof" id="asof"></p>
+</div>
+<div id="guide" hidden style="display:contents"></div>
+<p class="msg" id="msg" role="status">Loading the pay guide&hellip;</p>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const money = (n) => '$' + n.toFixed(2);
+const fmtDate = (s) => new Date(s + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const CAT = { performer: 'Performer and entertainment', frontline: 'Frontline', food: 'Food and beverage', skilled: 'Skilled and technical' };
+const ICON = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+  dot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="6"/></svg>',
+  ask: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.6V14M12 18h.01"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>',
+};
+const STATUS = {
+  official: { label: 'Company posting', icon: 'check', what: "The company's own careers page or posting." },
+  statement: { label: 'Company statement', icon: 'check', what: 'The company answered our pay request.' },
+  board: { label: 'Job board', icon: 'dot', what: "The company's posting, found on a job site." },
+  aggregator: { label: 'Third-party listing', icon: 'dot', what: 'Listed by a job aggregator; posting date unclear.' },
+  reported: { label: 'Reported, unconfirmed', icon: 'ask', what: "News or insider report the company hasn't published." },
+  outdated: { label: 'Out of date', icon: 'warn', what: 'A published rate below the current legal minimum.' },
+};
+function badge(status) {
+  const s = STATUS[status]; const b = el('span', 'badge b-' + status);
+  b.innerHTML = ICON[s.icon]; b.append(document.createTextNode(s.label)); return b;
+}
+
+async function load() {
+  const res = await fetch('/api/member/pay-guide', { credentials: 'same-origin' }).catch(() => null);
+  if (!res) { $('msg').textContent = "The pay guide didn't load. Check your connection and try again."; return; }
+  if (res.status === 401) {
+    $('msg').replaceChildren(document.createTextNode('The pay guide is for BTGM members. '), Object.assign(el('a', '', 'Sign in'), { href: '/members' }), document.createTextNode(' to see it.'));
+    return;
+  }
+  const d = await res.json();
+  $('msg').remove();
+  render(d);
+}
+
+function render(d) {
+  const g = $('guide'); g.hidden = false;
+  const MIN = d.benchmarks.minimum.rate, TIP = d.benchmarks.tipped.rate;
+  $('asof').textContent = 'Rates as of ' + fmtDate(d.updated) + '. Tap any row to see its source.';
+  const roles = d.roles;
+  const isOut = (r) => r.status === 'outdated';
+  const perf = roles.filter((r) => r.category === 'performer');
+  const perfNow = perf.filter((r) => !isOut(r));
+  const companies = [...new Set(roles.map((r) => r.company))];
+  const SCALE = 35, pct = (v) => (Math.min(v, SCALE) / SCALE * 100) + '%';
+  const block = (tag, title, sub) => { const s = el('section', 'block'); if (tag) s.append(el('p', 'tag', tag)); s.append(el('h2', 'disp', title)); if (sub) s.append(el('p', 'sub', sub)); return s; };
+
+  // One ranked row: name and company on the left, the rate big on the right, a bar underneath.
+  // Tapping the row opens the source, date and note right below it.
+  function rankRow(r, opts = {}) {
+    const out = isOut(r) || (opts.tipped ? r.high < TIP : r.high < MIN);
+    const row = el('details', 'rr' + (out ? ' out' : '') + (opts.here ? ' here' : ''));
+    const sum = el('summary');
+    const top = el('div', 'rtop');
+    const nm = el('span', 'rname'); const b = el('b', '', opts.title || r.role);
+    if (r.seasonal) b.append(el('span', 'flag', 'Seasonal'));
+    if (!opts.static) b.append(el('span', 'chev', '▼'));
+    nm.append(b, el('span', '', opts.sub || r.company));
+    const amt = el('span', 'ramt');
+    amt.append(el('b', '', r.high > r.low ? money(r.low) + '–' + money(r.high) : money(r.high)));
+    const floor = opts.tipped ? TIP : MIN;
+    if (opts.note !== undefined) { if (opts.note) amt.append(el('span', '', opts.note)); }
+    else if (out) amt.append(el('span', '', 'Below today’s minimum'));
+    else if (r.low < floor) amt.append(el('span', '', 'Low end below minimum'));
+    else if (r.low > floor) amt.append(el('span', '', '+' + money(r.low - floor) + ' over minimum'));
+    else amt.append(el('span', '', 'At the minimum'));
+    top.append(nm, amt);
+    const bar = el('div', 'rbar');
+    const f = el('span', 'rfill'); f.style.width = pct(r.low); bar.append(f);
+    if (r.high > r.low) { const h = el('span', 'rfill hi'); h.style.left = pct(r.low); h.style.width = 'calc(' + pct(r.high) + ' - ' + pct(r.low) + ')'; h.style.borderRadius = '0 3px 3px 0'; f.style.borderRadius = '0'; bar.append(h); }
+    const m = el('span', 'rmin'); m.style.left = pct(MIN); bar.append(m);
+    sum.append(top, bar); row.append(sum);
+    if (opts.static) { row.open = false; sum.addEventListener('click', (e) => e.preventDefault()); return row; }
+    const more = el('div', 'rmore');
+    const meta = el('span'); meta.append(badge(r.status), document.createTextNode(' · as of ' + fmtDate(r.asOf) + ' · '));
+    const a = el('a', '', 'Source'); a.href = r.source; a.target = '_blank'; a.rel = 'noopener'; meta.append(a);
+    more.append(meta);
+    if (r.note) more.append(el('span', '', r.note));
+    row.append(more);
+    return row;
+  }
+  const howTo = (extra) => {
+    const h = el('div', 'howto');
+    h.innerHTML = '<span><i class="k-bar"></i>Hourly starting rate</span><span><i class="k-rng"></i>Lighter end: top of a posted range</span><span><i class="k-min"></i>$15 Florida minimum</span>' + (extra ? '<span><i class="k-out"></i>Out of date posting</span>' : '');
+    return h;
+  };
+  const scaleLab = () => { const s = el('div', 'minlab'); s.append(el('span', '', '$0'), el('span', '', '$35 an hour')); return s; };
+  const byRate = (a, b) => isOut(a) - isOut(b) || b.high - a.high || b.low - a.low;
+
+  // 1. The headline numbers
+  const sorted = perfNow.map((r) => r.low).sort((a, b) => a - b);
+  const mid = sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+  const top = [...perfNow].sort((a, b) => b.high - a.high)[0];
+  const tiles = el('div', 'tiles');
+  const tile = (cls, big, small) => { const t = el('div', 'tile ' + cls); t.append(el('b', '', big), el('span', '', small)); return t; };
+  tiles.append(
+    tile('min', money(MIN), 'The legal floor in Florida since ' + fmtDate(d.benchmarks.minimum.since)),
+    tile('', money(TIP), 'Floor for tipped jobs, before tips'),
+    tile('perf', money(mid), 'Middle performer rate: half the posted rates are above, half below'),
+    tile('perf', money(top.high), 'Highest posted performer rate (' + top.role.replace(/^ICE! /, '') + ', ' + top.company.replace(/ \(.*\)/, '') + ')'),
+  );
+  g.append(tiles);
+
+  // 2. Performer pay, ranked
+  const sec1 = block('For performers', 'Performer and entertainment pay', 'Every posted performer rate we found, highest first. The bigger the bar, the higher the pay.');
+  const p1 = el('div', 'panel'); p1.append(howTo(perf.some(isOut)));
+  const r1 = el('div', 'rank'); for (const r of [...perf].sort(byRate)) r1.append(rankRow(r)); p1.append(r1, scaleLab());
+  sec1.append(p1); g.append(sec1);
+
+  // 3. Disney and Universal levels
+  if (d.levels && d.levels.length) {
+    const secL = block('The big two', 'Performer levels at Disney and Universal', 'Pay at both companies depends on your performer level, and neither publishes a rate for each level yet. Here is the floor we know and every level. When a company answers our pay request, its rates go right here.');
+    const grid = el('div', 'lv');
+    for (const c of d.levels) {
+      const card = el('div', 'lv-card');
+      card.append(el('h3', 'disp', c.company));
+      const fl = el('div', 'lv-floor'); fl.append(el('b', '', c.floor.value), el('span', '', c.floor.label));
+      const fb = el('span'); fb.append(badge(c.floor.status)); fl.append(fb); card.append(fl);
+      card.append(el('span', 'lv-lab', 'Performer levels'));
+      const chips = el('div', 'chips');
+      for (const l of c.levels) { const ch = el('span', 'chip' + (l.rate ? ' rated' : ''), l.name); if (l.rate) ch.append(el('em', '', l.rate)); chips.append(ch); }
+      card.append(chips);
+      const adds = c.levels.filter((l) => l.extra);
+      if (adds.length) {
+        card.append(el('span', 'lv-lab', 'Known add-ons'));
+        const ad = el('div', 'addons');
+        for (const l of adds) { const x = el('div', 'addon'); x.append(el('span', '', l.name), el('b', '', l.extra)); ad.append(x); }
+        card.append(ad);
+      }
+      grid.append(card);
+    }
+    secL.append(grid); g.append(secL);
+  }
+
+  // 4. Same show, different resort
+  const c = d.compare;
+  const here = c.rows.find((r) => r.here), others = c.rows.filter((r) => !r.here).map((r) => r.rate);
+  const sec2 = block('Know your market', c.title, c.blurb);
+  const p2 = el('div', 'panel cmp');
+  const hd = el('div', 'cmp-head'); hd.append(el('b', '', 'Up to ' + money(Math.max(...others) - here.rate) + ' less'), el('span', '', 'per hour at Gaylord Palms in Kissimmee for the same kind of role. Worth knowing when you negotiate or compare offers.'));
+  p2.append(hd);
+  const r2 = el('div', 'rank');
+  for (const r of c.rows) r2.append(rankRow({ low: r.rate, high: r.rate, status: 'official' }, { title: r.place, sub: r.role, static: true, here: r.here, note: '' }));
+  p2.append(r2, scaleLab()); sec2.append(p2); g.append(sec2);
+
+  // 5. Every other job, by type
+  const sec3 = block('The whole market', 'Other jobs at the parks', 'Starting pay for the jobs around the show, highest first. Pick a type of work.');
+  const cats = Object.entries(CAT).filter(([k]) => k !== 'performer');
+  const filters = el('div', 'filters'); filters.setAttribute('role', 'group'); filters.setAttribute('aria-label', 'Type of work');
+  const p3 = el('div', 'panel'); const r3 = el('div', 'rank');
+  const btns = {};
+  const show = (k) => {
+    for (const [kk, bb] of Object.entries(btns)) bb.setAttribute('aria-pressed', String(kk === k));
+    const rs = roles.filter((r) => r.category === k).sort(byRate);
+    r3.replaceChildren(...rs.map((r) => rankRow(r, { tipped: /tipped/i.test(r.role) })));
+  };
+  for (const [k, label] of cats) {
+    const b = el('button', '', label); b.type = 'button'; b.append(el('small', '', '(' + roles.filter((r) => r.category === k).length + ')'));
+    b.addEventListener('click', () => show(k)); btns[k] = b; filters.append(b);
+  }
+  p3.append(howTo(true), r3, scaleLab());
+  show(cats[0][0]);
+  sec3.append(filters, p3); g.append(sec3);
+
+  // 6. Third-party companies
+  if (d.thirdParty) {
+    const secT = block('Behind the scenes', 'Third-party entertainment companies', d.thirdParty.blurb);
+    const rated = d.thirdParty.companies.filter((x) => x.rate).length;
+    if (!rated) { const n = el('div', 'notice'); n.append(el('b', '', '$ ?'), el('span', '', 'None of these companies publish performer pay yet. BTGM is asking each one for a statement of pay.')); secT.append(n); }
+    const tp = el('div', 'tp');
+    for (const x of d.thirdParty.companies) {
+      const card = el('div', 'tp-c'); card.append(el('b', '', x.name), el('span', '', x.what));
+      if (x.rate) card.append(el('span', 'rt', x.rate));
+      if (x.link) { const a = el('a', '', (x.linkText || 'Website') + ' ↗'); a.href = x.link; a.target = '_blank'; a.rel = 'noopener'; card.append(a); }
+      tp.append(card);
+    }
+    secT.append(tp); g.append(secT);
+  }
+
+  // 7. Where the numbers come from (one stacked bar)
+  const sec4 = block('How sure are we?', 'Where the numbers come from', 'Each rate is labeled by its source. Survey averages (Glassdoor, ZipRecruiter estimates, Payscale) are left out on purpose: they are estimates, not starting rates.');
+  const p4 = el('div', 'panel'); const stack = el('div', 'stack'); const lg = el('div', 'slegend');
+  for (const k of ['official', 'statement', 'board', 'aggregator', 'reported', 'outdated']) {
+    const n = roles.filter((r) => r.status === k).length; if (!n) continue;
+    const seg = el('span', 's-' + k, String(n)); seg.style.flex = String(n); seg.title = STATUS[k].label; stack.append(seg);
+    const it = el('div'); it.append(el('i', 's-' + k)); const t = el('span'); t.append(el('b', '', STATUS[k].label + ' (' + n + ')'), document.createTextNode(': ' + STATUS[k].what)); it.append(t); lg.append(it);
+  }
+  p4.append(stack, lg); sec4.append(p4); g.append(sec4);
+
+  // 8. Still waiting
+  const sec5 = block('Pay transparency', 'Still waiting on a number', "These companies haven't published the rates members ask about most. BTGM is asking each one for a statement of pay, and we'll add what they tell us.");
+  const wt = el('div', 'panel wait');
+  for (const w of d.waiting) { const wc = el('div', 'wc'); wc.append(el('span', 'q', '$?'), el('b', '', w.company), el('span', '', w.what)); wt.append(wc); }
+  sec5.append(wt);
+  if (d.notListed && d.notListed.length) { const nl = el('p', 'sub'); nl.style.fontSize = '14px'; nl.textContent = 'Not listed: ' + d.notListed.join(' '); sec5.append(nl); }
+  g.append(sec5);
+
+  // 9. Full list
+  const sec6 = el('section', 'block');
+  const det = el('details', 'all'); det.append(el('summary', '', 'See every rate as a list, by employer (' + roles.length + ')'));
+  for (const co of companies) {
+    const box = el('div', 'co'); box.append(el('h3', '', co)); const ul = el('ul');
+    for (const r of roles.filter((x) => x.company === co)) {
+      const li = el('li'); li.append(el('span', '', r.role + (r.seasonal ? ' (seasonal)' : '')), el('span', 'r', r.display));
+      const m = el('span', 'm'); m.append(badge(r.status), document.createTextNode(' · ' + CAT[r.category] + ' · as of ' + fmtDate(r.asOf) + ' · '));
+      const a = el('a', '', 'Source'); a.href = r.source; a.target = '_blank'; a.rel = 'noopener'; m.append(a);
+      if (r.note) m.append(document.createTextNode(' · ' + r.note));
+      li.append(m); ul.append(li);
+    }
+    box.append(ul); det.append(box);
+  }
+  sec6.append(det); g.append(sec6);
+
+  // 10. Ground rules + correction
+  const sec7 = el('section', 'block');
+  sec7.append(el('h2', 'disp', 'Good to know'));
+  const ul = el('ul', 'rules');
+  for (const t of [
+    'These are starting rates from public sources: postings, company announcements, published contracts and news. Nothing here was shared in confidence.',
+    'Any posted rate below $15.00 (or $11.98 plus tips for tipped roles) is out of date or worth asking about. Florida law requires at least that since Sept 30, 2026.',
+    'Union performer rates are included only when the contract is public.',
+    'This guide is information, not advice. Compare rates freely; every member makes her own call on what to accept.',
+  ]) ul.append(el('li', '', t));
+  const cta = el('div', 'cta');
+  const a1 = el('a', 'btn', 'Seen a newer rate? Tell us'); a1.href = 'mailto:admin@blacktheatregirlmagic.com?subject=Pay%20guide%20update';
+  cta.append(a1);
+  sec7.append(ul, cta); g.append(sec7);
+}
+
+load();
+</script>
+</body>
+</html>
