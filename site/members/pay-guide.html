@@ -47,85 +47,56 @@ a{color:var(--gold)}a:hover{color:#fff}
 section.block{display:flex;flex-direction:column;gap:16px}
 .block h2{font-size:26px;line-height:1.15}
 .block .sub{font-size:16px;line-height:26px;color:var(--ink-soft);max-width:720px}
-.panel{background:var(--card);border:1px solid var(--line);padding:22px 22px 18px}
+.panel{background:var(--card);border:1px solid var(--line);padding:20px 22px}
 
-/* key */
-.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;line-height:20px;color:var(--ink-soft)}
-.key i{display:inline-block;vertical-align:-1px;margin-right:7px}
-.sw{width:12px;height:12px;border-radius:50%}
-.sw.gold{background:var(--gold)}.sw.other{background:var(--other)}
-.sw.hollow{border:2px solid var(--red);background:transparent}
-.sw.minl{width:2px;height:14px;border-radius:0;background:var(--ink-strong)}
-.sw.tipl{width:0;height:14px;border-left:2px dashed var(--ink-mute);border-radius:0}
+/* how to read */
+.howto{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;line-height:20px;color:var(--ink-soft);padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid var(--grid)}
+.howto span{display:inline-flex;align-items:center;gap:8px}
+.k-bar{width:22px;height:10px;background:var(--gold);border-radius:0 3px 3px 0}
+.k-rng{width:22px;height:10px;background:linear-gradient(90deg,var(--gold) 50%,rgba(236,191,49,.4) 50%);border-radius:0 3px 3px 0}
+.k-min{width:2px;height:16px;background:var(--ink-strong)}
+.k-out{width:22px;height:10px;border:2px solid var(--red);border-radius:0 3px 3px 0}
 
-/* performer bars */
-.bars{display:flex;flex-direction:column;gap:12px}
-.bar-row{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:4px 16px;align-items:center;background:none;border:0;padding:4px 0;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:4px}
-.bar-row:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-.bar-lab{display:flex;flex-direction:column;line-height:20px}
-.bar-lab b{font-weight:600;font-size:15px;color:var(--ink-strong)}
-.bar-lab span{font-size:13px;color:var(--ink-soft)}
-.track{position:relative;height:26px;margin-right:78px}
-.fill{position:absolute;top:3px;height:20px;left:0;background:var(--gold);border-radius:0 4px 4px 0}
-.fill.range-lo{background:var(--gold)}
-.fill.range-hi{background:rgba(236,191,49,.45)}
-.fill.out{background:transparent;border:2px solid var(--red);border-left:0}
-.val{position:absolute;top:0;line-height:26px;font-weight:600;font-size:15px;color:var(--ink-strong);white-space:nowrap;padding-left:8px}
-.ref{position:absolute;top:-6px;bottom:-6px;width:0;border-left:2px solid var(--ink-strong);pointer-events:none}
-.ref.tip{border-left:2px dashed var(--ink-mute)}
-.bars-wrap{position:relative}
-.ref-lab{position:absolute;top:-22px;font-size:12px;font-weight:600;color:var(--ink-strong);transform:translateX(-50%);white-space:nowrap}
-.axis{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:16px;margin-top:6px}
-.axis-scale{position:relative;margin-right:78px;height:20px;border-top:1px solid var(--grid);font-size:12px;color:var(--ink-mute)}
-.axis-scale span{position:absolute;top:2px;transform:translateX(-50%)}
-.flag{display:inline-block;font-weight:600;font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:0 6px;margin-left:6px;border:1px solid var(--red);color:var(--red);line-height:18px;vertical-align:1px}
-.flag.season{border-color:var(--lav);color:var(--lav)}
+/* ranked rows */
+.rank{display:flex;flex-direction:column}
+.rr{border-bottom:1px solid var(--grid)}
+.rr:last-child{border-bottom:0}
+.rr summary{list-style:none;cursor:pointer;padding:12px 0 12px;display:flex;flex-direction:column;gap:7px}
+.rr summary::-webkit-details-marker{display:none}
+.rr summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.rtop{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.rname{display:flex;flex-direction:column;line-height:20px;min-width:0}
+.rname b{font-weight:600;font-size:15px;color:var(--ink-strong)}
+.rname span{font-size:13px;color:var(--ink-soft)}
+.ramt{text-align:right;flex:none;display:flex;flex-direction:column;align-items:flex-end}
+.ramt b{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:21px;line-height:1.1;color:var(--ink-strong);white-space:nowrap}
+.ramt span{font-size:12px;line-height:18px;font-weight:600;color:var(--green);white-space:nowrap}
+.rr.out .ramt b{color:var(--red)}.rr.out .ramt span{color:var(--red)}
+.rbar{position:relative;height:12px;background:#1B1B1B;border-radius:0 3px 3px 0}
+.rfill{position:absolute;top:0;bottom:0;left:0;background:var(--gold);border-radius:0 3px 3px 0}
+.rfill.hi{background:rgba(236,191,49,.4)}
+.rr.out .rfill{background:transparent;border:2px solid var(--red);border-left:0}
+.rmin{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink-strong)}
+.rmore{display:flex;flex-direction:column;gap:4px;padding:0 0 14px;font-size:14px;line-height:21px;color:var(--ink-soft)}
+.rr[open] summary .chev{transform:rotate(180deg)}
+.chev{display:inline-block;font-size:11px;color:var(--ink-mute);margin-left:4px;transition:transform .15s}
+.flag{display:inline-block;font-weight:600;font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:0 5px;margin-left:6px;border:1px solid var(--lav);color:var(--lav);line-height:16px;vertical-align:1px}
+.minlab{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-mute);margin-top:4px}
 
 /* compare */
-.cmp{display:flex;flex-direction:column;gap:14px}
-.cmp-row{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:16px;align-items:center}
-.cmp .fill{background:#5A5446}
-.cmp .here .fill{background:var(--gold)}
-.gap-note{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--grid)}
-.gap-note b{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:28px;color:var(--gold)}
-.gap-note span{font-size:15px;color:var(--ink-soft)}
+.cmp-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.cmp-head b{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:34px;line-height:1.1;color:var(--gold)}
+.cmp-head span{font-size:15px;color:var(--ink-soft)}
+.cmp .rfill{background:#6B6352}.cmp .here .rfill{background:var(--gold)}
+.cmp .rr summary{cursor:default}
 
-/* filters */
+/* tabs */
 .filters{display:flex;flex-wrap:wrap;gap:8px}
 .filters button{background:transparent;color:#fff;border:1px solid var(--ink-mute);border-radius:999px;font:inherit;font-weight:600;font-size:14px;padding:7px 16px;cursor:pointer;min-height:40px}
 .filters button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#050505}
+.filters button small{font-weight:300;margin-left:4px}
 
-/* dot plot */
-.dots{display:flex;flex-direction:column}
-.dot-row{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;align-items:center;min-height:46px;border-bottom:1px solid var(--grid)}
-.dot-row:last-child{border-bottom:0}
-.dot-co{font-weight:600;font-size:14px;line-height:19px;color:var(--ink-strong)}
-.dot-co span{display:block;font-weight:300;font-size:12px;color:var(--ink-mute)}
-.dot-track{position:relative;height:46px}
-.dot-track .ref{top:0;bottom:0}
-.dot{position:absolute;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border:0;padding:0;background:none;cursor:pointer;border-radius:50%}
-.dot::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--other);box-shadow:0 0 0 2px var(--card)}
-.dot.perf::after{background:var(--gold)}
-.dot.out::after{background:var(--card);box-shadow:inset 0 0 0 2px var(--red),0 0 0 2px var(--card)}
-.dot.dim{opacity:.15}
-.dot:focus-visible{outline:2px solid #fff}
-.dot[aria-pressed="true"]::after{box-shadow:0 0 0 2px var(--card),0 0 0 4px #fff}
-.dot.out[aria-pressed="true"]::after{box-shadow:inset 0 0 0 2px var(--red),0 0 0 2px var(--card),0 0 0 4px #fff}
-.span{position:absolute;top:50%;height:4px;margin-top:-2px;background:var(--other);border-radius:2px}
-.span.perf{background:var(--gold)}
-.span.dim{opacity:.15}
-.detail{background:#000;border-left:4px solid var(--gold);padding:14px 16px;min-height:96px;display:flex;flex-direction:column;gap:4px;font-size:15px;line-height:23px}
-.detail b.big{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:24px;line-height:1.15;color:var(--ink-strong)}
-.detail .who{font-weight:600;color:var(--ink-strong)}
-.detail .meta{color:var(--ink-soft);font-size:14px}
-.detail.empty{border-left-color:var(--line);color:var(--ink-soft);justify-content:center}
-
-/* status */
-.status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.st{background:var(--card);border:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
-.st b{font-weight:600;font-size:15px;color:var(--ink-strong);display:flex;align-items:center;gap:8px}
-.st span{font-size:14px;line-height:21px;color:var(--ink-soft)}
-.st .n{margin-left:auto;font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:22px;color:var(--ink-strong)}
+/* badges */
 .badge{display:inline-flex;align-items:center;gap:5px;font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;line-height:18px}
 .badge svg{width:14px;height:14px;flex:none}
 .b-official,.b-statement{color:var(--green)}
@@ -133,32 +104,47 @@ section.block{display:flex;flex-direction:column;gap:16px}
 .b-reported{color:var(--gold)}
 .b-outdated{color:var(--red)}
 
-
 /* levels */
 .lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.lv-card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);padding:18px 18px 10px;display:flex;flex-direction:column;gap:10px}
+.lv-card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);padding:18px;display:flex;flex-direction:column;gap:12px}
 .lv-card h3{font-size:20px;line-height:1.15}
-.lv-floor{display:flex;flex-direction:column;gap:2px;background:#000;border:1px solid var(--line);padding:10px 12px}
-.lv-floor b{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:24px;line-height:1.1;color:var(--ink-strong)}
-.lv-floor span{font-size:13px;line-height:19px;color:var(--ink-soft)}
-.lv ul{list-style:none;display:flex;flex-direction:column}
-.lv li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--grid);font-size:15px;line-height:21px}
-.lv li:last-child{border-bottom:0}
-.lv li b{font-weight:600;color:var(--ink-strong)}
-.lv li small{grid-column:1 / -1;font-size:13px;color:var(--gold)}
-.np{font-weight:600;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-mute);border:1px dashed var(--ink-mute);padding:1px 7px;white-space:nowrap}
-.lv li .rt{font-weight:600;color:var(--ink-strong)}
+.lv-floor{display:flex;flex-direction:column;gap:2px}
+.lv-floor b{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:30px;line-height:1.1;color:var(--gold)}
+.lv-floor span{font-size:14px;line-height:20px;color:var(--ink-soft)}
+.lv-lab{font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;line-height:18px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink)}
+.chip.rated{border-color:var(--gold);color:var(--ink-strong)}
+.chip em{font-style:normal;color:var(--gold);font-weight:600;margin-left:4px}
+.addons{display:flex;flex-direction:column;gap:6px}
+.addon{display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:20px;padding:8px 10px;background:#000;border-left:3px solid var(--gold)}
+.addon b{font-weight:600;color:var(--gold);white-space:nowrap}
 @media (max-width:760px){.lv{grid-template-columns:minmax(0,1fr)}}
 
-.tp{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
-.tp-c{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--lav);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+/* third party */
+.tp{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 24px}
+.tp-c{display:flex;flex-direction:column;gap:1px;padding:11px 0;border-bottom:1px solid var(--grid)}
 .tp-c b{font-weight:600;font-size:15px;line-height:21px;color:var(--ink-strong)}
 .tp-c span{font-size:13px;line-height:19px;color:var(--ink-soft)}
-.tp-c .np,.tp-c .rt{align-self:flex-start;margin-top:4px}
+.tp-c a{font-size:13px;font-weight:600}
+.notice{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px dashed var(--ink-mute);font-size:14px;line-height:21px;color:var(--ink-soft)}
+.notice b{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:22px;color:var(--ink-mute);flex:none}
+.rt{font-weight:600;color:var(--gold)}
+
+/* sources stacked bar */
+.stack{display:flex;height:34px;border-radius:4px;overflow:hidden;gap:2px}
+.stack span{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;color:#050505;min-width:0}
+.s-official{background:var(--green)}.s-board{background:#BDB6A8}.s-aggregator{background:#7D776C}.s-reported{background:var(--gold)}.s-outdated{background:var(--red)}.s-statement{background:#8FD99A}
+.slegend{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 24px;margin-top:14px}
+.slegend div{display:flex;gap:10px;font-size:14px;line-height:20px;color:var(--ink-soft)}
+.slegend i{width:12px;height:12px;border-radius:2px;flex:none;margin-top:4px}
+.slegend b{font-weight:600;color:var(--ink-strong)}
+
 /* waiting */
-.wait{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px}
-.wc{background:var(--card);border:1px dashed var(--ink-mute);padding:16px;display:flex;flex-direction:column;gap:6px}
-.wc .q{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:26px;line-height:1;color:var(--ink-mute)}
+.wait{display:flex;flex-direction:column}
+.wc{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 12px;padding:11px 0;border-bottom:1px solid var(--grid)}
+.wc:last-child{border-bottom:0}
+.wc .q{grid-row:span 2;font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:20px;line-height:1;color:var(--ink-mute);border:1px dashed var(--ink-mute);height:40px;display:flex;align-items:center;justify-content:center}
 .wc b{font-weight:600;font-size:15px;color:var(--ink-strong)}
 .wc span{font-size:14px;line-height:21px;color:var(--ink-soft)}
 
@@ -177,19 +163,16 @@ details.all summary{cursor:pointer;font-weight:600;font-size:16px;color:#fff;pad
 .cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .btn{background:var(--gold);color:#050505;border:0;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:10px 22px;text-decoration:none}
 .msg{padding:18px;border:1px solid var(--line);background:var(--card)}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 @media (max-width:760px){
   .wrap{padding:26px 16px 64px;gap:36px}
   .hero h1{font-size:30px}
   .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tile b{font-size:26px}
-  .panel{padding:18px 14px 14px}
-  .bar-row,.cmp-row,.axis{grid-template-columns:minmax(0,1fr);gap:4px}
-  .axis>div:first-child{display:none}
-  .dot-row{grid-template-columns:minmax(0,1fr);gap:0;padding-top:8px;min-height:0}
-  .status{grid-template-columns:minmax(0,1fr)}
+  .panel{padding:16px 14px}
   .block h2{font-size:22px}
+  .ramt b{font-size:19px}
+  .howto{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;font-size:13px;line-height:18px}
 }
 </style>
 </head>
@@ -250,200 +233,168 @@ async function load() {
 function render(d) {
   const g = $('guide'); g.hidden = false;
   const MIN = d.benchmarks.minimum.rate, TIP = d.benchmarks.tipped.rate;
-  $('asof').textContent = 'Rates as of ' + fmtDate(d.updated) + '. Every number links to its source.';
+  $('asof').textContent = 'Rates as of ' + fmtDate(d.updated) + '. Tap any row to see its source.';
   const roles = d.roles;
+  const isOut = (r) => r.status === 'outdated';
   const perf = roles.filter((r) => r.category === 'performer');
+  const perfNow = perf.filter((r) => !isOut(r));
   const companies = [...new Set(roles.map((r) => r.company))];
+  const SCALE = 35, pct = (v) => (Math.min(v, SCALE) / SCALE * 100) + '%';
+  const block = (tag, title, sub) => { const s = el('section', 'block'); if (tag) s.append(el('p', 'tag', tag)); s.append(el('h2', 'disp', title)); if (sub) s.append(el('p', 'sub', sub)); return s; };
 
-  // 1. Stat tiles
+  // One ranked row: name and company on the left, the rate big on the right, a bar underneath.
+  // Tapping the row opens the source, date and note right below it.
+  function rankRow(r, opts = {}) {
+    const out = isOut(r) || (opts.tipped ? r.high < TIP : r.high < MIN);
+    const row = el('details', 'rr' + (out ? ' out' : '') + (opts.here ? ' here' : ''));
+    const sum = el('summary');
+    const top = el('div', 'rtop');
+    const nm = el('span', 'rname'); const b = el('b', '', opts.title || r.role);
+    if (r.seasonal) b.append(el('span', 'flag', 'Seasonal'));
+    if (!opts.static) b.append(el('span', 'chev', '▼'));
+    nm.append(b, el('span', '', opts.sub || r.company));
+    const amt = el('span', 'ramt');
+    amt.append(el('b', '', r.high > r.low ? money(r.low) + '–' + money(r.high) : money(r.high)));
+    const floor = opts.tipped ? TIP : MIN;
+    if (opts.note !== undefined) { if (opts.note) amt.append(el('span', '', opts.note)); }
+    else if (out) amt.append(el('span', '', 'Below today’s minimum'));
+    else if (r.low < floor) amt.append(el('span', '', 'Low end below minimum'));
+    else if (r.low > floor) amt.append(el('span', '', '+' + money(r.low - floor) + ' over minimum'));
+    else amt.append(el('span', '', 'At the minimum'));
+    top.append(nm, amt);
+    const bar = el('div', 'rbar');
+    const f = el('span', 'rfill'); f.style.width = pct(r.low); bar.append(f);
+    if (r.high > r.low) { const h = el('span', 'rfill hi'); h.style.left = pct(r.low); h.style.width = 'calc(' + pct(r.high) + ' - ' + pct(r.low) + ')'; h.style.borderRadius = '0 3px 3px 0'; f.style.borderRadius = '0'; bar.append(h); }
+    const m = el('span', 'rmin'); m.style.left = pct(MIN); bar.append(m);
+    sum.append(top, bar); row.append(sum);
+    if (opts.static) { row.open = false; sum.addEventListener('click', (e) => e.preventDefault()); return row; }
+    const more = el('div', 'rmore');
+    const meta = el('span'); meta.append(badge(r.status), document.createTextNode(' · as of ' + fmtDate(r.asOf) + ' · '));
+    const a = el('a', '', 'Source'); a.href = r.source; a.target = '_blank'; a.rel = 'noopener'; meta.append(a);
+    more.append(meta);
+    if (r.note) more.append(el('span', '', r.note));
+    row.append(more);
+    return row;
+  }
+  const howTo = (extra) => {
+    const h = el('div', 'howto');
+    h.innerHTML = '<span><i class="k-bar"></i>Hourly starting rate</span><span><i class="k-rng"></i>Lighter end: top of a posted range</span><span><i class="k-min"></i>$15 Florida minimum</span>' + (extra ? '<span><i class="k-out"></i>Out of date posting</span>' : '');
+    return h;
+  };
+  const scaleLab = () => { const s = el('div', 'minlab'); s.append(el('span', '', '$0'), el('span', '', '$35 an hour')); return s; };
+  const byRate = (a, b) => isOut(a) - isOut(b) || b.high - a.high || b.low - a.low;
+
+  // 1. The headline numbers
+  const sorted = perfNow.map((r) => r.low).sort((a, b) => a - b);
+  const mid = sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+  const top = [...perfNow].sort((a, b) => b.high - a.high)[0];
   const tiles = el('div', 'tiles');
   const tile = (cls, big, small) => { const t = el('div', 'tile ' + cls); t.append(el('b', '', big), el('span', '', small)); return t; };
-  const perfCurrent = perf.filter((r) => r.status !== 'outdated');
-  const pLo = Math.min(...perfCurrent.map((r) => r.low)), pHi = Math.max(...perfCurrent.map((r) => r.high));
   tiles.append(
-    tile('min', money(MIN), 'Florida minimum wage, since ' + fmtDate(d.benchmarks.minimum.since)),
-    tile('', money(TIP), 'Florida tipped cash wage, plus tips'),
-    tile('perf', '$' + Math.round(pLo) + '–$' + Math.round(pHi), 'Posted performer and entertainment rates'),
-    tile('', String(roles.length), 'Roles tracked at ' + companies.length + ' employers'),
+    tile('min', money(MIN), 'The legal floor in Florida since ' + fmtDate(d.benchmarks.minimum.since)),
+    tile('', money(TIP), 'Floor for tipped jobs, before tips'),
+    tile('perf', money(mid), 'Middle performer rate: half the posted rates are above, half below'),
+    tile('perf', money(top.high), 'Highest posted performer rate (' + top.role.replace(/^ICE! /, '') + ', ' + top.company.replace(/ \(.*\)/, '') + ')'),
   );
   g.append(tiles);
 
-  // 2. Performer bars
-  const MAXB = 30, pct = (v) => (v / MAXB * 100) + '%';
-  const sec1 = el('section', 'block');
-  sec1.append(el('p', 'tag', 'For performers'), Object.assign(el('h2', 'disp', 'Performer and entertainment pay'), { id: 'perf-h' }));
-  sec1.append(el('p', 'sub', 'Every posted performer rate we found, highest to lowest. The white line is the $15 state minimum; tap a bar for the details and source.'));
-  const p1 = el('div', 'panel'); const bw = el('div', 'bars-wrap'); const bars = el('div', 'bars');
-  const perfSorted = [...perf].sort((a, b) => b.high - a.high || b.low - a.low);
-  const det1 = el('div', 'detail empty', 'Tap a bar to see the posting details.');
-  for (const r of perfSorted) {
-    const row = el('button', 'bar-row'); row.type = 'button';
-    const lab = el('span', 'bar-lab'); const nm = el('b', '', r.role);
-    if (r.seasonal) nm.append(el('span', 'flag season', 'Seasonal'));
-    if (r.status === 'outdated') nm.append(el('span', 'flag', 'Out of date'));
-    lab.append(nm, el('span', '', r.company));
-    const tr = el('span', 'track');
-    if (r.status === 'outdated') { const f = el('span', 'fill out'); f.style.width = pct(r.high); tr.append(f); }
-    else if (r.high > r.low) {
-      const lo = el('span', 'fill range-lo'); lo.style.width = pct(r.low); lo.style.borderRadius = '0';
-      const hi = el('span', 'fill range-hi'); hi.style.left = pct(r.low); hi.style.width = 'calc(' + pct(r.high - r.low) + ')';
-      tr.append(lo, hi);
-    } else { const f = el('span', 'fill'); f.style.width = pct(r.high); tr.append(f); }
-    const v = el('span', 'val', r.high > r.low ? money(r.low) + '–' + money(r.high) : money(r.high)); v.style.left = pct(r.high); tr.append(v);
-    const ref = el('span', 'ref'); ref.style.left = pct(MIN); tr.append(ref);
-    row.append(lab, tr);
-    row.setAttribute('aria-label', r.role + ', ' + r.company + ': ' + r.display);
-    row.addEventListener('click', () => showDetail(det1, r));
-    bars.append(row);
-  }
-  bw.append(bars);
-  const ax = el('div', 'axis'); ax.append(el('div', ''));
-  const sc = el('div', 'axis-scale');
-  for (const t of [0, 5, 10, 15, 20, 25, 30]) { const s = el('span', '', '$' + t); s.style.left = pct(t); sc.append(s); }
-  ax.append(sc); bw.append(ax);
-  p1.append(bw);
-  const k1 = el('div', 'key'); k1.style.marginTop = '14px';
-  k1.innerHTML = '<span><i class="sw minl"></i>$15 Florida minimum</span><span><i class="sw" style="background:rgba(236,191,49,.45);border-radius:2px"></i>Lighter end: top of a posted range</span><span><i class="sw hollow" style="border-radius:2px"></i>Out of date (below today\'s minimum)</span>';
-  p1.append(k1);
-  sec1.append(p1, det1);
-  g.append(sec1);
+  // 2. Performer pay, ranked
+  const sec1 = block('For performers', 'Performer and entertainment pay', 'Every posted performer rate we found, highest first. The bigger the bar, the higher the pay.');
+  const p1 = el('div', 'panel'); p1.append(howTo(perf.some(isOut)));
+  const r1 = el('div', 'rank'); for (const r of [...perf].sort(byRate)) r1.append(rankRow(r)); p1.append(r1, scaleLab());
+  sec1.append(p1); g.append(sec1);
 
-  // 2b. Performer levels at Disney and Universal
+  // 3. Disney and Universal levels
   if (d.levels && d.levels.length) {
-    const secL = el('section', 'block');
-    secL.append(el('p', 'tag', 'The big two'), el('h2', 'disp', 'Performer levels at Disney and Universal'));
-    secL.append(el('p', 'sub', "Pay at both companies depends on your performer level, and neither one publishes a rate per level. Here is every level, the last reported floor, and the add-ons we know. When a company answers our pay request, its rates go right here."));
+    const secL = block('The big two', 'Performer levels at Disney and Universal', 'Pay at both companies depends on your performer level, and neither publishes a rate for each level yet. Here is the floor we know and every level. When a company answers our pay request, its rates go right here.');
     const grid = el('div', 'lv');
     for (const c of d.levels) {
       const card = el('div', 'lv-card');
       card.append(el('h3', 'disp', c.company));
       const fl = el('div', 'lv-floor'); fl.append(el('b', '', c.floor.value), el('span', '', c.floor.label));
-      const fb = el('span', ''); fb.append(badge(c.floor.status)); fl.append(fb); card.append(fl);
-      const ul = el('ul');
-      for (const l of c.levels) {
-        const li = el('li'); li.append(el('b', '', l.name));
-        if (l.rate) li.append(el('span', 'rt', l.rate)); else li.append(el('span', 'np', 'Not published'));
-        if (l.extra) li.append(el('small', '', l.extra));
-        ul.append(li);
+      const fb = el('span'); fb.append(badge(c.floor.status)); fl.append(fb); card.append(fl);
+      card.append(el('span', 'lv-lab', 'Performer levels'));
+      const chips = el('div', 'chips');
+      for (const l of c.levels) { const ch = el('span', 'chip' + (l.rate ? ' rated' : ''), l.name); if (l.rate) ch.append(el('em', '', l.rate)); chips.append(ch); }
+      card.append(chips);
+      const adds = c.levels.filter((l) => l.extra);
+      if (adds.length) {
+        card.append(el('span', 'lv-lab', 'Known add-ons'));
+        const ad = el('div', 'addons');
+        for (const l of adds) { const x = el('div', 'addon'); x.append(el('span', '', l.name), el('b', '', l.extra)); ad.append(x); }
+        card.append(ad);
       }
-      card.append(ul); grid.append(card);
+      grid.append(card);
     }
-    secL.append(grid);
-    g.append(secL);
+    secL.append(grid); g.append(secL);
   }
 
-  // 2c. Third-party companies
+  // 4. Same show, different resort
+  const c = d.compare;
+  const here = c.rows.find((r) => r.here), others = c.rows.filter((r) => !r.here).map((r) => r.rate);
+  const sec2 = block('Know your market', c.title, c.blurb);
+  const p2 = el('div', 'panel cmp');
+  const hd = el('div', 'cmp-head'); hd.append(el('b', '', 'Up to ' + money(Math.max(...others) - here.rate) + ' less'), el('span', '', 'per hour at Gaylord Palms in Kissimmee for the same kind of role. Worth knowing when you negotiate or compare offers.'));
+  p2.append(hd);
+  const r2 = el('div', 'rank');
+  for (const r of c.rows) r2.append(rankRow({ low: r.rate, high: r.rate, status: 'official' }, { title: r.place, sub: r.role, static: true, here: r.here, note: '' }));
+  p2.append(r2, scaleLab()); sec2.append(p2); g.append(sec2);
+
+  // 5. Every other job, by type
+  const sec3 = block('The whole market', 'Other jobs at the parks', 'Starting pay for the jobs around the show, highest first. Pick a type of work.');
+  const cats = Object.entries(CAT).filter(([k]) => k !== 'performer');
+  const filters = el('div', 'filters'); filters.setAttribute('role', 'group'); filters.setAttribute('aria-label', 'Type of work');
+  const p3 = el('div', 'panel'); const r3 = el('div', 'rank');
+  const btns = {};
+  const show = (k) => {
+    for (const [kk, bb] of Object.entries(btns)) bb.setAttribute('aria-pressed', String(kk === k));
+    const rs = roles.filter((r) => r.category === k).sort(byRate);
+    r3.replaceChildren(...rs.map((r) => rankRow(r, { tipped: /tipped/i.test(r.role) })));
+  };
+  for (const [k, label] of cats) {
+    const b = el('button', '', label); b.type = 'button'; b.append(el('small', '', '(' + roles.filter((r) => r.category === k).length + ')'));
+    b.addEventListener('click', () => show(k)); btns[k] = b; filters.append(b);
+  }
+  p3.append(howTo(true), r3, scaleLab());
+  show(cats[0][0]);
+  sec3.append(filters, p3); g.append(sec3);
+
+  // 6. Third-party companies
   if (d.thirdParty) {
-    const secT = el('section', 'block');
-    secT.append(el('p', 'tag', 'Behind the scenes'), el('h2', 'disp', 'Third-party entertainment companies'), el('p', 'sub', d.thirdParty.blurb));
+    const secT = block('Behind the scenes', 'Third-party entertainment companies', d.thirdParty.blurb);
+    const rated = d.thirdParty.companies.filter((x) => x.rate).length;
+    if (!rated) { const n = el('div', 'notice'); n.append(el('b', '', '$ ?'), el('span', '', 'None of these companies publish performer pay yet. BTGM is asking each one for a statement of pay.')); secT.append(n); }
     const tp = el('div', 'tp');
-    for (const c of d.thirdParty.companies) {
-      const card = el('div', 'tp-c'); card.append(el('b', '', c.name), el('span', '', c.what));
-      if (c.link) { const a = el('a', '', c.linkText || 'Website'); a.href = c.link; a.target = '_blank'; a.rel = 'noopener'; a.style.fontSize = '14px'; a.style.fontWeight = '600'; card.append(a); }
-      card.append(c.rate ? el('span', 'rt', c.rate) : el('span', 'np', 'Pay not published'));
+    for (const x of d.thirdParty.companies) {
+      const card = el('div', 'tp-c'); card.append(el('b', '', x.name), el('span', '', x.what));
+      if (x.rate) card.append(el('span', 'rt', x.rate));
+      if (x.link) { const a = el('a', '', (x.linkText || 'Website') + ' ↗'); a.href = x.link; a.target = '_blank'; a.rel = 'noopener'; card.append(a); }
       tp.append(card);
     }
     secT.append(tp); g.append(secT);
   }
 
-  // 3. Same show comparison
-  const c = d.compare; const sec2 = el('section', 'block');
-  sec2.append(el('p', 'tag', 'Know your market'), el('h2', 'disp', c.title), el('p', 'sub', c.blurb));
-  const p2 = el('div', 'panel cmp');
-  for (const r of c.rows) {
-    const row = el('div', 'cmp-row' + (r.here ? ' here' : ''));
-    const lab = el('span', 'bar-lab'); lab.append(el('b', '', r.place), el('span', '', r.role));
-    const tr = el('span', 'track'); const f = el('span', 'fill'); f.style.width = pct(r.rate); tr.append(f);
-    const v = el('span', 'val', money(r.rate)); v.style.left = pct(r.rate); tr.append(v);
-    row.append(lab, tr); p2.append(row);
+  // 7. Where the numbers come from (one stacked bar)
+  const sec4 = block('How sure are we?', 'Where the numbers come from', 'Each rate is labeled by its source. Survey averages (Glassdoor, ZipRecruiter estimates, Payscale) are left out on purpose: they are estimates, not starting rates.');
+  const p4 = el('div', 'panel'); const stack = el('div', 'stack'); const lg = el('div', 'slegend');
+  for (const k of ['official', 'statement', 'board', 'aggregator', 'reported', 'outdated']) {
+    const n = roles.filter((r) => r.status === k).length; if (!n) continue;
+    const seg = el('span', 's-' + k, String(n)); seg.style.flex = String(n); seg.title = STATUS[k].label; stack.append(seg);
+    const it = el('div'); it.append(el('i', 's-' + k)); const t = el('span'); t.append(el('b', '', STATUS[k].label + ' (' + n + ')'), document.createTextNode(': ' + STATUS[k].what)); it.append(t); lg.append(it);
   }
-  const here = c.rows.find((r) => r.here), others = c.rows.filter((r) => !r.here).map((r) => r.rate);
-  const gn = el('div', 'gap-note');
-  gn.append(el('b', '', money(Math.min(...others) - here.rate) + '–' + money(Math.max(...others) - here.rate)), el('span', '', 'per hour less at the Kissimmee resort for the same kind of role. Worth knowing when you negotiate or compare offers.'));
-  p2.append(gn);
-  sec2.append(p2); g.append(sec2);
+  p4.append(stack, lg); sec4.append(p4); g.append(sec4);
 
-  // 4. Every role by employer (dot plot)
-  const LO = 10, HI = 35, xp = (v) => ((Math.max(LO, Math.min(HI, v)) - LO) / (HI - LO) * 100) + '%';
-  const sec3 = el('section', 'block');
-  sec3.append(el('p', 'tag', 'The whole market'), el('h2', 'disp', 'Every role, by employer'));
-  sec3.append(el('p', 'sub', 'Each dot is one posted starting rate. Gold dots are performer and entertainment roles. Tap any dot for the role, the source and the date.'));
-  const filters = el('div', 'filters'); filters.setAttribute('role', 'group'); filters.setAttribute('aria-label', 'Show roles');
-  let current = 'all';
-  const fbtn = {};
-  for (const [k, label] of [['all', 'All roles'], ...Object.entries(CAT)]) {
-    const b = el('button', '', label); b.type = 'button'; b.setAttribute('aria-pressed', String(k === 'all'));
-    b.addEventListener('click', () => { current = k; for (const [kk, bb] of Object.entries(fbtn)) bb.setAttribute('aria-pressed', String(kk === k)); applyFilter(); });
-    fbtn[k] = b; filters.append(b);
-  }
-  const p3 = el('div', 'panel'); const dots = el('div', 'dots'); dots.style.position = 'relative';
-  const det3 = el('div', 'detail empty', 'Tap a dot to see the role, rate and source.');
-  const byCo = companies.map((co) => ({ co, rs: roles.filter((r) => r.company === co) }))
-    .sort((a, b) => Math.max(...b.rs.map((r) => r.high)) - Math.max(...a.rs.map((r) => r.high)));
-  const allDots = [];
-  let pressed = null;
-  for (const { co, rs } of byCo) {
-    const row = el('div', 'dot-row');
-    const name = el('div', 'dot-co', co); name.append(el('span', '', rs.length + (rs.length === 1 ? ' role' : ' roles')));
-    const tr = el('div', 'dot-track');
-    const refm = el('span', 'ref'); refm.style.left = xp(MIN); tr.append(refm);
-    const reft = el('span', 'ref tip'); reft.style.left = xp(TIP); tr.append(reft);
-    const seen = {};
-    for (const r of [...rs].sort((a, b) => (a.category === 'performer') - (b.category === 'performer'))) {
-      const key = r.low.toFixed(2); const n = seen[key] = (seen[key] || 0) + 1;
-      const off = n === 1 ? 0 : (n % 2 ? 1 : -1) * Math.ceil((n - 1) / 2) * 13;
-      const isP = r.category === 'performer';
-      let span = null;
-      if (r.high > r.low) { span = el('span', 'span' + (isP ? ' perf' : '')); span.style.left = xp(r.low); span.style.width = 'calc(' + xp(r.high) + ' - ' + xp(r.low) + ')'; span.style.marginTop = (off - 2) + 'px'; tr.append(span); }
-      const pts = r.high > r.low ? [r.low, r.high] : [r.low];
-      for (const v of pts) {
-        const dbtn = el('button', 'dot' + (isP ? ' perf' : '') + (r.status === 'outdated' ? ' out' : ''));
-        dbtn.type = 'button'; dbtn.style.left = xp(v); dbtn.style.marginTop = (off - 14) + 'px';
-        dbtn.setAttribute('aria-label', r.role + ', ' + r.display); dbtn.setAttribute('aria-pressed', 'false');
-        dbtn.addEventListener('click', () => { if (pressed) pressed.forEach((x) => x.setAttribute('aria-pressed', 'false')); pressed = allDots.filter((x) => x.r === r).map((x) => x.n); pressed.forEach((x) => x.setAttribute('aria-pressed', 'true')); showDetail(det3, r); });
-        dbtn.addEventListener('mouseenter', () => showDetail(det3, r));
-        tr.append(dbtn); allDots.push({ n: dbtn, r, span });
-      }
-    }
-    row.append(name, tr); dots.append(row);
-  }
-  const ax3 = el('div', 'axis'); ax3.style.gridTemplateColumns = 'minmax(0,220px) minmax(0,1fr)'; ax3.append(el('div', ''));
-  const sc3 = el('div', 'axis-scale'); sc3.style.marginRight = '0';
-  for (const t of [10, 15, 20, 25, 30, 35]) { const s = el('span', '', '$' + t); s.style.left = xp(t); sc3.append(s); }
-  ax3.append(sc3);
-  const k3 = el('div', 'key'); k3.style.marginTop = '14px';
-  k3.innerHTML = '<span><i class="sw gold"></i>Performer and entertainment</span><span><i class="sw other"></i>All other roles</span><span><i class="sw hollow"></i>Out of date</span><span><i class="sw minl"></i>$15 minimum</span><span><i class="sw tipl"></i>$11.98 tipped minimum</span>';
-  p3.append(dots, ax3, k3);
-  function applyFilter() {
-    for (const x of allDots) { const on = current === 'all' || x.r.category === current; x.n.classList.toggle('dim', !on); x.n.tabIndex = on ? 0 : -1; if (x.span) x.span.classList.toggle('dim', !on); }
-  }
-  sec3.append(filters, p3, det3); g.append(sec3);
-
-  // 5. Source status
-  const sec4 = el('section', 'block');
-  sec4.append(el('p', 'tag', 'How sure are we?'), el('h2', 'disp', 'Where each number comes from'));
-  sec4.append(el('p', 'sub', 'Every rate carries a source label. Survey averages (Glassdoor, ZipRecruiter salary estimates, Payscale) are left out on purpose: they are estimates, not starting rates.'));
-  const st = el('div', 'status');
-  for (const k of ['official', 'board', 'aggregator', 'reported', 'outdated', 'statement']) {
-    const n = roles.filter((r) => r.status === k).length;
-    const card = el('div', 'st'); const head = el('b'); head.append(badge(k)); head.append(el('span', 'n', String(n)));
-    card.append(head, el('span', '', STATUS[k].what)); st.append(card);
-  }
-  sec4.append(st); g.append(sec4);
-
-  // 6. Waiting on
-  const sec5 = el('section', 'block');
-  sec5.append(el('p', 'tag', 'Pay transparency'), el('h2', 'disp', 'Still waiting on a number'));
-  sec5.append(el('p', 'sub', "These companies haven't published the rates members ask about most. BTGM is asking each one for a statement of pay, and we'll add what they tell us."));
-  const wt = el('div', 'wait');
-  for (const w of d.waiting) { const wc = el('div', 'wc'); wc.append(el('span', 'q', '$ ?'), el('b', '', w.company), el('span', '', w.what)); wt.append(wc); }
+  // 8. Still waiting
+  const sec5 = block('Pay transparency', 'Still waiting on a number', "These companies haven't published the rates members ask about most. BTGM is asking each one for a statement of pay, and we'll add what they tell us.");
+  const wt = el('div', 'panel wait');
+  for (const w of d.waiting) { const wc = el('div', 'wc'); wc.append(el('span', 'q', '$?'), el('b', '', w.company), el('span', '', w.what)); wt.append(wc); }
   sec5.append(wt);
   if (d.notListed && d.notListed.length) { const nl = el('p', 'sub'); nl.style.fontSize = '14px'; nl.textContent = 'Not listed: ' + d.notListed.join(' '); sec5.append(nl); }
   g.append(sec5);
 
-  // 7. Full list (table view)
+  // 9. Full list
   const sec6 = el('section', 'block');
-  const det = el('details', 'all'); det.append(el('summary', '', 'See every rate as a list, with sources (' + roles.length + ')'));
+  const det = el('details', 'all'); det.append(el('summary', '', 'See every rate as a list, by employer (' + roles.length + ')'));
   for (const co of companies) {
     const box = el('div', 'co'); box.append(el('h3', '', co)); const ul = el('ul');
     for (const r of roles.filter((x) => x.company === co)) {
@@ -457,7 +408,7 @@ function render(d) {
   }
   sec6.append(det); g.append(sec6);
 
-  // 8. Ground rules + correction
+  // 10. Ground rules + correction
   const sec7 = el('section', 'block');
   sec7.append(el('h2', 'disp', 'Good to know'));
   const ul = el('ul', 'rules');
@@ -471,16 +422,6 @@ function render(d) {
   const a1 = el('a', 'btn', 'Seen a newer rate? Tell us'); a1.href = 'mailto:admin@blacktheatregirlmagic.com?subject=Pay%20guide%20update';
   cta.append(a1);
   sec7.append(ul, cta); g.append(sec7);
-}
-
-function showDetail(box, r) {
-  box.className = 'detail'; box.replaceChildren();
-  const top = el('div'); top.append(el('b', 'big', r.display));
-  box.append(top, el('span', 'who', r.role + ' · ' + r.company));
-  const m = el('span', 'meta'); m.append(badge(r.status), document.createTextNode(' · as of ' + fmtDate(r.asOf) + (r.seasonal ? ' · seasonal' : '') + ' · '));
-  const a = el('a', '', 'Source'); a.href = r.source; a.target = '_blank'; a.rel = 'noopener'; m.append(a);
-  box.append(m);
-  if (r.note) box.append(el('span', 'meta', r.note));
 }
 
 load();
