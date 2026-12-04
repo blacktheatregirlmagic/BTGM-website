@@ -136,6 +136,55 @@ form,fieldset,section,div,li,figure{min-width:0}
 body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 }
 @media (max-width:760px){.mb-top{flex-wrap:nowrap;align-items:center;gap:12px}.mb-top .mb-h1{font-size:26px}.mb-top .mb-ghost{padding:8px 16px;flex:none}.mb-wrap{gap:18px;padding-top:20px}}
+.ob-bdg{font-weight:600;font-size:12px;letter-spacing:.2em;padding:2px 8px;text-transform:uppercase;align-self:flex-start;border:1px solid #C9C2B2;color:#C9C2B2}
+.ob-bdg-pay-listed{color:#5DBB6B;border-color:#5DBB6B}
+.ob-bdg-pay-requested{color:#ECBF31;border-color:#ECBF31}
+.ob-bdg-pay-not-provided{color:#F28B87;border-color:#F28B87}
+.ob-bdg-shared-by-btgm{color:#C3B1F0;border-color:#C3B1F0}
+.ob-bdg-details-pending{color:#ECBF31;border-color:#ECBF31;border-style:dashed}
+.ob-lbl{font-weight:600;font-size:12px;letter-spacing:.2em;padding:2px 8px;text-transform:uppercase;align-self:flex-start;background:#2A2A2A;color:#FFFFFF}
+.ob-qa{display:flex;flex-direction:column;gap:12px;border-top:1px solid #3A3A3A;padding-top:14px;margin-top:4px}
+.ob-qa h4{margin:0;font-weight:600;font-size:12px;letter-spacing:.25em;color:#ECBF31;text-transform:uppercase}
+.ob-qa dl{margin:0;display:flex;flex-direction:column;gap:12px;font-size:16px;line-height:26px}
+.ob-qa dt{font-weight:600;color:#FFFFFF}.ob-qa dd{margin:2px 0 0;white-space:pre-line}
+.ob-corr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:14px;line-height:22px;color:#C9C2B2}
+.ob-link{background:none;border:0;padding:0;font:inherit;font-size:14px;color:#ECBF31;text-decoration:underline;cursor:pointer;min-height:44px}
+.ob-link:hover{color:#FFFFFF}
+.ob-int{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border-top:1px solid #3A3A3A;padding-top:12px}
+.ob-int button{background:transparent;color:#FFFFFF;border:1px solid #8A857A;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:8px 18px;cursor:pointer;min-height:44px}
+.ob-int button[aria-pressed="true"]{background:#ECBF31;border-color:#ECBF31;color:#050505}
+.ob-int button:disabled{opacity:.6;cursor:wait}
+.ob-int .ob-cnt{font-size:14px;line-height:22px;color:#C9C2B2}
+.ob-frow{display:flex;flex-direction:column;gap:8px;width:100%}
+.ob-frow>span{font-weight:600;font-size:12px;letter-spacing:.25em;color:#C9C2B2;text-transform:uppercase}
+.ob-filters button{min-height:44px}
+.ob-legend{max-width:720px;width:100%;border:1px solid #3A3A3A;background:#0E0E0E;padding:14px 18px;box-sizing:border-box}
+.ob-legend summary{cursor:pointer;font-weight:600;color:#FFFFFF;min-height:32px;display:flex;align-items:center}
+.ob-legend dl{margin:12px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 16px;font-size:15px;line-height:24px;align-items:start}
+.ob-legend dt,.ob-legend dd{margin:0}
+.ob-legend p{margin-top:12px;font-size:15px;line-height:24px}
+@media (max-width:760px){.ob-legend dl{grid-template-columns:minmax(0,1fr);gap:4px}.ob-legend dd{margin-bottom:10px}}
+.ob-head{display:flex;flex-direction:column;gap:8px;cursor:pointer;position:relative;padding-right:36px}
+.ob-head h3{margin:0}
+.ob-toggle{all:unset;cursor:pointer;display:block}
+.ob-toggle:focus-visible{outline:2px solid #ECBF31;outline-offset:4px}
+.ob-sum{font-size:15px;line-height:22px;color:#C9C2B2;margin:0}
+.ob-chev{position:absolute;right:4px;top:6px;width:24px;height:24px;display:flex;align-items:center;justify-content:center}
+.ob-chev::after{content:'';width:8px;height:8px;border-right:2px solid #ECBF31;border-bottom:2px solid #ECBF31;width:10px;height:10px;transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+.ob-more{display:flex;flex-direction:column;gap:10px;border-top:1px solid #3A3A3A;padding-top:14px;margin-top:4px}
+.ob-more[hidden]{display:none}
+.ob-list{gap:12px}
+.ob-card{padding:18px 18px}
+.ob-card.open .ob-chev::after{transform:rotate(-135deg) translateY(-1px)}
+.mb-board{flex-direction:column;gap:18px;width:100%}
+.mb-board .ob-legend{max-width:none}
+.ob-fmore{width:100%;border:1px solid #3A3A3A;background:#0E0E0E;padding:6px 16px;box-sizing:border-box}
+.ob-fmore summary{cursor:pointer;font-weight:600;font-size:15px;color:#FFFFFF;min-height:44px;display:flex;align-items:center;gap:8px}
+.ob-fmore[open]{padding-bottom:16px}
+.ob-fmore .ob-frow{margin-top:14px}
+.ob-fmore[open] summary{margin-bottom:0}
+.ob-fn{font-size:12px;line-height:18px;background:#ECBF31;color:#050505;border-radius:999px;padding:0 8px}
+@media (max-width:760px){#ob-filters{margin:0 -18px;padding:0 18px 4px;scrollbar-width:none}#ob-filters::-webkit-scrollbar{display:none}}
 .rs-sub{font-weight:600;font-size:13px;letter-spacing:.2em;color:#ECBF31;text-transform:uppercase}
 </style>
 </head>
@@ -217,11 +266,76 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 <p class="ob-note">Members see counts on the board and posters see theirs on their private page. These names are for the team only.</p>
 </section>
 
-<section class="ob-card" data-tab="board" aria-labelledby="opp-h">
-<p class="ob-tag">Auditions, submissions, gigs and jobs</p>
+<section class="mb-board" data-tab="board" aria-labelledby="opp-h">
 <h2 class="mb-h2" id="opp-h">Opportunity Board</h2>
-<p class="ob-desc">Paid work is listed first. Each posting shows whether the pay is listed, requested or not provided.</p>
-<a class="ob-btn" href="/opportunities">Open the board</a>
+<p class="ob-note" id="ob-count" role="status"></p>
+<div class="ob-filters mscroll" id="ob-filters" role="group" aria-label="Type">
+<button type="button" data-type="" aria-pressed="true">All</button>
+<button type="button" data-type="Audition" aria-pressed="false">Auditions</button>
+<button type="button" data-type="Submission" aria-pressed="false">Submissions</button>
+<button type="button" data-type="Gig" aria-pressed="false">Gigs</button>
+<button type="button" data-type="Job" aria-pressed="false">Jobs</button>
+</div>
+<details class="ob-fmore" id="ob-fmore">
+<summary>More filters and sorting <span class="ob-fn" id="ob-fn" hidden></span></summary>
+<div class="ob-frow"><span id="ob-f2">Field of work, choose any</span>
+<div class="ob-filters" id="ob-fields" role="group" aria-labelledby="ob-f2">
+<button type="button" data-field="Theatre" aria-pressed="false">Theatre</button>
+<button type="button" data-field="Industrial Theatre" aria-pressed="false">Industrial Theatre</button>
+<button type="button" data-field="Film" aria-pressed="false">Film</button>
+<button type="button" data-field="Television" aria-pressed="false">Television</button>
+<button type="button" data-field="Voice Over" aria-pressed="false">Voice Over</button>
+<button type="button" data-field="Dance" aria-pressed="false">Dance</button>
+<button type="button" data-field="Music" aria-pressed="false">Music</button>
+<button type="button" data-field="Live Entertainment" aria-pressed="false">Live Entertainment</button>
+<button type="button" data-field="Commercial" aria-pressed="false">Commercial</button>
+<button type="button" data-field="Modeling" aria-pressed="false">Modeling</button>
+</div>
+</div>
+<div class="ob-frow"><span id="ob-f4">Region, choose any</span>
+<div class="ob-filters" id="ob-regions" role="group" aria-labelledby="ob-f4">
+<button type="button" data-region="Northeast" aria-pressed="false">Northeast</button>
+<button type="button" data-region="Mid-Atlantic" aria-pressed="false">Mid-Atlantic</button>
+<button type="button" data-region="Southeast" aria-pressed="false">Southeast</button>
+<button type="button" data-region="Florida" aria-pressed="false">Florida</button>
+<button type="button" data-region="Midwest" aria-pressed="false">Midwest</button>
+<button type="button" data-region="Southwest and Texas" aria-pressed="false">Southwest and Texas</button>
+<button type="button" data-region="West Coast" aria-pressed="false">West Coast</button>
+<button type="button" data-region="Mountain and Pacific Northwest" aria-pressed="false">Mountain and Pacific Northwest</button>
+<button type="button" data-region="National tour" aria-pressed="false">National tour</button>
+<button type="button" data-region="Cruise and international" aria-pressed="false">Cruise and international</button>
+<button type="button" data-region="Remote" aria-pressed="false">Remote</button>
+</div>
+</div>
+<div class="ob-frow"><span id="ob-f3">Union status</span>
+<div class="ob-filters" id="ob-union" role="group" aria-labelledby="ob-f3">
+<button type="button" data-union="" aria-pressed="true">All</button>
+<button type="button" data-union="Union" aria-pressed="false">Union</button>
+<button type="button" data-union="Non-union" aria-pressed="false">Non-union</button>
+</div>
+</div>
+<div class="ob-frow" id="ob-sortrow" hidden><span id="ob-f5">Sort</span>
+<div class="ob-filters" id="ob-sort" role="group" aria-labelledby="ob-f5">
+<button type="button" data-sort="" aria-pressed="true">Board order</button>
+<button type="button" data-sort="interest" aria-pressed="false">Most interest</button>
+</div>
+</div>
+</details>
+<div class="ob-list" id="ob-list" data-member aria-live="polite"><p class="ob-note">Loading the board...</p></div>
+<details class="ob-legend">
+<summary>What the badges mean</summary>
+<dl>
+<dt><span class="ob-ver">Verified</span></dt><dd>A poster BTGM knows and has chosen by hand.</dd>
+<dt><span class="ob-bdg ob-bdg-pay-listed">Pay listed</span></dt><dd>The posting states the pay or a pay range.</dd>
+<dt><span class="ob-bdg ob-bdg-pay-requested">Pay requested</span></dt><dd>The pay was not stated. BTGM has asked the company and will update the posting when it answers.</dd>
+<dt><span class="ob-bdg ob-bdg-pay-not-provided">Pay not provided</span></dt><dd>BTGM asked and had no pay rate from the company after 7 days. Ask about pay before you commit.</dd>
+<dt><span class="ob-bdg ob-bdg-shared-by-btgm">Shared by BTGM</span></dt><dd>BTGM found this call and shared it. The company did not post it here itself.</dd>
+<dt><span class="ob-bdg ob-bdg-details-pending">Details pending</span></dt><dd>Some details are still being confirmed, or BTGM is checking a correction.</dd>
+</dl>
+<p>Badges state facts about a posting. BTGM does not rate companies.</p>
+</details>
+<p class="ob-note">Paid work is listed first. BTGM reviews each posting before it appears, but we do not run these projects. Check the details with the organization before you commit.</p>
+<p class="ob-note">Know of an audition or a job? <a href="/opportunities/post">Post an opportunity</a>.</p>
 </section>
 
 <section class="ob-form" id="resources" data-tab="resources" aria-labelledby="res-h" style="scroll-margin-top:16px">
@@ -570,8 +684,13 @@ $('invite').addEventListener('submit', async (e) => {
 });
 $('signout').addEventListener('click', async () => { await api('/api/member/signout', {}); location.replace('/members'); });
 load();
+document.getElementById('ob-fmore').addEventListener('click', () => setTimeout(() => {
+  const n = document.querySelectorAll('#ob-fmore .ob-filters button[aria-pressed="true"]:not([data-union=""]):not([data-sort=""])').length;
+  $('ob-fn').textContent = n; $('ob-fn').hidden = n === 0;
+}, 0));
 
 </script>
+<script src="/opportunities/board.js"></script>
 <footer style="background: #000000; border-top: 1px solid #2A2A2A">
 <div class="r102837" style="max-width: 1160px; margin: 0 auto; padding: 18px 32px 0; display: flex; flex-direction: column; gap: 4px">
 <p style="font-weight: 300; font-size: 14px; line-height: 22px; color: #D8D4CB; max-width: 860px">Black Theatre Girl Magic (BTGM) is an Orlando 501(c)(3) nonprofit, founded in 2017 as a network for Black and Brown women in the performing arts and a registered nonprofit since March 2021.</p>
