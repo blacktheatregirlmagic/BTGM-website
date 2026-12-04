@@ -153,14 +153,14 @@ export const LEVELS = [
 export const THIRD_PARTY = {
   blurb: "Not every park performer works for the park. These Orlando companies hire performers for park, resort and event work, and their pay is set by them, not the park. Universal's stunt performers all come through a third-party company.",
   companies: [
-    { name: "Action Horizons", what: "Stunt performers" },
-    { name: "Entertainment Central Productions", what: "Park and event entertainment" },
-    { name: "Hawkmoon Entertainment", what: "Park and event entertainment" },
-    { name: "Penguin Entertainment", what: "Park and event entertainment" },
+    { name: "Action Horizons", what: "Stunt performers", link: "https://actionhorizons.com", linkText: "Website" },
+    { name: "Entertainment Central Productions", what: "Park and event entertainment", link: "https://www.entertainmentcentralproductions.com", linkText: "Website" },
+    { name: "Hawkmoon Entertainment", what: "Park, event and immersive entertainment", link: "https://hawkmoonimmersive.com", linkText: "Website" },
+    { name: "Penguin Entertainment", what: "Park and event entertainment", link: "https://www.penguinshows.com/", linkText: "Website" },
     { name: "Villa Entertainment", what: "Park and event entertainment" },
     { name: "Seasons Entertainment", what: "Park and event entertainment" },
-    { name: "Odd-o-Ts' Entertainment", what: "Specialty acts, living statues, immersive" },
-    { name: "Metropolis Productions", what: "Park and event entertainment" },
-    { name: "T. Skorman Productions", what: "Park and event entertainment" },
+    { name: "Odd-o-Ts' Entertainment", what: "Specialty acts, living statues, immersive", link: "https://www.oddots.com/", linkText: "Website" },
+    { name: "Metropolis Productions", what: "Park and event entertainment", link: "https://www.metropolis-productions.com/talent-inquiry-form", linkText: "Talent inquiry form" },
+    { name: "T. Skorman Productions", what: "Park and event entertainment", link: "https://www.facebook.com/TSkorman/", linkText: "Facebook page" },
   ],
 };
