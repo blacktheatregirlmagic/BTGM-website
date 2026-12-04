@@ -20,6 +20,7 @@ const DISNEY_SHEET = "https://disneyexperiences.com/app/uploads/sites/2/2026/10/
 
 const ROWS = [
   // Walt Disney World
+  ["Walt Disney World", "Equity performers (contract minimums, all levels)", "performer", 21.3, 23, "$21.30 to $23.00 (Equity minimums)", "reported", "2026-12-03", false, "From Actors' Equity's own undated comparison chart. It doesn't say which level gets which rate. Leads and coach/captains get $5.75/hr more; stunts $17.50 more per show.", "https://cdn.actorsequity.org/pages/magic/magic-united-disney-equity-difference-chart.pdf"],
   ["Walt Disney World", "Ride and Show Technician", "skilled", 33.4, 33.4, "$33.40", "official", "2026-10-01", false, "", DISNEY_SHEET],
   ["Walt Disney World", "Electrician", "skilled", 29.59, 29.59, "$29.59", "official", "2026-10-01", false, "", DISNEY_SHEET],
   ["Walt Disney World", "Culinary", "food", 24, 24, "$24.00", "official", "2026-10-01", false, "", DISNEY_SHEET],
@@ -101,7 +102,8 @@ export const COMPARE = {
 
 // Companies whose performer or base rates aren't public yet.
 export const WAITING = [
-  { company: "Universal Orlando", what: "A base rate of $18.50 was reported in 2025 but never published by Universal. Entertainment rates aren't public." },
+  { company: "Universal Orlando", what: "Base rate last reported at $18.50 (2025). Performer rates by level (actor, character, escort) aren't public." },
+  { company: "Walt Disney World", what: "Equity performer minimums last reported at $21.30 to $23.00. Rates by level (character, face character, parade, escort) aren't public." },
   { company: "SeaWorld Orlando", what: "No current rate published. The last announced base rate was $11.00, in 2018." },
   { company: "Medieval Times", what: "Performer rates aren't published." },
   { company: "Pirates Dinner Adventure", what: "Performer rates aren't published." },
