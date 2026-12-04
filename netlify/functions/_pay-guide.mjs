@@ -142,9 +142,25 @@ export const LEVELS = [
       { name: "Actor/Character" },
       { name: "Character Look-Alike (face)" },
       { name: "Character Escort" },
-      { name: "Stunt Performer" },
       { name: "Vocalist" },
       { name: "Scare Actor (Halloween Horror Nights)" },
     ],
   },
 ];
+
+// Third-party companies that staff entertainment at the parks and resorts. Pay isn't published for any of
+// them yet; each is on the list for a pay statement request. Add { rate: "$00.00", status } when one answers.
+export const THIRD_PARTY = {
+  blurb: "Not every park performer works for the park. These Orlando companies hire performers for park, resort and event work, and their pay is set by them, not the park. Universal's stunt performers all come through a third-party company.",
+  companies: [
+    { name: "Action Horizons", what: "Stunt performers" },
+    { name: "Entertainment Central Productions", what: "Park and event entertainment" },
+    { name: "Hawkmoon Entertainment", what: "Park and event entertainment" },
+    { name: "Penguin Entertainment", what: "Park and event entertainment" },
+    { name: "Villa Entertainment", what: "Park and event entertainment" },
+    { name: "Seasons Entertainment", what: "Park and event entertainment" },
+    { name: "Odd-o-Ts' Entertainment", what: "Specialty acts, living statues, immersive" },
+    { name: "Metropolis Productions", what: "Park and event entertainment" },
+    { name: "T. Skorman Productions", what: "Park and event entertainment" },
+  ],
+};

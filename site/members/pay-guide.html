@@ -150,6 +150,11 @@ section.block{display:flex;flex-direction:column;gap:16px}
 .lv li .rt{font-weight:600;color:var(--ink-strong)}
 @media (max-width:760px){.lv{grid-template-columns:minmax(0,1fr)}}
 
+.tp{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tp-c{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--lav);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.tp-c b{font-weight:600;font-size:15px;line-height:21px;color:var(--ink-strong)}
+.tp-c span{font-size:13px;line-height:19px;color:var(--ink-soft)}
+.tp-c .np,.tp-c .rt{align-self:flex-start;margin-top:4px}
 /* waiting */
 .wait{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px}
 .wc{background:var(--card);border:1px dashed var(--ink-mute);padding:16px;display:flex;flex-direction:column;gap:6px}
@@ -325,6 +330,19 @@ function render(d) {
     }
     secL.append(grid);
     g.append(secL);
+  }
+
+  // 2c. Third-party companies
+  if (d.thirdParty) {
+    const secT = el('section', 'block');
+    secT.append(el('p', 'tag', 'Behind the scenes'), el('h2', 'disp', 'Third-party entertainment companies'), el('p', 'sub', d.thirdParty.blurb));
+    const tp = el('div', 'tp');
+    for (const c of d.thirdParty.companies) {
+      const card = el('div', 'tp-c'); card.append(el('b', '', c.name), el('span', '', c.what));
+      card.append(c.rate ? el('span', 'rt', c.rate) : el('span', 'np', 'Pay not published'));
+      tp.append(card);
+    }
+    secT.append(tp); g.append(secT);
   }
 
   // 3. Same show comparison
