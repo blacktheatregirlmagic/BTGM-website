@@ -114,3 +114,39 @@ export const NOT_LISTED = [
   "Sleuths Mystery Dinner Theatre closed in October 2025.",
   "ICON Park has no posting of its own; only a tenant kiosk was found.",
 ];
+
+// Performer levels at the two biggest employers. Neither company publishes a rate per level, so each
+// level shows "Not published" until a rate is reported or the company answers our pay request.
+// To add a rate to a level: { name, rate: "$00.00", status: "reported" | "statement" | "official" }.
+export const LEVELS = [
+  {
+    company: "Walt Disney World",
+    floor: { label: "Equity performer minimums, all levels", value: "$21.30–$23.00", status: "reported" },
+    levels: [
+      { name: "Character Performer (fur)" },
+      { name: "Character Look-Alike (face)" },
+      { name: "Character Attendant (escort)" },
+      { name: "Parade and Atmosphere Performer" },
+      { name: "Actor and Singer" },
+      { name: "Dancer" },
+      { name: "Stunt Performer", extra: "+$17.50 per show (Equity)" },
+      { name: "Lead or Coach/Captain", extra: "+$5.75/hr (Equity)" },
+    ],
+  },
+  {
+    company: "Universal Orlando",
+    floor: { label: "Base starting wage, all hourly roles", value: "$18.50", status: "reported" },
+    levels: [
+      { name: "Actor A" },
+      { name: "Actor B" },
+      { name: "Actor C" },
+      { name: "Character Performer" },
+      { name: "Character Look-Alike (face)" },
+      { name: "Character Escort" },
+      { name: "Dancer" },
+      { name: "Stunt Performer" },
+      { name: "Vocalist" },
+      { name: "Scare Actor (Halloween Horror Nights)" },
+    ],
+  },
+];

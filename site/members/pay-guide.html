@@ -133,6 +133,23 @@ section.block{display:flex;flex-direction:column;gap:16px}
 .b-reported{color:var(--gold)}
 .b-outdated{color:var(--red)}
 
+
+/* levels */
+.lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.lv-card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);padding:18px 18px 10px;display:flex;flex-direction:column;gap:10px}
+.lv-card h3{font-size:20px;line-height:1.15}
+.lv-floor{display:flex;flex-direction:column;gap:2px;background:#000;border:1px solid var(--line);padding:10px 12px}
+.lv-floor b{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:24px;line-height:1.1;color:var(--ink-strong)}
+.lv-floor span{font-size:13px;line-height:19px;color:var(--ink-soft)}
+.lv ul{list-style:none;display:flex;flex-direction:column}
+.lv li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--grid);font-size:15px;line-height:21px}
+.lv li:last-child{border-bottom:0}
+.lv li b{font-weight:600;color:var(--ink-strong)}
+.lv li small{grid-column:1 / -1;font-size:13px;color:var(--gold)}
+.np{font-weight:600;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-mute);border:1px dashed var(--ink-mute);padding:1px 7px;white-space:nowrap}
+.lv li .rt{font-weight:600;color:var(--ink-strong)}
+@media (max-width:760px){.lv{grid-template-columns:minmax(0,1fr)}}
+
 /* waiting */
 .wait{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px}
 .wc{background:var(--card);border:1px dashed var(--ink-mute);padding:16px;display:flex;flex-direction:column;gap:6px}
@@ -285,6 +302,30 @@ function render(d) {
   p1.append(k1);
   sec1.append(p1, det1);
   g.append(sec1);
+
+  // 2b. Performer levels at Disney and Universal
+  if (d.levels && d.levels.length) {
+    const secL = el('section', 'block');
+    secL.append(el('p', 'tag', 'The big two'), el('h2', 'disp', 'Performer levels at Disney and Universal'));
+    secL.append(el('p', 'sub', "Pay at both companies depends on your performer level, and neither one publishes a rate per level. Here is every level, the last reported floor, and the add-ons we know. When a company answers our pay request, its rates go right here."));
+    const grid = el('div', 'lv');
+    for (const c of d.levels) {
+      const card = el('div', 'lv-card');
+      card.append(el('h3', 'disp', c.company));
+      const fl = el('div', 'lv-floor'); fl.append(el('b', '', c.floor.value), el('span', '', c.floor.label));
+      const fb = el('span', ''); fb.append(badge(c.floor.status)); fl.append(fb); card.append(fl);
+      const ul = el('ul');
+      for (const l of c.levels) {
+        const li = el('li'); li.append(el('b', '', l.name));
+        if (l.rate) li.append(el('span', 'rt', l.rate)); else li.append(el('span', 'np', 'Not published'));
+        if (l.extra) li.append(el('small', '', l.extra));
+        ul.append(li);
+      }
+      card.append(ul); grid.append(card);
+    }
+    secL.append(grid);
+    g.append(secL);
+  }
 
   // 3. Same show comparison
   const c = d.compare; const sec2 = el('section', 'block');
