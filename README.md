@@ -85,6 +85,10 @@ Netlify environment variable: `SENDER_API_TOKEN` (secret). Optional: `SENDER_FUT
 
 `/refer` ("Who's your person?") collects member recommendations for the resource registry: voice teachers, audition coaches, therapists and money help. It is a Netlify form named `referral` with no menu link; the referral social post and the Founding Leader notes point to it. Submissions show in Netlify under Forms and email admin@ through the site-wide form notification. Before anyone is listed, BTGM sends them the courtesy email and the registry application.
 
+## Orlando Entertainment Pay Guide
+
+`/members/pay-guide` is the members-only pay guide: starting hourly pay at Central Florida theme parks and entertainment companies, drawn as charts (performer rates, the same ICE! role at three Gaylord resorts, every role by employer, where each number comes from, and companies that haven't published a rate). The page has no data of its own; it loads `/api/member/pay-guide`, which only answers signed-in members (or the shared code while it is on). The data is `netlify/functions/_pay-guide.mjs`, a snapshot of the Notion database "Orlando Starting Pay Rates" under BTGM Refresh. When a rate changes in Notion, change the same row there and update `UPDATED`. It is linked from Member resources on `/members/home`.
+
 ## Resource registry forms
 
 - `/registry/apply` is the registry application: contacts apply for a listing, update theirs, or ask to be removed. It is a Netlify form named `registry-application` (no menu link; the courtesy emails link to it) and emails admin@ through the site-wide form notification. Every applicant confirms she takes no payment from BTGM and pays BTGM nothing. "How do you identify?" is optional free text and never blocks a listing.

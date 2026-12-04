@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/app/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/app/icon-180.png">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="BTGM">
+<title>Orlando Entertainment Pay Guide | Black Theatre Girl Magic</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Poppins:wght@300;400;600&display=swap">
+<style>
+:root{
+  --bg:#000000;--card:#0E0E0E;--line:#3A3A3A;--grid:#262626;
+  --ink:#EDEAE3;--ink-strong:#FFFFFF;--ink-soft:#C9C2B2;--ink-mute:#8A857A;
+  --gold:#ECBF31;--other:#9E978A;--red:#F0544F;--green:#5DBB6B;--lav:#C3B1F0;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Poppins,"Helvetica Neue",Arial,sans-serif;font-weight:300;font-size:17px;line-height:27px;overflow-wrap:break-word}
+h1,h2,h3,p,ul{margin:0;padding:0;font-weight:inherit}
+a{color:var(--gold)}a:hover{color:#fff}
+.disp{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;text-transform:uppercase;color:var(--ink-strong)}
+.tag{font-weight:600;font-size:12px;letter-spacing:.25em;color:var(--gold);text-transform:uppercase}
+.head{border-bottom:1px solid #2A2A2A}
+.head-in{max-width:1160px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.head img{height:40px;width:auto;display:block}
+.pill-link{color:#fff;text-decoration:none;font-weight:400;font-size:15px;padding:9px 16px;border:1px solid var(--ink-mute);border-radius:999px;white-space:nowrap}
+.wrap{max-width:1000px;margin:0 auto;padding:40px 24px 72px;display:flex;flex-direction:column;gap:44px}
+.hero{display:flex;flex-direction:column;gap:14px}
+.hero h1{font-size:44px;line-height:1.05}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.lede{font-size:18px;line-height:29px;max-width:720px}
+.asof{font-size:14px;color:var(--ink-soft)}
+
+/* stat tiles */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--line);padding:16px 16px 14px;display:flex;flex-direction:column;gap:4px}
+.tile b{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:30px;line-height:1.1;color:var(--ink-strong)}
+.tile span{font-size:14px;line-height:20px;color:var(--ink-soft)}
+.tile.min{border-top-color:var(--ink-strong)}
+.tile.perf{border-top-color:var(--gold)}.tile.perf b{color:var(--gold)}
+
+section.block{display:flex;flex-direction:column;gap:16px}
+.block h2{font-size:26px;line-height:1.15}
+.block .sub{font-size:16px;line-height:26px;color:var(--ink-soft);max-width:720px}
+.panel{background:var(--card);border:1px solid var(--line);padding:22px 22px 18px}
+
+/* key */
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;line-height:20px;color:var(--ink-soft)}
+.key i{display:inline-block;vertical-align:-1px;margin-right:7px}
+.sw{width:12px;height:12px;border-radius:50%}
+.sw.gold{background:var(--gold)}.sw.other{background:var(--other)}
+.sw.hollow{border:2px solid var(--red);background:transparent}
+.sw.minl{width:2px;height:14px;border-radius:0;background:var(--ink-strong)}
+.sw.tipl{width:0;height:14px;border-left:2px dashed var(--ink-mute);border-radius:0}
+
+/* performer bars */
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar-row{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:4px 16px;align-items:center;background:none;border:0;padding:4px 0;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:4px}
+.bar-row:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.bar-lab{display:flex;flex-direction:column;line-height:20px}
+.bar-lab b{font-weight:600;font-size:15px;color:var(--ink-strong)}
+.bar-lab span{font-size:13px;color:var(--ink-soft)}
+.track{position:relative;height:26px;margin-right:78px}
+.fill{position:absolute;top:3px;height:20px;left:0;background:var(--gold);border-radius:0 4px 4px 0}
+.fill.range-lo{background:var(--gold)}
+.fill.range-hi{background:rgba(236,191,49,.45)}
+.fill.out{background:transparent;border:2px solid var(--red);border-left:0}
+.val{position:absolute;top:0;line-height:26px;font-weight:600;font-size:15px;color:var(--ink-strong);white-space:nowrap;padding-left:8px}
+.ref{position:absolute;top:-6px;bottom:-6px;width:0;border-left:2px solid var(--ink-strong);pointer-events:none}
+.ref.tip{border-left:2px dashed var(--ink-mute)}
+.bars-wrap{position:relative}
+.ref-lab{position:absolute;top:-22px;font-size:12px;font-weight:600;color:var(--ink-strong);transform:translateX(-50%);white-space:nowrap}
+.axis{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:16px;margin-top:6px}
+.axis-scale{position:relative;margin-right:78px;height:20px;border-top:1px solid var(--grid);font-size:12px;color:var(--ink-mute)}
+.axis-scale span{position:absolute;top:2px;transform:translateX(-50%)}
+.flag{display:inline-block;font-weight:600;font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:0 6px;margin-left:6px;border:1px solid var(--red);color:var(--red);line-height:18px;vertical-align:1px}
+.flag.season{border-color:var(--lav);color:var(--lav)}
+
+/* compare */
+.cmp{display:flex;flex-direction:column;gap:14px}
+.cmp-row{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:16px;align-items:center}
+.cmp .fill{background:#5A5446}
+.cmp .here .fill{background:var(--gold)}
+.gap-note{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--grid)}
+.gap-note b{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:28px;color:var(--gold)}
+.gap-note span{font-size:15px;color:var(--ink-soft)}
+
+/* filters */
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.filters button{background:transparent;color:#fff;border:1px solid var(--ink-mute);border-radius:999px;font:inherit;font-weight:600;font-size:14px;padding:7px 16px;cursor:pointer;min-height:40px}
+.filters button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#050505}
+
+/* dot plot */
+.dots{display:flex;flex-direction:column}
+.dot-row{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;align-items:center;min-height:46px;border-bottom:1px solid var(--grid)}
+.dot-row:last-child{border-bottom:0}
+.dot-co{font-weight:600;font-size:14px;line-height:19px;color:var(--ink-strong)}
+.dot-co span{display:block;font-weight:300;font-size:12px;color:var(--ink-mute)}
+.dot-track{position:relative;height:46px}
+.dot-track .ref{top:0;bottom:0}
+.dot{position:absolute;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border:0;padding:0;background:none;cursor:pointer;border-radius:50%}
+.dot::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--other);box-shadow:0 0 0 2px var(--card)}
+.dot.perf::after{background:var(--gold)}
+.dot.out::after{background:var(--card);box-shadow:inset 0 0 0 2px var(--red),0 0 0 2px var(--card)}
+.dot.dim{opacity:.15}
+.dot:focus-visible{outline:2px solid #fff}
+.dot[aria-pressed="true"]::after{box-shadow:0 0 0 2px var(--card),0 0 0 4px #fff}
+.dot.out[aria-pressed="true"]::after{box-shadow:inset 0 0 0 2px var(--red),0 0 0 2px var(--card),0 0 0 4px #fff}
+.span{position:absolute;top:50%;height:4px;margin-top:-2px;background:var(--other);border-radius:2px}
+.span.perf{background:var(--gold)}
+.span.dim{opacity:.15}
+.detail{background:#000;border-left:4px solid var(--gold);padding:14px 16px;min-height:96px;display:flex;flex-direction:column;gap:4px;font-size:15px;line-height:23px}
+.detail b.big{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:24px;line-height:1.15;color:var(--ink-strong)}
+.detail .who{font-weight:600;color:var(--ink-strong)}
+.detail .meta{color:var(--ink-soft);font-size:14px}
+.detail.empty{border-left-color:var(--line);color:var(--ink-soft);justify-content:center}
+
+/* status */
+.status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.st{background:var(--card);border:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.st b{font-weight:600;font-size:15px;color:var(--ink-strong);display:flex;align-items:center;gap:8px}
+.st span{font-size:14px;line-height:21px;color:var(--ink-soft)}
+.st .n{margin-left:auto;font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:22px;color:var(--ink-strong)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;line-height:18px}
+.badge svg{width:14px;height:14px;flex:none}
+.b-official,.b-statement{color:var(--green)}
+.b-board,.b-aggregator{color:var(--ink-soft)}
+.b-reported{color:var(--gold)}
+.b-outdated{color:var(--red)}
+
+/* waiting */
+.wait{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px}
+.wc{background:var(--card);border:1px dashed var(--ink-mute);padding:16px;display:flex;flex-direction:column;gap:6px}
+.wc .q{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:26px;line-height:1;color:var(--ink-mute)}
+.wc b{font-weight:600;font-size:15px;color:var(--ink-strong)}
+.wc span{font-size:14px;line-height:21px;color:var(--ink-soft)}
+
+/* list */
+details.all{border-top:1px solid var(--line)}
+details.all summary{cursor:pointer;font-weight:600;font-size:16px;color:#fff;padding:14px 0;min-height:44px}
+.co{margin:6px 0 18px}
+.co h3{font-weight:600;font-size:16px;color:var(--gold);margin-bottom:6px}
+.co ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.co li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;font-size:15px;line-height:22px;padding-bottom:8px;border-bottom:1px solid var(--grid)}
+.co li .r{font-weight:600;color:var(--ink-strong);text-align:right}
+.co li .m{grid-column:1 / -1;font-size:13px;color:var(--ink-soft)}
+
+.rules{display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:24px;color:var(--ink-soft)}
+.rules li{margin-left:20px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{background:var(--gold);color:#050505;border:0;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:10px 22px;text-decoration:none}
+.msg{padding:18px;border:1px solid var(--line);background:var(--card)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (max-width:760px){
+  .wrap{padding:26px 16px 64px;gap:36px}
+  .hero h1{font-size:30px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tile b{font-size:26px}
+  .panel{padding:18px 14px 14px}
+  .bar-row,.cmp-row,.axis{grid-template-columns:minmax(0,1fr);gap:4px}
+  .axis>div:first-child{display:none}
+  .dot-row{grid-template-columns:minmax(0,1fr);gap:0;padding-top:8px;min-height:0}
+  .status{grid-template-columns:minmax(0,1fr)}
+  .block h2{font-size:22px}
+}
+</style>
+</head>
+<body>
+<header class="head"><div class="head-in">
+<a href="/" style="display:flex"><img alt="Black Theatre Girl Magic" src="/assets/btgm-wordmark-white.png"></a>
+<a class="pill-link" href="/members/home#resources">&larr; Member space</a>
+</div></header>
+
+<main class="wrap" id="main">
+<div class="hero">
+<p class="tag">Members only &middot; Member resource</p>
+<h1 class="disp">Orlando Entertainment <em>Pay Guide</em></h1>
+<p class="lede">Starting hourly pay at Central Florida theme parks and entertainment companies, so you know the number before you walk in the room.</p>
+<p class="asof" id="asof"></p>
+</div>
+<div id="guide" hidden style="display:contents"></div>
+<p class="msg" id="msg" role="status">Loading the pay guide&hellip;</p>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const money = (n) => '$' + n.toFixed(2);
+const fmtDate = (s) => new Date(s + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const CAT = { performer: 'Performer and entertainment', frontline: 'Frontline', food: 'Food and beverage', skilled: 'Skilled and technical' };
+const ICON = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+  dot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="6"/></svg>',
+  ask: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.6V14M12 18h.01"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>',
+};
+const STATUS = {
+  official: { label: 'Company posting', icon: 'check', what: "The company's own careers page or posting." },
+  statement: { label: 'Company statement', icon: 'check', what: 'The company answered our pay request.' },
+  board: { label: 'Job board', icon: 'dot', what: "The company's posting, found on a job site." },
+  aggregator: { label: 'Third-party listing', icon: 'dot', what: 'Listed by a job aggregator; posting date unclear.' },
+  reported: { label: 'Reported, unconfirmed', icon: 'ask', what: "News or insider report the company hasn't published." },
+  outdated: { label: 'Out of date', icon: 'warn', what: 'A published rate below the current legal minimum.' },
+};
+function badge(status) {
+  const s = STATUS[status]; const b = el('span', 'badge b-' + status);
+  b.innerHTML = ICON[s.icon]; b.append(document.createTextNode(s.label)); return b;
+}
+
+async function load() {
+  const res = await fetch('/api/member/pay-guide', { credentials: 'same-origin' }).catch(() => null);
+  if (!res) { $('msg').textContent = "The pay guide didn't load. Check your connection and try again."; return; }
+  if (res.status === 401) {
+    $('msg').replaceChildren(document.createTextNode('The pay guide is for BTGM members. '), Object.assign(el('a', '', 'Sign in'), { href: '/members' }), document.createTextNode(' to see it.'));
+    return;
+  }
+  const d = await res.json();
+  $('msg').remove();
+  render(d);
+}
+
+function render(d) {
+  const g = $('guide'); g.hidden = false;
+  const MIN = d.benchmarks.minimum.rate, TIP = d.benchmarks.tipped.rate;
+  $('asof').textContent = 'Rates as of ' + fmtDate(d.updated) + '. Every number links to its source.';
+  const roles = d.roles;
+  const perf = roles.filter((r) => r.category === 'performer');
+  const companies = [...new Set(roles.map((r) => r.company))];
+
+  // 1. Stat tiles
+  const tiles = el('div', 'tiles');
+  const tile = (cls, big, small) => { const t = el('div', 'tile ' + cls); t.append(el('b', '', big), el('span', '', small)); return t; };
+  const perfCurrent = perf.filter((r) => r.status !== 'outdated');
+  const pLo = Math.min(...perfCurrent.map((r) => r.low)), pHi = Math.max(...perfCurrent.map((r) => r.high));
+  tiles.append(
+    tile('min', money(MIN), 'Florida minimum wage, since ' + fmtDate(d.benchmarks.minimum.since)),
+    tile('', money(TIP), 'Florida tipped cash wage, plus tips'),
+    tile('perf', '$' + Math.round(pLo) + '–$' + Math.round(pHi), 'Posted performer and entertainment rates'),
+    tile('', String(roles.length), 'Roles tracked at ' + companies.length + ' employers'),
+  );
+  g.append(tiles);
+
+  // 2. Performer bars
+  const MAXB = 30, pct = (v) => (v / MAXB * 100) + '%';
+  const sec1 = el('section', 'block');
+  sec1.append(el('p', 'tag', 'For performers'), Object.assign(el('h2', 'disp', 'Performer and entertainment pay'), { id: 'perf-h' }));
+  sec1.append(el('p', 'sub', 'Every posted performer rate we found, highest to lowest. The white line is the $15 state minimum; tap a bar for the details and source.'));
+  const p1 = el('div', 'panel'); const bw = el('div', 'bars-wrap'); const bars = el('div', 'bars');
+  const perfSorted = [...perf].sort((a, b) => b.high - a.high || b.low - a.low);
+  const det1 = el('div', 'detail empty', 'Tap a bar to see the posting details.');
+  for (const r of perfSorted) {
+    const row = el('button', 'bar-row'); row.type = 'button';
+    const lab = el('span', 'bar-lab'); const nm = el('b', '', r.role);
+    if (r.seasonal) nm.append(el('span', 'flag season', 'Seasonal'));
+    if (r.status === 'outdated') nm.append(el('span', 'flag', 'Out of date'));
+    lab.append(nm, el('span', '', r.company));
+    const tr = el('span', 'track');
+    if (r.status === 'outdated') { const f = el('span', 'fill out'); f.style.width = pct(r.high); tr.append(f); }
+    else if (r.high > r.low) {
+      const lo = el('span', 'fill range-lo'); lo.style.width = pct(r.low); lo.style.borderRadius = '0';
+      const hi = el('span', 'fill range-hi'); hi.style.left = pct(r.low); hi.style.width = 'calc(' + pct(r.high - r.low) + ')';
+      tr.append(lo, hi);
+    } else { const f = el('span', 'fill'); f.style.width = pct(r.high); tr.append(f); }
+    const v = el('span', 'val', r.high > r.low ? money(r.low) + '–' + money(r.high) : money(r.high)); v.style.left = pct(r.high); tr.append(v);
+    const ref = el('span', 'ref'); ref.style.left = pct(MIN); tr.append(ref);
+    row.append(lab, tr);
+    row.setAttribute('aria-label', r.role + ', ' + r.company + ': ' + r.display);
+    row.addEventListener('click', () => showDetail(det1, r));
+    bars.append(row);
+  }
+  bw.append(bars);
+  const ax = el('div', 'axis'); ax.append(el('div', ''));
+  const sc = el('div', 'axis-scale');
+  for (const t of [0, 5, 10, 15, 20, 25, 30]) { const s = el('span', '', '$' + t); s.style.left = pct(t); sc.append(s); }
+  ax.append(sc); bw.append(ax);
+  p1.append(bw);
+  const k1 = el('div', 'key'); k1.style.marginTop = '14px';
+  k1.innerHTML = '<span><i class="sw minl"></i>$15 Florida minimum</span><span><i class="sw" style="background:rgba(236,191,49,.45);border-radius:2px"></i>Lighter end: top of a posted range</span><span><i class="sw hollow" style="border-radius:2px"></i>Out of date (below today\'s minimum)</span>';
+  p1.append(k1);
+  sec1.append(p1, det1);
+  g.append(sec1);
+
+  // 3. Same show comparison
+  const c = d.compare; const sec2 = el('section', 'block');
+  sec2.append(el('p', 'tag', 'Know your market'), el('h2', 'disp', c.title), el('p', 'sub', c.blurb));
+  const p2 = el('div', 'panel cmp');
+  for (const r of c.rows) {
+    const row = el('div', 'cmp-row' + (r.here ? ' here' : ''));
+    const lab = el('span', 'bar-lab'); lab.append(el('b', '', r.place), el('span', '', r.role));
+    const tr = el('span', 'track'); const f = el('span', 'fill'); f.style.width = pct(r.rate); tr.append(f);
+    const v = el('span', 'val', money(r.rate)); v.style.left = pct(r.rate); tr.append(v);
+    row.append(lab, tr); p2.append(row);
+  }
+  const here = c.rows.find((r) => r.here), others = c.rows.filter((r) => !r.here).map((r) => r.rate);
+  const gn = el('div', 'gap-note');
+  gn.append(el('b', '', money(Math.min(...others) - here.rate) + '–' + money(Math.max(...others) - here.rate)), el('span', '', 'per hour less at the Kissimmee resort for the same kind of role. Worth knowing when you negotiate or compare offers.'));
+  p2.append(gn);
+  sec2.append(p2); g.append(sec2);
+
+  // 4. Every role by employer (dot plot)
+  const LO = 10, HI = 35, xp = (v) => ((Math.max(LO, Math.min(HI, v)) - LO) / (HI - LO) * 100) + '%';
+  const sec3 = el('section', 'block');
+  sec3.append(el('p', 'tag', 'The whole market'), el('h2', 'disp', 'Every role, by employer'));
+  sec3.append(el('p', 'sub', 'Each dot is one posted starting rate. Gold dots are performer and entertainment roles. Tap any dot for the role, the source and the date.'));
+  const filters = el('div', 'filters'); filters.setAttribute('role', 'group'); filters.setAttribute('aria-label', 'Show roles');
+  let current = 'all';
+  const fbtn = {};
+  for (const [k, label] of [['all', 'All roles'], ...Object.entries(CAT)]) {
+    const b = el('button', '', label); b.type = 'button'; b.setAttribute('aria-pressed', String(k === 'all'));
+    b.addEventListener('click', () => { current = k; for (const [kk, bb] of Object.entries(fbtn)) bb.setAttribute('aria-pressed', String(kk === k)); applyFilter(); });
+    fbtn[k] = b; filters.append(b);
+  }
+  const p3 = el('div', 'panel'); const dots = el('div', 'dots'); dots.style.position = 'relative';
+  const det3 = el('div', 'detail empty', 'Tap a dot to see the role, rate and source.');
+  const byCo = companies.map((co) => ({ co, rs: roles.filter((r) => r.company === co) }))
+    .sort((a, b) => Math.max(...b.rs.map((r) => r.high)) - Math.max(...a.rs.map((r) => r.high)));
+  const allDots = [];
+  let pressed = null;
+  for (const { co, rs } of byCo) {
+    const row = el('div', 'dot-row');
+    const name = el('div', 'dot-co', co); name.append(el('span', '', rs.length + (rs.length === 1 ? ' role' : ' roles')));
+    const tr = el('div', 'dot-track');
+    const refm = el('span', 'ref'); refm.style.left = xp(MIN); tr.append(refm);
+    const reft = el('span', 'ref tip'); reft.style.left = xp(TIP); tr.append(reft);
+    const seen = {};
+    for (const r of [...rs].sort((a, b) => (a.category === 'performer') - (b.category === 'performer'))) {
+      const key = r.low.toFixed(2); const n = seen[key] = (seen[key] || 0) + 1;
+      const off = n === 1 ? 0 : (n % 2 ? 1 : -1) * Math.ceil((n - 1) / 2) * 13;
+      const isP = r.category === 'performer';
+      let span = null;
+      if (r.high > r.low) { span = el('span', 'span' + (isP ? ' perf' : '')); span.style.left = xp(r.low); span.style.width = 'calc(' + xp(r.high) + ' - ' + xp(r.low) + ')'; span.style.marginTop = (off - 2) + 'px'; tr.append(span); }
+      const pts = r.high > r.low ? [r.low, r.high] : [r.low];
+      for (const v of pts) {
+        const dbtn = el('button', 'dot' + (isP ? ' perf' : '') + (r.status === 'outdated' ? ' out' : ''));
+        dbtn.type = 'button'; dbtn.style.left = xp(v); dbtn.style.marginTop = (off - 14) + 'px';
+        dbtn.setAttribute('aria-label', r.role + ', ' + r.display); dbtn.setAttribute('aria-pressed', 'false');
+        dbtn.addEventListener('click', () => { if (pressed) pressed.forEach((x) => x.setAttribute('aria-pressed', 'false')); pressed = allDots.filter((x) => x.r === r).map((x) => x.n); pressed.forEach((x) => x.setAttribute('aria-pressed', 'true')); showDetail(det3, r); });
+        dbtn.addEventListener('mouseenter', () => showDetail(det3, r));
+        tr.append(dbtn); allDots.push({ n: dbtn, r, span });
+      }
+    }
+    row.append(name, tr); dots.append(row);
+  }
+  const ax3 = el('div', 'axis'); ax3.style.gridTemplateColumns = 'minmax(0,220px) minmax(0,1fr)'; ax3.append(el('div', ''));
+  const sc3 = el('div', 'axis-scale'); sc3.style.marginRight = '0';
+  for (const t of [10, 15, 20, 25, 30, 35]) { const s = el('span', '', '$' + t); s.style.left = xp(t); sc3.append(s); }
+  ax3.append(sc3);
+  const k3 = el('div', 'key'); k3.style.marginTop = '14px';
+  k3.innerHTML = '<span><i class="sw gold"></i>Performer and entertainment</span><span><i class="sw other"></i>All other roles</span><span><i class="sw hollow"></i>Out of date</span><span><i class="sw minl"></i>$15 minimum</span><span><i class="sw tipl"></i>$11.98 tipped minimum</span>';
+  p3.append(dots, ax3, k3);
+  function applyFilter() {
+    for (const x of allDots) { const on = current === 'all' || x.r.category === current; x.n.classList.toggle('dim', !on); x.n.tabIndex = on ? 0 : -1; if (x.span) x.span.classList.toggle('dim', !on); }
+  }
+  sec3.append(filters, p3, det3); g.append(sec3);
+
+  // 5. Source status
+  const sec4 = el('section', 'block');
+  sec4.append(el('p', 'tag', 'How sure are we?'), el('h2', 'disp', 'Where each number comes from'));
+  sec4.append(el('p', 'sub', 'Every rate carries a source label. Survey averages (Glassdoor, ZipRecruiter salary estimates, Payscale) are left out on purpose: they are estimates, not starting rates.'));
+  const st = el('div', 'status');
+  for (const k of ['official', 'board', 'aggregator', 'reported', 'outdated', 'statement']) {
+    const n = roles.filter((r) => r.status === k).length;
+    const card = el('div', 'st'); const head = el('b'); head.append(badge(k)); head.append(el('span', 'n', String(n)));
+    card.append(head, el('span', '', STATUS[k].what)); st.append(card);
+  }
+  sec4.append(st); g.append(sec4);
+
+  // 6. Waiting on
+  const sec5 = el('section', 'block');
+  sec5.append(el('p', 'tag', 'Pay transparency'), el('h2', 'disp', 'Still waiting on a number'));
+  sec5.append(el('p', 'sub', "These companies haven't published the rates members ask about most. BTGM is asking each one for a statement of pay, and we'll add what they tell us."));
+  const wt = el('div', 'wait');
+  for (const w of d.waiting) { const wc = el('div', 'wc'); wc.append(el('span', 'q', '$ ?'), el('b', '', w.company), el('span', '', w.what)); wt.append(wc); }
+  sec5.append(wt);
+  if (d.notListed && d.notListed.length) { const nl = el('p', 'sub'); nl.style.fontSize = '14px'; nl.textContent = 'Not listed: ' + d.notListed.join(' '); sec5.append(nl); }
+  g.append(sec5);
+
+  // 7. Full list (table view)
+  const sec6 = el('section', 'block');
+  const det = el('details', 'all'); det.append(el('summary', '', 'See every rate as a list, with sources (' + roles.length + ')'));
+  for (const co of companies) {
+    const box = el('div', 'co'); box.append(el('h3', '', co)); const ul = el('ul');
+    for (const r of roles.filter((x) => x.company === co)) {
+      const li = el('li'); li.append(el('span', '', r.role + (r.seasonal ? ' (seasonal)' : '')), el('span', 'r', r.display));
+      const m = el('span', 'm'); m.append(badge(r.status), document.createTextNode(' · ' + CAT[r.category] + ' · as of ' + fmtDate(r.asOf) + ' · '));
+      const a = el('a', '', 'Source'); a.href = r.source; a.target = '_blank'; a.rel = 'noopener'; m.append(a);
+      if (r.note) m.append(document.createTextNode(' · ' + r.note));
+      li.append(m); ul.append(li);
+    }
+    box.append(ul); det.append(box);
+  }
+  sec6.append(det); g.append(sec6);
+
+  // 8. Ground rules + correction
+  const sec7 = el('section', 'block');
+  sec7.append(el('h2', 'disp', 'Good to know'));
+  const ul = el('ul', 'rules');
+  for (const t of [
+    'These are starting rates from public sources: postings, company announcements, published contracts and news. Nothing here was shared in confidence.',
+    'Any posted rate below $15.00 (or $11.98 plus tips for tipped roles) is out of date or worth asking about. Florida law requires at least that since Sept 30, 2026.',
+    'Union performer rates are included only when the contract is public.',
+    'This guide is information, not advice. Compare rates freely; every member makes her own call on what to accept.',
+  ]) ul.append(el('li', '', t));
+  const cta = el('div', 'cta');
+  const a1 = el('a', 'btn', 'Seen a newer rate? Tell us'); a1.href = 'mailto:admin@blacktheatregirlmagic.com?subject=Pay%20guide%20update';
+  cta.append(a1);
+  sec7.append(ul, cta); g.append(sec7);
+}
+
+function showDetail(box, r) {
+  box.className = 'detail'; box.replaceChildren();
+  const top = el('div'); top.append(el('b', 'big', r.display));
+  box.append(top, el('span', 'who', r.role + ' · ' + r.company));
+  const m = el('span', 'meta'); m.append(badge(r.status), document.createTextNode(' · as of ' + fmtDate(r.asOf) + (r.seasonal ? ' · seasonal' : '') + ' · '));
+  const a = el('a', '', 'Source'); a.href = r.source; a.target = '_blank'; a.rel = 'noopener'; m.append(a);
+  box.append(m);
+  if (r.note) box.append(el('span', 'meta', r.note));
+}
+
+load();
+</script>
+</body>
+</html>
