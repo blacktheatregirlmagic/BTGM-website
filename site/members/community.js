@@ -758,6 +758,7 @@
     var t = el('div', 'cm-who'); var n = el('b', '', p.name); n.style.fontSize = '20px'; t.append(n);
     if (p.pronouns) t.append(el('span', 'cm-meta', p.pronouns));
     if (p.label) t.append(el('span', 'cm-tag', p.label));
+    if (p.badges && p.badges.length) { var bw = el('div', 'cm-badges'); p.badges.forEach(function (b) { bw.append(badge(b)); }); t.append(bw); }
     top.append(av, t); w.append(top);
     var dl = el('dl');
     function row(k, v, isLink) {
@@ -801,8 +802,76 @@
     var s = el('select', 'cm-sel cm-vis'); s.setAttribute('aria-label', 'Who can see ' + label);
     S.opts.vis.forEach(function (v) { var o = el('option', '', 'Seen by: ' + VIS_LABEL[v].replace(/^O/, 'o').replace(/^M/, 'm').replace(/^A/, 'a')); o.value = v; s.append(o); }); s.value = cur; return s;
   }
+  // ---- beta tester program (brief section 7a) -------------------------------------------------
+  // The app checks every phase itself. Testers see a 1-2-3 bar here; the BTGM Team account sees nothing.
+  function badge(name) {
+    var b = el('span', 'cm-badge' + (/Pioneer/.test(name) ? ' gold' : ''));
+    var i = el('img'); i.src = CROWN; i.alt = ''; b.append(i, document.createTextNode(name)); return b;
+  }
+  function isInstalled() {
+    try { return navigator.standalone === true || ['standalone', 'fullscreen', 'minimal-ui'].some(function (m) { return window.matchMedia('(display-mode: ' + m + ')').matches; }); } catch (e) { return false; }
+  }
+  function reportInstalled() {
+    if (!isInstalled() || !S.me) return;
+    var key = 'btgmBetaInstalled:' + S.me.id;
+    try { if (localStorage.getItem(key)) return; } catch (e) {}
+    api('/api/member/beta', { installed: true }).then(function (r) {
+      if (!r.ok) return;
+      try { localStorage.setItem(key, '1'); } catch (e) {}
+      if (!r.data.excluded) { S.beta = r.data; drawBeta(); }
+    });
+  }
+  function loadBeta() {
+    return api('/api/member/beta').then(function (r) { if (r.ok) { S.beta = r.data; drawBeta(); } });
+  }
+  function drawBeta() {
+    var box = $('cm-beta'); if (!box) return;
+    var b = S.beta; box.replaceChildren();
+    if (!b || b.excluded || !b.phases) { box.hidden = true; return; }
+    box.hidden = false;
+    var doneN = b.phases.filter(function (p) { return p.done; }).length;
+    var head = el('div', 'cm-row'); head.style.justifyContent = 'space-between';
+    head.append(el('h2', 'mb-h2', 'Beta tester program'), el('span', 'cm-meta', doneN + ' of 3 done'));
+    box.append(head);
+    var bar = el('ol', 'cm-beta-bar'); bar.setAttribute('aria-label', 'Your beta progress: ' + doneN + ' of 3 phases done');
+    b.phases.forEach(function (p, i) {
+      var li = el('li', p.done ? 'done' : (i === 0 || b.phases[i - 1].done) ? 'now' : '');
+      var dot = el('span', 'dot', p.done ? '✓' : String(p.n)); dot.setAttribute('aria-hidden', 'true');
+      li.append(dot, el('span', 'lbl', p.title));
+      bar.append(li);
+    });
+    box.append(bar);
+    if (b.done) {
+      var win = el('div', 'cm-beta-win');
+      win.append(el('b', '', 'You finished the beta. Thank you!'));
+      win.append(el('span', '', 'You’re entered in the BTGM merch drawing.' + (b.giftCard ? ' You’re one of the first ' + 10 + ' to finish, so a $10 gift card is coming your way. The BTGM team will be in touch.' : '')));
+      box.append(win);
+    }
+    b.phases.forEach(function (p) {
+      var d = el('details', 'cm-beta-ph' + (p.done ? ' done' : '')); if (!p.done && !b.phases.slice(0, p.n - 1).some(function (x) { return !x.done; })) d.open = true;
+      var sm = el('summary'); sm.append(el('b', '', 'Phase ' + p.n + ': ' + p.title), el('span', 'cm-meta', p.done ? 'Done · ' + p.reward + ' unlocked' : 'Unlocks: ' + p.reward));
+      d.append(sm);
+      var ul = el('ul', 'cm-beta-steps');
+      p.steps.forEach(function (st) { var li = el('li', st.done ? 'ok' : ''); li.append(el('span', 'tick', st.done ? '✓' : ''), el('span', '', st.label)); ul.append(li); });
+      d.append(ul);
+      if (p.n === 1 && !p.done) { var a = el('a', '', 'How to add BTGM to your home screen'); a.href = '/app'; d.append(a); }
+      if (p.n === 3 && !p.steps[2].done) { var f = el('a', '', 'Open the beta feedback form'); f.href = '/beta-feedback'; d.append(f); }
+      box.append(d);
+    });
+    var sl = el('label', 'cm-row'), sc = el('input'); sc.type = 'checkbox'; sc.checked = !!b.shoutout; sc.style.accentColor = '#ECBF31';
+    sl.append(sc, document.createTextNode('Yes, thank me by name in the Feb 1 launch post when I finish'));
+    var smsg = el('p', 'cm-msg'); smsg.hidden = true;
+    sc.addEventListener('change', function () {
+      sc.disabled = true;
+      api('/api/member/beta', { shoutout: sc.checked }).then(function (r) { sc.disabled = false; if (r.ok) { S.beta.shoutout = sc.checked; say(smsg, sc.checked ? 'Saved. We’ll thank you by name.' : 'Saved. No shout-out.', true); } else { sc.checked = !sc.checked; say(smsg, r.data.error || 'That did not save.', false); } });
+    });
+    box.append(sl, smsg, el('p', 'cm-note', 'The app checks each step on its own as you go. Badges show on your profile and stay there.'));
+  }
+
   function buildProfile() {
     var root = $('cm-profile'); if (!root) return; root.replaceChildren(); root.className = 'cm';
+    var betaBox = el('div', 'cm-card cm-pad cm-form cm-beta'); betaBox.id = 'cm-beta'; betaBox.hidden = true; root.append(betaBox);
+    if (S.beta) drawBeta();
     var mine = (S.profile && S.profile.mine) || {};
     var form = el('div', 'cm-card cm-pad cm-form');
     var h = el('h2', 'mb-h2', 'Your profile'); form.append(h);
@@ -900,6 +969,7 @@
         save.disabled = false;
         if (!r.ok) { say(msg, r.data.error || 'That did not save.', false); return; }
         say(msg, 'Saved.', true);
+        loadBeta();
         var oldRegions = S.myRegions.join('|');
         refreshProfile().then(function () { if (S.myRegions.join('|') !== oldRegions) { buildFeed(); reloadFeed(); } });
       });
@@ -1220,7 +1290,7 @@
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
       refreshProfile().then(function () {
         if (!S.opts) { $('cm-feed').replaceChildren(el('p', 'ob-note', 'The Feed isn’t available right now. Please refresh in a minute.')); return; }
-        buildFeed(); reloadFeed(); buildProfile(); buildMod(); loadAlerts(); clipCheck();
+        buildFeed(); reloadFeed(); buildProfile(); buildMod(); loadAlerts(); clipCheck(); loadBeta(); reportInstalled();
         try { var tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz) api('/api/community/alerts', { tz: tz }); } catch (e) {}
         var u = new URL(location.href);
         var share = u.searchParams.get('share'), note = u.searchParams.get('note');
@@ -1232,6 +1302,7 @@
       document.addEventListener('visibilitychange', function () { if (!document.hidden) loadAlerts(); });
     },
     refreshTeam: function () { if (S.opts && S.me && S.me.isTeam) buildMod(); },
+    refreshBeta: function () { if (S.opts) loadBeta(); },
     route: function () {
       var h = location.hash.slice(1);
       if (h.indexOf('post-') === 0 && S.opts) openPost(h.slice(5));

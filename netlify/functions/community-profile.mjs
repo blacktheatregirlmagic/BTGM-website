@@ -7,6 +7,7 @@
 // POST /api/community/profile { agree: true }        she agreed to the community guidelines
 // POST /api/community/profile { channels: [ids] }    city channels she follows
 import { json, sameSite, readBody, listMembers, updateMember } from "./_members.mjs";
+import { checkBeta } from "./_beta.mjs";
 import {
   q, who, isUuid, clean, profileFor, signedUrls, authorCard, cleanContact, PROFILE_ITEMS, VIS, REGIONS, FIELDS, regionsOf,
 } from "./_community.mjs";
@@ -70,7 +71,7 @@ export default async (req) => {
         return json({ items: allowed.map((r) => authorCard(r, urls)) }, 200, cookies);
       }
       if (u.searchParams.get("directory")) {
-        const rows = await listMembers(`status=eq.approved&profile->>directory=eq.true&select=id,name,is_team,founding_leader,source,social_handle,profile&order=name.asc&limit=3000`);
+        const rows = await listMembers(`status=eq.approved&profile->>directory=eq.true&select=id,name,email,is_team,founding_leader,source,social_handle,profile,beta&order=name.asc&limit=3000`);
         const urls = await signedUrls(rows.map((r) => (r.profile?.photo?.vis === "team" ? "" : r.profile?.photo?.v)));
         const items = rows.map((r) => profileFor(r, me, urls)).map((p) => ({
           id: p.id, name: p.name, label: p.label, photo: p.photo || null, pronouns: p.pronouns || "",
@@ -81,7 +82,7 @@ export default async (req) => {
       const id = u.searchParams.get("id");
       if (id && id !== me.id) {
         if (!isUuid(id)) return json({ error: "Not found" }, 404, cookies);
-        const [owner] = await listMembers(`id=eq.${id}&status=eq.approved&select=id,name,is_team,founding_leader,source,social_handle,profile`);
+        const [owner] = await listMembers(`id=eq.${id}&status=eq.approved&select=id,name,email,is_team,founding_leader,source,social_handle,profile,beta`);
         if (!owner) return json({ error: "This member isn't in the network right now." }, 404, cookies);
         const urls = await signedUrls([owner.profile?.photo?.v]);
         return json({ profile: profileFor(owner, me, urls) }, 200, cookies);
@@ -114,6 +115,8 @@ export default async (req) => {
     if (f.profile && typeof f.profile === "object") {
       const next = cleanProfile(f.profile, me.profile || {}, me.id);
       await updateMember(me.id, { profile: next });
+      // Beta Phase 2 is stamped the moment her profile is complete
+      await checkBeta({ ...me, profile: next }).catch((err) => console.error(err));
       return json({ ok: true }, 200, cookies);
     }
     return json({ error: "Bad request" }, 400, cookies);

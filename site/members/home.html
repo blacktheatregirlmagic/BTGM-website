@@ -207,6 +207,7 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 <p class="mb-eyebrow">BTGM member space</p>
 <h1 class="mb-h1" id="hello">Welcome</h1>
 <p class="mb-label" id="mlabel" hidden></p>
+<div class="cm-badges" id="mbadges" hidden></div>
 </div>
 <div style="display:flex;gap:10px;align-items:center"><button class="cm-bell" id="cm-bell" type="button" aria-label="Alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b hidden></b></button><button class="mb-ghost" id="signout" type="button">Sign out</button></div>
 </div>
@@ -244,6 +245,21 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 </details>
 <p class="ob-msg" id="act-msg" role="status" hidden></p>
 <p class="ob-note">A member's last visit updates when she opens an emailed sign-in link or comes back on a saved sign-in, at most about once an hour. Return visits count from the day this went live, so earlier dates are emailed-link sign-ins only. These names and emails are for the team only.</p>
+</section>
+
+<section class="ob-form" id="beta" data-tab="team" hidden aria-labelledby="beta-h">
+<p class="ob-tag">BTGM team only</p>
+<h2 class="mb-h2" id="beta-h">Beta tester program</h2>
+<div class="mb-stats" id="beta-stats"></div>
+<p class="ob-note" id="beta-count"></p>
+<ol class="mb-list" id="beta-list"></ol>
+<details class="mb-more">
+<summary>Part way (<span id="beta-part-n">0</span>)</summary>
+<ul class="mb-list" id="beta-part"></ul>
+</details>
+<div class="mb-actions"><button class="mb-ghost" id="beta-copy" type="button" hidden>Copy shout-out names</button></div>
+<p class="ob-msg" id="beta-msg" role="status" hidden></p>
+<p class="ob-note">The app checks every phase on its own: home-screen sign-in, a complete profile, then a Feed post, an audition thread comment and the feedback form. The first 10 to finish get the $10 gift cards; everyone who finishes is in the merch drawing. Shout-outs are only for members who said yes. The BTGM Team account (admin@) is left out. Names and emails are for the team only.</p>
 </section>
 
 <section class="ob-form" id="ques" data-tab="team" hidden aria-labelledby="ques-h">
@@ -458,6 +474,8 @@ function showTab(t, scroll) {
   }
   if (scroll) window.scrollTo(0, 0);
   if (t === 'team' && window.BTGMCommunity && window.BTGMCommunity.refreshTeam) window.BTGMCommunity.refreshTeam();
+  if (t === 'team' && !$('tab-team').hidden && typeof loadBeta === 'function') loadBeta();
+  if (t === 'profile' && window.BTGMCommunity && window.BTGMCommunity.refreshBeta) window.BTGMCommunity.refreshBeta();
 }
 document.getElementById('mtabs').addEventListener('click', (e) => {
   const a = e.target.closest('a[data-go]'); if (!a) return;
@@ -488,6 +506,9 @@ async function load() {
   const first = (d.member.name || '').trim().split(/\s+/)[0];
   $('hello').textContent = first ? 'Welcome, ' + first : 'Welcome';
   if (d.member.label) { $('mlabel').textContent = d.member.label; $('mlabel').hidden = false; }
+  const mb = $('mbadges'); mb.replaceChildren();
+  for (const b of d.member.badges || []) { const t = el('span', 'cm-badge' + (/Pioneer/.test(b) ? ' gold' : '')), i = el('img'); i.src = '/assets/app/icon-192.png'; i.alt = ''; t.append(i, document.createTextNode(b)); mb.append(t); }
+  mb.hidden = !mb.children.length;
 
   const left = d.invites.left;
   $('inv-left').textContent = left === 0 ? 'You have used all ' + d.invites.allowed + ' of your invites.'
@@ -502,6 +523,7 @@ async function load() {
 
   if (d.team) {
     loadActivity();
+    loadBeta();
     loadQuestions();
     loadCorrections();
     loadInterest();
@@ -563,6 +585,43 @@ async function load() {
     }
   }
 }
+
+let shoutNames = [];
+async function loadBeta() {
+  const r = await api('/api/member/beta?team=1');
+  if (!r.ok) return;
+  const d = r.data, c = d.counts;
+  $('beta').hidden = false;
+  const stats = $('beta-stats'); stats.replaceChildren();
+  [[c.p1, 'Phase 1: in the app'], [c.p2, 'Phase 2: profile set'], [c.p3, 'Phase 3: social'], [c.done, 'finished all three', true]]
+    .forEach(([n, label, hi]) => { const t = el('div', 'mb-stat' + (hi ? ' hi' : '')); t.append(el('b', '', String(n)), el('span', '', label)); stats.append(t); });
+  const left = Math.max(0, d.giftCards - c.done);
+  $('beta-count').textContent = c.done === 0 ? 'No one has finished yet. Finishers show here in the order they finished.'
+    : 'Finished, in order. ' + (left ? left + ' of the ' + d.giftCards + ' gift cards are still open.' : 'All ' + d.giftCards + ' gift cards are claimed.');
+  const when = (t) => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const list = $('beta-list'); list.replaceChildren();
+  for (const m of d.finished) {
+    const li = el('li', 'mb-row');
+    li.append(el('b', '', '#' + m.place + ' ' + m.name),
+      el('span', '', m.email + ' · finished ' + when(m.at)),
+      el('span', '', [m.giftCard ? '$10 gift card' : '', 'Merch drawing', m.shoutout ? 'Shout-out: yes' : 'No shout-out'].filter(Boolean).join(' · ')));
+    if (m.giftCard) li.firstChild.style.color = '#ECBF31';
+    list.append(li);
+  }
+  const part = $('beta-part'); part.replaceChildren();
+  for (const m of d.partWay) {
+    const li = el('li', 'mb-row');
+    li.append(el('b', '', m.name), el('span', '', m.email + ' · ' + m.phases.map((ok, i) => 'Phase ' + (i + 1) + (ok ? ' ✓' : ' –')).join('  ')));
+    part.append(li);
+  }
+  $('beta-part-n').textContent = d.partWay.length;
+  shoutNames = d.finished.filter((m) => m.shoutout).map((m) => m.name);
+  $('beta-copy').hidden = shoutNames.length === 0;
+}
+$('beta-copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(shoutNames.join(', ')); say($('beta-msg'), 'Copied ' + shoutNames.length + (shoutNames.length === 1 ? ' name.' : ' names.'), true); }
+  catch { say($('beta-msg'), shoutNames.join(', '), true); }
+});
 
 let neverEmails = [];
 async function loadActivity() {

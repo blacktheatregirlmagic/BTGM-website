@@ -194,3 +194,29 @@
 .cm-mopt:first-child{border-top:0}
 .cm-mopt:hover,.cm-mopt:focus{background:rgba(236,191,49,.12);outline:none}
 .cm-mopt .cm-av{flex:none;cursor:inherit}
+
+/* Beta tester program: badges and the 1-2-3 progress bar on Profile */
+.cm-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.cm-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;letter-spacing:.06em;color:#fff;background:#2A2433;border:1px solid #C0A6CF;border-radius:999px;padding:2px 10px 2px 3px}
+.cm-badge img{width:20px;height:20px;border-radius:50%}
+.cm-badge.gold{background:#1F1A06;border-color:#ECBF31;color:#ECBF31}
+.cm-beta-bar{list-style:none;margin:4px 0 0;padding:0;display:flex;gap:0;counter-reset:none}
+.cm-beta-bar li{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;text-align:center;font-size:13px;color:#8F897C}
+.cm-beta-bar li::before{content:"";position:absolute;top:17px;left:-50%;width:100%;height:3px;background:#3A3A3A;z-index:0}
+.cm-beta-bar li:first-child::before{display:none}
+.cm-beta-bar li.done::before,.cm-beta-bar li.now::before{background:#ECBF31}
+.cm-beta-bar .dot{position:relative;z-index:1;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:#111;border:2px solid #3A3A3A;color:#8F897C}
+.cm-beta-bar li.now .dot{border-color:#ECBF31;color:#ECBF31}
+.cm-beta-bar li.done .dot{background:#ECBF31;border-color:#ECBF31;color:#000}
+.cm-beta-bar li.done,.cm-beta-bar li.now{color:#fff}
+.cm-beta-ph{border:1px solid #2A2A2A;border-radius:10px;padding:10px 14px}
+.cm-beta-ph summary{cursor:pointer;display:flex;flex-direction:column;gap:2px;list-style:none}
+.cm-beta-ph summary::-webkit-details-marker{display:none}
+.cm-beta-ph.done{border-color:#5DBB6B55}
+.cm-beta-ph a{display:inline-block;margin-top:8px;color:#ECBF31;font-weight:600}
+.cm-beta-steps{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.cm-beta-steps li{display:flex;gap:10px;align-items:flex-start}
+.cm-beta-steps .tick{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #555;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.cm-beta-steps li.ok .tick{background:#5DBB6B;border-color:#5DBB6B;color:#000}
+.cm-beta-steps li.ok{color:#C9C2B2}
+.cm-beta-win{display:flex;flex-direction:column;gap:4px;border:1px solid #ECBF31;border-radius:10px;padding:12px 14px;background:#1F1A06}

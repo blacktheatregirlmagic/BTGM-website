@@ -1,6 +1,7 @@
 // GET /api/member/me
 // The signed-in member, her invites, and for the BTGM team the requests waiting for review.
 import { json, configured, signedIn, listMembers, publicMember, inviteLimit, foundingLaneOpen, WAIT_HOURS } from "./_members.mjs";
+import { checkBeta, badgesOf } from "./_beta.mjs";
 
 export default async (req) => {
   if (!configured()) return json({ error: "Member sign-in isn't switched on yet." }, 503);
@@ -8,11 +9,13 @@ export default async (req) => {
     const s = await signedIn(req);
     if (!s) return json({ error: "Not signed in" }, 401);
     const { member, cookies } = s;
+    // Beta tester program: pick up any phase she just finished (best effort, never blocks her)
+    await checkBeta(member).catch((err) => console.error(err));
     const invited = await listMembers(
       `invited_by=eq.${member.id}&select=name,email,created_at,last_seen_at&order=created_at.asc`
     );
     const out = {
-      member: publicMember(member),
+      member: { ...publicMember(member), badges: badgesOf(member) },
       invites: {
         allowed: inviteLimit(member),
         left: Math.max(0, inviteLimit(member) - invited.length),

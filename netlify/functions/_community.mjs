@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { sb, signedIn, listMembers } from "./_members.mjs";
+import { badgesOf } from "./_beta.mjs";
 import { REGIONS, FIELDS } from "./opportunity-submit.mjs";
 
 export { REGIONS, FIELDS };
@@ -117,7 +118,7 @@ export function profileFor(owner, viewer, urls = {}) {
   const team = !!viewer?.is_team;
   const shared = regionsOf(owner).some((r) => regionsOf(viewer).includes(r));
   const ok = (vis) => self || team || vis === "all" || (vis === "regions" && shared);
-  const out = { id: owner.id, name: owner.name || "Member", label: owner.founding_leader ? "Founding Leader" : owner.source === "founding" ? "Founding Member" : owner.is_team ? "BTGM team" : "" };
+  const out = { id: owner.id, name: owner.name || "Member", label: owner.founding_leader ? "Founding Leader" : owner.source === "founding" ? "Founding Member" : owner.is_team ? "BTGM team" : "", badges: badgesOf(owner) };
   for (const [k, def] of Object.entries(PROFILE_ITEMS)) {
     if (k === "join_handle") {
       if (owner.social_handle && (self || team || (p.show_join_handle && ok(p.join_handle?.vis || "all")))) out.join_handle = owner.social_handle;
