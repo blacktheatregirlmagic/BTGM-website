@@ -8,8 +8,25 @@
 import { json, sameSite, readBody, sendEmail, isEmail, oneLine } from "./_members.mjs";
 import {
   q, insert, who, canPost, clean, isUuid, regionsOf, quoteList, authors, authorCard, signedUrls, cleanMedia,
-  mediaPaths, removeFiles, linkPreview, firstUrl, REACTIONS, BGS, NATIONAL_REGIONS, REGIONS,
+  mediaPaths, removeFiles, linkPreview, firstUrl, REACTIONS, BGS, NATIONAL_REGIONS, REGIONS, deliver,
 } from "./_community.mjs";
+import { alertMembers } from "./_notify.mjs";
+
+// A new or pinned post in a channel alerts members whose setting for that channel allows it:
+// "All posts", or "Pinned and BTGM only" when the post is pinned or from the BTGM team.
+export async function channelAlert(post, author, pinned) {
+  try {
+    const [ch] = await q(`/rest/v1/community_channels?id=eq.${encodeURIComponent(post.channel_id)}&select=*`);
+    if (!ch) return;
+    const members = await alertMembers();
+    const name = (author.name || "A member").split(" ")[0];
+    const snip = post.body ? `: "${post.body.length > 70 ? post.body.slice(0, 67) + "..." : post.body}"` : "";
+    const text = pinned ? `Pinned in ${ch.name}${snip}` : `${author.is_team ? "BTGM" : name} posted in ${ch.name}${snip}`;
+    await deliver(members.map((m) => ({ memberId: m.id, category: "channel", channel: ch, pinned: pinned || !!author.is_team, text, url: `/members/home#post-${post.id}`, key: `channel:${ch.id}`, rollup: (n) => `${n} new posts in ${ch.name}` })), author.id, { members });
+  } catch (err) {
+    console.error("channel alert", err);
+  }
+}
 import { loadPostings } from "./opportunities.mjs";
 import { INDEXES } from "./member-resources.mjs";
 
@@ -222,6 +239,7 @@ export default async (req) => {
       channel_id: ch.id, member_id: me.id, body, bg, media, region, reshare_of: reshare,
       link_url: preview ? preview.url : null, link_preview: preview,
     });
+    await channelAlert(row, me, false);
     const [item] = await enrichPosts([row], me);
     return json({ ok: true, item }, 200, cookies);
   } catch (err) {

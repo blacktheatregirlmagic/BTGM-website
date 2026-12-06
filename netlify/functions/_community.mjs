@@ -5,7 +5,7 @@
 // Extra Netlify settings this uses:
 //   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY   push alerts (base64url P-256 keys). Without them, alerts
 //                                         still appear in the app's bell, there's just no push.
-import { createPrivateKey, sign, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { sb, signedIn, listMembers } from "./_members.mjs";
@@ -245,46 +245,5 @@ export async function linkPreview(raw) {
 }
 export const firstUrl = (s) => (String(s || "").match(/https?:\/\/[^\s<>"']+/i) || [""])[0].replace(/[),.;!?]+$/, "");
 
-// ---- Alerts -----------------------------------------------------------------------
-const b64url = (buf) => Buffer.from(buf).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const fromB64url = (s) => Buffer.from(String(s).replace(/-/g, "+").replace(/_/g, "/"), "base64");
-export const pushOn = () => !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
-
-// Push carries no message body: the phone wakes the app, and the app asks the site what's new.
-// That keeps member content off the push services entirely.
-async function pushTo(endpoint) {
-  const pub = fromB64url(process.env.VAPID_PUBLIC_KEY);
-  const key = createPrivateKey({
-    key: { kty: "EC", crv: "P-256", d: process.env.VAPID_PRIVATE_KEY, x: b64url(pub.subarray(1, 33)), y: b64url(pub.subarray(33, 65)) },
-    format: "jwk",
-  });
-  const aud = new URL(endpoint).origin;
-  const head = b64url(JSON.stringify({ typ: "JWT", alg: "ES256" }));
-  const body = b64url(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "mailto:admin@blacktheatregirlmagic.com" }));
-  const sig = b64url(sign("sha256", Buffer.from(`${head}.${body}`), { key, dsaEncoding: "ieee-p1363" }));
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: { Authorization: `vapid t=${head}.${body}.${sig}, k=${process.env.VAPID_PUBLIC_KEY}`, TTL: "86400", Urgency: "normal", "Content-Length": "0" },
-    signal: AbortSignal.timeout(5000),
-  });
-  return res.status;
-}
-
-// One alert for each member in `ids` (minus the person who acted). Best effort: never blocks a post.
-export async function notify(ids, actorId, text, url) {
-  const to = [...new Set(ids)].filter((id) => isUuid(id) && id !== actorId);
-  if (!to.length) return;
-  try {
-    await q(`/rest/v1/community_notifications`, { method: "POST", body: to.map((member_id) => ({ member_id, text: text.slice(0, 240), url })), headers: { Prefer: "return=minimal" } });
-    if (!pushOn()) return;
-    const subs = await q(`/rest/v1/community_push?member_id=in.(${to.join(",")})&select=endpoint`);
-    await Promise.all((subs || []).map(async (s) => {
-      try {
-        const status = await pushTo(s.endpoint);
-        if (status === 404 || status === 410) await q(`/rest/v1/community_push?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: "DELETE" });
-      } catch (err) { console.error("push", err.message); }
-    }));
-  } catch (err) {
-    console.error("notify", err);
-  }
-}
+// ---- Alerts: see _notify.mjs (member notification settings) ----
+export { deliver, followersOf, teamAlert, pushOn } from "./_notify.mjs";

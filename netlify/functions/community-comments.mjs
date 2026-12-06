@@ -7,7 +7,7 @@ import { json, sameSite, readBody } from "./_members.mjs";
 import { notion, text, select } from "./_notion.mjs";
 import {
   q, insert, who, canPost, clean, isUuid, toUuid, authors, authorCard, signedUrls, cleanMedia, mediaPaths,
-  removeFiles, notify, THREAD_FILE_DAYS, NO_DATE_FILE_DAYS,
+  removeFiles, deliver, followersOf, THREAD_FILE_DAYS, NO_DATE_FILE_DAYS,
 } from "./_community.mjs";
 
 const KINDS = ["post", "posting"];
@@ -86,18 +86,23 @@ export default async (req) => {
     if (!body && !media.length) return json({ error: "Write your comment first." }, 400, cookies);
     const replyTo = isUuid(f.reply_to) ? f.reply_to : null;
 
-    let recipients = [];
-    let alert = "";
-    let url = "";
+    let alerts = [];
     let expires = null;
     const priors = await q(`/rest/v1/community_comments?target_kind=eq.${kind}&target_id=eq.${id}&select=id,member_id`);
     if (replyTo && !priors.some((p) => p.id === replyTo)) return json({ error: "That comment is gone." }, 404, cookies);
+    const said = snippet(body || "a file");
+    const key = `thread:${kind}:${id}`;
     if (kind === "post") {
-      const [post] = await q(`/rest/v1/community_posts?id=eq.${id}&hidden=eq.false&select=id,member_id`);
+      const [post] = await q(`/rest/v1/community_posts?id=eq.${id}&hidden=eq.false&select=id,member_id,body`);
       if (!post) return json({ error: "That post isn't available." }, 404, cookies);
-      recipients = [post.member_id, ...priors.map((p) => p.member_id)];
-      alert = `${first(me.name)} commented: "${snippet(body || "a file")}"`;
-      url = `/members/home#post-${id}`;
+      const url = `/members/home#post-${id}`;
+      const what = post.body ? `"${snippet(post.body)}"` : "a post";
+      const rollup = (n) => `${n} new replies on ${what}`;
+      alerts.push({ memberId: post.member_id, category: "reply", text: `${first(me.name)} commented on your post: "${said}"`, url, key, rollup });
+      if (replyTo) alerts.push({ memberId: priors.find((p) => p.id === replyTo).member_id, category: "reply", text: `${first(me.name)} replied to you: "${said}"`, url, key, rollup });
+      const { followers, muted } = await followersOf("post", id);
+      alerts = alerts.filter((a) => !muted.has(a.memberId));
+      for (const f of followers) alerts.push({ memberId: f, category: "thread", text: `${first(me.name)} commented on ${what}: "${said}"`, url, key, rollup });
     } else {
       const info = await postingInfo(id);
       if (!info) return json({ error: "That posting is no longer on the board." }, 404, cookies);
@@ -105,17 +110,17 @@ export default async (req) => {
         const base = info.deadline ? Date.parse(`${info.deadline}T23:59:00-05:00`) : Date.now();
         expires = new Date(base + (info.deadline ? THREAD_FILE_DAYS : NO_DATE_FILE_DAYS) * 86400000).toISOString();
       }
-      const taps = await q(`/rest/v1/posting_interest?posting_id=eq.${id}&select=member_id`);
-      recipients = [...priors.map((p) => p.member_id), ...taps.map((t) => t.member_id)];
-      alert = `${first(me.name)} in the thread for "${snippet(info.title)}": "${snippet(body || "a file")}"`;
-      url = `/members/home#posting-${id.replace(/-/g, "")}`;
-    }
-    if (replyTo) {
-      const r = priors.find((p) => p.id === replyTo);
-      if (r) recipients.push(r.member_id);
+      const url = `/members/home#posting-${id.replace(/-/g, "")}`;
+      const rollup = (n) => `${n} new replies on "${snippet(info.title)}"`;
+      if (replyTo) alerts.push({ memberId: priors.find((p) => p.id === replyTo).member_id, category: "reply", text: `${first(me.name)} replied to you on "${snippet(info.title)}": "${said}"`, url, key, rollup });
+      // Postings stop alerting once their date has passed
+      const expired = info.deadline && Date.parse(`${info.deadline}T23:59:00-05:00`) < Date.now();
+      const { followers, muted } = await followersOf("posting", id);
+      alerts = alerts.filter((a) => !muted.has(a.memberId));
+      if (!expired) for (const f of followers) alerts.push({ memberId: f, category: "thread", text: `${first(me.name)} in the thread for "${snippet(info.title)}": "${said}"`, url, key, rollup });
     }
     const row = await insert("community_comments", { target_kind: kind, target_id: id, member_id: me.id, reply_to: replyTo, body, media, expires_at: expires });
-    await notify(recipients, me.id, alert, url);
+    await deliver(alerts, me.id);
     const [item] = await enrichComments([row], me);
     return json({ ok: true, item }, 200, cookies);
   } catch (err) {

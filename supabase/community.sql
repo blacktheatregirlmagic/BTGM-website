@@ -1,8 +1,8 @@
 -- BTGM Community. Run once in the Supabase SQL editor (project btgm-members). Additive only:
 -- it adds tables, columns and one private storage bucket; it changes no existing data.
--- To undo: drop table community_notifications, community_push, community_reports,
+-- To undo: drop table community_cap_hits, community_seen, community_follows, community_notifications, community_push, community_reports,
 -- community_reactions, community_comments, community_posts, community_channels;
--- alter table members drop column profile, guidelines_at, muted_until;
+-- alter table members drop column profile, guidelines_at, muted_until, notify_prefs, notify_state;
 -- delete the "community" bucket in Storage.
 
 -- Member profile (each item carries its own visibility), the guidelines agreement, and mutes.
@@ -126,5 +126,51 @@ end $$;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('community', 'community', false, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'])
 on conflict (id) do nothing;
+
+-- Notification settings (approved Dec 6, 2026: "BTGM Member App: Notification Settings").
+-- notify_prefs: her choices (preset, alert types, channels, quiet hours, pause). notify_state: bookkeeping
+-- (last daily bundle, RSVP reminders sent). Alerts carry a category and a thread key so busy threads roll up.
+alter table public.members add column if not exists notify_prefs jsonb not null default '{}'::jsonb;
+alter table public.members add column if not exists notify_state jsonb not null default '{}'::jsonb;
+alter table public.community_notifications add column if not exists category text not null default 'thread';
+alter table public.community_notifications add column if not exists thread_key text;
+alter table public.community_notifications add column if not exists count int not null default 1;
+alter table public.community_notifications add column if not exists pushed_at timestamptz;
+create index if not exists community_notifications_pending_idx on public.community_notifications (member_id) where pushed_at is null and read_at is null;
+
+-- Follow or mute one posting, thread or post (the bell on each item). mode: follow | mute.
+create table if not exists public.community_follows (
+  member_id uuid not null references public.members (id) on delete cascade,
+  target_kind text not null check (target_kind in ('post', 'posting')),
+  target_id uuid not null,
+  mode text not null check (mode in ('follow', 'mute')),
+  created_at timestamptz not null default now(),
+  primary key (member_id, target_kind, target_id)
+);
+
+-- What the alert job has already seen: new postings, posting changes (pay, corrections) and registry entries.
+create table if not exists public.community_seen (
+  id text primary key,
+  state jsonb not null default '{}'::jsonb,
+  first_seen timestamptz not null default now()
+);
+
+-- Times a member hit the 2-an-hour push cap, by week (counts only), for the cap review.
+create table if not exists public.community_cap_hits (
+  member_id uuid not null references public.members (id) on delete cascade,
+  week date not null,
+  hits int not null default 0,
+  primary key (member_id, week)
+);
+
+do $$
+declare t text;
+begin
+  foreach t in array array['community_follows','community_seen','community_cap_hits'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
+    execute format('grant select, insert, update, delete on public.%I to service_role', t);
+  end loop;
+end $$;
 
 select 'BTGM community tables ready' as result;

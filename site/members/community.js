@@ -246,6 +246,7 @@
     });
     row.append(attach, send);
     form.append(replyLine, t, files.node, row, msg);
+    var bellRow = el('div', 'cm-row'); bellRow.style.justifyContent = 'flex-end'; bellRow.append(followBell(kind, id)); box.append(bellRow);
     if (kind === 'posting') box.append(el('p', 'cm-note', 'Members answer each other here. BTGM marks answers it has checked as “Confirmed by BTGM.” Files shared here clear out 7 days after the audition.'));
     box.append(list, form);
     function setReply(c) {
@@ -428,6 +429,7 @@
     views().forEach(function (v) { var o = el('option', '', v[1]); o.value = v[0]; sel.append(o); });
     sel.value = S.feed.view; sel.addEventListener('change', function () { S.feed.view = sel.value; S.viewTouched = true; reloadFeed(); });
     row.append(sel);
+    var cbell = el('span', ''); cbell.id = 'cm-chanbell'; row.append(cbell);
     if (!S.myRegions.length) row.append(btn('cm-link', 'Set your regions', function () { location.hash = 'profile'; }));
     bar.append(chips, row);
     root.append(bar);
@@ -444,7 +446,7 @@
     var joined = (S.profile && S.profile.mine && S.profile.mine.channels) || [];
     var list = [{ id: 'all', name: 'All' }].concat(S.channels.filter(function (c) { return c.kind === 'national' || joined.indexOf(c.id) > -1; }));
     list.forEach(function (c) {
-      var b = btn('cm-chip', c.name, function () { S.feed.channel = c.id; drawChips(); reloadFeed(); });
+      var b = btn('cm-chip', c.name, function () { S.feed.channel = c.id; drawChips(); channelBell(); reloadFeed(); });
       b.setAttribute('aria-pressed', S.feed.channel === c.id ? 'true' : 'false'); chips.append(b);
     });
     chips.append(btn('cm-chip add', '+ Cities', cityPicker));
@@ -652,6 +654,12 @@
     }
     home.addEventListener('change', cities);
     var cityHead = el('p', '', 'City channels near you'); cityHead.style.fontWeight = '600'; cityHead.hidden = true;
+    var types = (S.alerts && S.alerts.workTypes) || ['Theatre', 'Film', 'TV', 'Voice Over', 'Dance', 'Industrial', 'Commercial and Modeling', 'Music', 'Live Entertainment', 'Jobs'];
+    var wantTypes = [], wt = el('div', 'cm-checks');
+    types.forEach(function (t) { var l = el('label'), i = el('input'); i.type = 'checkbox'; i.addEventListener('change', function () { var k = wantTypes.indexOf(t); if (i.checked && k < 0) wantTypes.push(t); if (!i.checked && k > -1) wantTypes.splice(k, 1); }); l.append(i, document.createTextNode(t)); wt.append(l); });
+    var preset = 'balanced', pnote = el('p', 'cm-note', PRESET_NOTE.balanced), pseg = el('div');
+    function drawPreset() { pseg.replaceChildren(seg([['essentials', 'Essentials'], ['balanced', 'Balanced'], ['everything', 'Everything']], preset, function (v) { preset = v; pnote.textContent = PRESET_NOTE[v]; drawPreset(); }, 'Alerts preset')); }
+    drawPreset();
     var msg = el('p', 'cm-msg'); msg.hidden = true;
     var save = btn('cm-btn', 'Save and open the Feed', function () {
       if (!home.value) { say(msg, 'Pick your home region, or choose Skip.', false); return; }
@@ -659,10 +667,14 @@
       var p = draftProfile(); p.home_region = { v: home.value, vis: (p.home_region || {}).vis || 'all' }; p.tour_regions = { v: touring, vis: (p.tour_regions || {}).vis || 'all' };
       api('/api/community/profile', { profile: p }).then(function (r) {
         if (!r.ok) { save.disabled = false; say(msg, r.data.error || 'That did not save.', false); return; }
-        return api('/api/community/profile', { channels: picked }).then(function () { s.close(); refreshProfile().then(function () { buildFeed(); reloadFeed(); if (then) then(); }); });
+        var np = Object.assign({}, (S.alerts && S.alerts.prefs) || {}, ((S.alerts && S.alerts.presets) || PRESET_VALUES)[preset], { preset: preset, oppTypes: wantTypes, channels: {} });
+        try { np.tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+        return api('/api/community/alerts', { prefs: np }).then(function (x) { if (x.ok && S.alerts) S.alerts.prefs = x.data.prefs; return api('/api/community/profile', { channels: picked }); }).then(function () { s.close(); refreshProfile().then(function () { buildFeed(); reloadFeed(); if (then) then(); }); });
       });
     });
-    s.box.append(home, el('p', '', 'Touring or working often in'), tour, cityHead, cityBox, save, btn('cm-link', 'Skip for now', function () { s.close(); if (then) then(); }), msg);
+    var h1 = el('p', '', 'Kinds of work you want to hear about'); h1.style.fontWeight = '600';
+    var h2 = el('p', '', 'How many alerts?'); h2.style.fontWeight = '600';
+    s.box.append(home, el('p', '', 'Touring or working often in'), tour, cityHead, cityBox, h1, wt, h2, pseg, pnote, el('p', 'cm-note', 'You can fine-tune all of this in Profile, Notifications.'), save, btn('cm-link', 'Skip for now', function () { s.close(); if (then) then(); }), msg);
   }
   function draftProfile() {
     var m = (S.profile && S.profile.mine) || {}, out = {};
@@ -793,13 +805,7 @@
     form.append(save, msg, btn('cm-link', 'See my profile as members see it', function () { openProfile(S.me.id); }));
     root.append(form);
 
-    // Alerts
-    var al = el('div', 'cm-card cm-pad cm-form'); al.id = 'cm-alerts-set';
-    al.append(el('h2', 'mb-h2', 'Alerts'));
-    al.append(el('p', 'cm-note', 'Get a phone alert when someone replies to your post or comment, or posts in a thread you follow. You follow a posting’s thread when you tap Interested, RSVP or comment.'));
-    var amsg = el('p', 'cm-msg'); amsg.hidden = true;
-    al.append(btn('cm-btn', 'Turn on alerts on this phone', function () { pushOn(amsg); }), amsg);
-    root.append(al);
+    var al = el('div', 'cm-card cm-pad cm-form'); al.id = 'cm-notify'; root.append(al); buildNotify();
 
     // Directory
     var dir = el('div', 'cm-card cm-pad cm-form');
@@ -856,6 +862,7 @@
   function loadAlerts() {
     return api('/api/community/alerts').then(function (r) {
       if (!r.ok) return; S.alerts = r.data;
+      pauseBanner(); channelBell();
       var b = $('cm-bell'); if (!b) return;
       var n = b.querySelector('b'); if (r.data.unread) { n.textContent = r.data.unread > 9 ? '9+' : r.data.unread; n.hidden = false; } else n.hidden = true;
     });
@@ -872,6 +879,170 @@
     });
     s.box.append(list);
     if (items.some(function (a) { return !a.read_at; })) api('/api/community/alerts', { read: true }).then(function () { S.alerts.items.forEach(function (a) { a.read_at = a.read_at || new Date().toISOString(); }); var n = $('cm-bell').querySelector('b'); n.hidden = true; });
+  }
+
+
+  // ---- notification settings (approved Dec 6, 2026) ----------------------------------------------
+  var PRESET_LABEL = { essentials: 'Essentials', balanced: 'Balanced', everything: 'Everything', custom: 'Custom' };
+  var PRESET_VALUES = { essentials: { opps: 'off', rsvp: false, reactions: false, registry: false, paidOnly: true }, balanced: { opps: 'daily', rsvp: true, reactions: false, registry: false, paidOnly: true }, everything: { opps: 'now', rsvp: true, reactions: true, registry: true, paidOnly: false } };
+  var PRESET_NOTE = {
+    essentials: 'Replies to you, threads you follow, Announcements and account notices. New postings show in the Feed but don’t alert you.',
+    balanced: 'Essentials, plus one alert a day with new paid opportunities in your regions, and reminders for auditions you RSVP’d to.',
+    everything: 'All new opportunities in your regions as they land, every channel you’ve joined, New in the Registry, and reactions.',
+    custom: 'Your own mix. Pick a preset any time to start over.'
+  };
+  function hourLabel(h) { return h === 0 ? 'Midnight' : h === 12 ? 'Noon' : (h % 12) + (h < 12 ? ' AM' : ' PM'); }
+  function hourSelect(v, label) { var s2 = el('select', 'cm-sel'); s2.setAttribute('aria-label', label); for (var h = 0; h < 24; h++) { var o = el('option', '', hourLabel(h)); o.value = h; s2.append(o); } s2.value = v; return s2; }
+  function toggle(label, on, fn, note) {
+    var l = el('label', 'cm-row'); l.style.cssText = 'justify-content:space-between;flex-wrap:nowrap;gap:12px';
+    var t = el('span', '', label); if (note) { t.append(el('br')); t.append(el('span', 'cm-note', note)); }
+    var i = el('input'); i.type = 'checkbox'; i.checked = !!on; i.style.cssText = 'accent-color:#ECBF31;width:22px;height:22px;flex:none';
+    i.addEventListener('change', function () { fn(i.checked); });
+    l.append(t, i); return l;
+  }
+  function seg(options, value, fn, label) {
+    var w = el('div', 'cm-chips'); w.setAttribute('role', 'group'); if (label) w.setAttribute('aria-label', label);
+    options.forEach(function (o) { var b = btn('cm-chip', o[1], function () { fn(o[0]); }); b.setAttribute('aria-pressed', value === o[0] ? 'true' : 'false'); w.append(b); });
+    return w;
+  }
+  function savePrefs(p, msg) {
+    return api('/api/community/alerts', { prefs: p }).then(function (r) {
+      if (!r.ok) { if (msg) say(msg, r.data.error || 'That did not save.', false); return; }
+      S.alerts.prefs = r.data.prefs; if (msg) say(msg, 'Saved.', true); pauseBanner();
+    });
+  }
+  function buildNotify() {
+    var box = $('cm-notify'); if (!box) return;
+    if (!S.alerts || !S.alerts.prefs) { loadAlerts().then(function () { if (S.alerts && S.alerts.prefs) buildNotify(); }); return; }
+    var P = JSON.parse(JSON.stringify(S.alerts.prefs)), msg = el('p', 'cm-msg'); msg.hidden = true;
+    function custom() { P.preset = 'custom'; }
+    function redraw() { box.replaceChildren(); draw(); }
+    function draw() {
+      box.append(el('h2', 'mb-h2', 'Notifications'));
+      box.append(el('p', 'cm-note', 'Choose what reaches your phone so BTGM stays useful without flooding you. These settings also decide what shows in the bell.'));
+      var pmsg = el('p', 'cm-msg'); pmsg.hidden = true;
+      box.append(btn('cm-btn', 'Turn on alerts on this phone', function () { pushOn(pmsg); }), pmsg);
+      // Presets
+      var pr = el('div', 'cm-field'); pr.append(el('span', '', 'Preset'));
+      pr.append(seg([['essentials', 'Essentials'], ['balanced', 'Balanced'], ['everything', 'Everything']].concat(P.preset === 'custom' ? [['custom', 'Custom']] : []), P.preset, function (v) {
+        if (v === 'custom') return;
+        var keep = { quiet: P.quiet, bundleHour: P.bundleHour, tz: P.tz, pausedUntil: P.pausedUntil, team: P.team, oppScope: P.oppScope, oppTypes: P.oppTypes, oppUnion: P.oppUnion };
+        P = Object.assign({}, P, S.alerts.presets[v], keep, { preset: v, channels: {}, replies: true, threads: true, oppUpdates: true });
+        redraw();
+      }, 'Preset'));
+      pr.append(el('span', 'cm-note', PRESET_NOTE[P.preset])); box.append(pr);
+      // Conversations
+      box.append(el('h3', 'mb-h2', 'Conversations'));
+      box.append(toggle('Replies to your posts and comments', P.replies, function (v) { P.replies = v; custom(); }));
+      box.append(toggle('Threads you follow', P.threads, function (v) { P.threads = v; custom(); }, 'You follow a thread when you comment, tap Interested or RSVP, or tap its bell. Mute any one thread from its bell.'));
+      box.append(toggle('Reactions to your posts', P.reactions, function (v) { P.reactions = v; custom(); }));
+      // Opportunities
+      box.append(el('h3', 'mb-h2', 'Opportunities'));
+      var of = el('div', 'cm-field'); of.append(el('span', '', 'New postings'));
+      of.append(seg([['off', 'Off'], ['daily', 'Once a day'], ['now', 'As they land']], P.opps, function (v) { P.opps = v; custom(); redraw(); }, 'New postings'));
+      box.append(of);
+      if (P.opps !== 'off') {
+        var sc = el('div', 'cm-field'); sc.append(el('span', '', 'Where'));
+        sc.append(seg([['mine', 'My regions'], ['all', 'All regions']], P.oppScope, function (v) { P.oppScope = v; custom(); redraw(); }, 'Where'));
+        if (!S.myRegions.length && P.oppScope === 'mine') sc.append(el('span', 'cm-note', 'Set your regions above, or you’ll hear about every region.'));
+        box.append(sc);
+        var wt = el('div', 'cm-field'); wt.append(el('span', '', 'Kinds of work (none picked means all)'));
+        var cb = el('div', 'cm-checks');
+        S.alerts.workTypes.forEach(function (t) { var l = el('label'), i = el('input'); i.type = 'checkbox'; i.checked = P.oppTypes.indexOf(t) > -1; i.addEventListener('change', function () { var k = P.oppTypes.indexOf(t); if (i.checked && k < 0) P.oppTypes.push(t); if (!i.checked && k > -1) P.oppTypes.splice(k, 1); custom(); }); l.append(i, document.createTextNode(t)); cb.append(l); });
+        wt.append(cb); box.append(wt);
+        var un = el('div', 'cm-field'); un.append(el('span', '', 'Union status'));
+        un.append(seg([['both', 'Both'], ['union', 'Union'], ['nonunion', 'Non-union']], P.oppUnion, function (v) { P.oppUnion = v; custom(); redraw(); }, 'Union status'));
+        box.append(un);
+        box.append(toggle('Paid work only', P.paidOnly, function (v) { P.paidOnly = v; custom(); }));
+        if (P.opps === 'daily') { var bt = el('div', 'cm-field'); bt.append(el('span', '', 'Daily alert time')); var bs = hourSelect(P.bundleHour, 'Daily alert time'); bs.addEventListener('change', function () { P.bundleHour = +bs.value; }); bt.append(bs); box.append(bt); }
+      }
+      box.append(toggle('Updates on postings you follow', P.oppUpdates, function (v) { P.oppUpdates = v; custom(); }, 'Pay confirmed, Confirmed by BTGM answers, corrections, and when a company doesn’t give pay.'));
+      box.append(toggle('RSVP reminders', P.rsvp, function (v) { P.rsvp = v; custom(); }, 'The day before an audition you said you’re going to.'));
+      // Channels
+      box.append(el('h3', 'mb-h2', 'Channels'));
+      var joined = (S.profile.mine || {}).channels || [];
+      S.channels.filter(function (c) { return c.kind === 'national' || joined.indexOf(c.id) > -1; }).forEach(function (c) {
+        var f = el('div', 'cm-field'); f.append(el('span', '', c.name));
+        f.append(seg([['all', 'All posts'], ['pinned', 'Pinned and BTGM'], ['off', 'Off']], channelMode(c), function (v) { P.channels[c.id] = v; custom(); redraw(); }, c.name));
+        box.append(f);
+      });
+      box.append(toggle('New in the Registry', P.registry, function (v) { P.registry = v; custom(); }));
+      // Timing
+      box.append(el('h3', 'mb-h2', 'Timing'));
+      box.append(toggle('Quiet hours', P.quiet.on, function (v) { P.quiet.on = v; redraw(); }, 'Alerts wait and arrive together when quiet hours end.'));
+      if (P.quiet.on) {
+        var qr = el('div', 'cm-row'); var qs = hourSelect(P.quiet.start, 'Quiet hours start'), qe = hourSelect(P.quiet.end, 'Quiet hours end');
+        qs.addEventListener('change', function () { P.quiet.start = +qs.value; }); qe.addEventListener('change', function () { P.quiet.end = +qe.value; });
+        qr.append(document.createTextNode('From'), qs, document.createTextNode('to'), qe); box.append(qr);
+      }
+      var pz = el('div', 'cm-field'); pz.append(el('span', '', 'Pause all alerts'));
+      var paused = P.pausedUntil && Date.parse(P.pausedUntil) > Date.now();
+      if (paused) pz.append(el('span', 'cm-note', 'Paused until ' + new Date(P.pausedUntil).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.'));
+      var prow = el('div', 'cm-row');
+      [['1h', '1 hour'], ['tomorrow', 'Until tomorrow'], ['1w', '1 week']].forEach(function (o) { prow.append(btn('cm-ghost', o[1], function () { pauseFor(o[0]).then(function () { P.pausedUntil = S.alerts.prefs.pausedUntil; redraw(); }); })); });
+      if (paused) prow.append(btn('cm-link', 'Resume', function () { pauseFor('off').then(function () { P.pausedUntil = null; redraw(); }); }));
+      pz.append(prow, el('span', 'cm-note', 'For tech week, travel or a break.')); box.append(pz);
+      // Team
+      if (S.me.isTeam) {
+        box.append(el('h3', 'mb-h2', 'Team alerts'));
+        var tm = el('div', 'cm-field'); tm.append(el('span', '', 'Review queue, reports and corrections'));
+        tm.append(seg([['now', 'As they land'], ['daily', 'Once a day']], P.team.mode, function (v) { P.team.mode = v; redraw(); }, 'Team alerts'));
+        box.append(tm, toggle('Hold team alerts during my quiet hours', P.team.quiet, function (v) { P.team.quiet = v; }), el('p', 'cm-note', 'New join requests still email admin@.'));
+      }
+      box.append(el('p', 'cm-note', 'Always on: account notices like an invite being used or a note from the BTGM team about your own post. They’re rare. Nobody gets more than ' + S.alerts.pushesPerHour + ' phone alerts an hour; extras wait for the next one.'));
+      box.append(btn('cm-btn', 'Save notification settings', function () { savePrefs(P, msg); }), msg);
+    }
+    function channelMode(c) {
+      if (P.channels[c.id]) return P.channels[c.id];
+      if (c.id === 'announcements') return 'all';
+      if (P.preset === 'everything') return 'all';
+      if (c.kind === 'city' && c.region === ((S.profile.mine || {}).home_region || {}).v) return 'pinned';
+      return 'off';
+    }
+    draw();
+  }
+  function pauseFor(choice) {
+    return api('/api/community/alerts', { pause: choice }).then(function (r) { if (r.ok) { S.alerts.prefs.pausedUntil = r.data.pausedUntil; pauseBanner(); } });
+  }
+  function pauseBanner() {
+    var host = $('cm-feed'); if (!host) return;
+    var b = $('cm-paused'); if (b) b.remove();
+    var p = S.alerts && S.alerts.prefs; if (!p || !p.pausedUntil || Date.parse(p.pausedUntil) <= Date.now()) return;
+    b = el('div', 'cm-clip'); b.id = 'cm-paused';
+    b.append(el('span', '', 'Alerts paused until ' + new Date(p.pausedUntil).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })), btn('cm-link', 'Resume', function () { pauseFor('off'); }));
+    var bar = host.querySelector('.cm-bar'); if (bar) bar.after(b); else host.prepend(b);
+  }
+  // The bell on a post or posting: follow, mute, or back to automatic
+  function followBell(kind, id) {
+    var b = btn('cm-link', '🔔 …'), mode = '';
+    function lbl() { b.textContent = mode === 'mute' ? '🔕 Muted' : mode === 'follow' ? '🔔 Following' : '🔔 Follow'; b.setAttribute('aria-label', mode === 'mute' ? 'Alerts muted for this thread. Tap to change.' : 'Alerts for this thread. Tap to change.'); }
+    api('/api/community/alerts?follow=' + kind + '&id=' + encodeURIComponent(id)).then(function (r) { if (r.ok) { mode = r.data.mode; lbl(); } });
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var wrap = b.parentNode; wrap.style.position = 'relative';
+      menu(wrap, [
+        ['Follow: alert me about new comments', function () { set('follow'); }],
+        ['Mute: no alerts from this thread', function () { set('mute'); }],
+        ['Automatic (follow when I comment, tap Interested or RSVP)', function () { set(''); }]
+      ]);
+    });
+    function set(m) { api('/api/community/alerts', { follow: { kind: kind, id: id, mode: m } }).then(function (r) { if (r.ok) { mode = r.data.mode; lbl(); } }); }
+    lbl(); return b;
+  }
+  function channelBell() {
+    var host = $('cm-chanbell'); if (!host) return; host.replaceChildren();
+    if (S.feed.channel === 'all' || !S.alerts || !S.alerts.prefs) return;
+    var c = S.channels.find(function (x) { return x.id === S.feed.channel; }); if (!c) return;
+    var P = S.alerts.prefs, cur = P.channels[c.id] || (c.id === 'announcements' || P.preset === 'everything' ? 'all' : (c.kind === 'city' && c.region === ((S.profile.mine || {}).home_region || {}).v ? 'pinned' : 'off'));
+    var names = { all: 'All posts', pinned: 'Pinned and BTGM', off: 'Off' };
+    var b = btn('cm-link', '🔔 ' + names[cur], function (e) {
+      e.stopPropagation(); host.style.position = 'relative';
+      menu(host, ['all', 'pinned', 'off'].map(function (m) { return [names[m] + (m === cur ? ' ✓' : ''), function () {
+        var p = JSON.parse(JSON.stringify(P)); p.channels[c.id] = m; p.preset = 'custom';
+        savePrefs(p).then(function () { channelBell(); var nb = $('cm-notify'); if (nb) { nb.replaceChildren(); buildNotify(); } });
+      }]; }));
+    }, 'Alerts for ' + c.name);
+    host.append(b);
   }
 
   // ---- team: reports and channels -----------------------------------------------------------------
@@ -947,6 +1118,7 @@
       refreshProfile().then(function () {
         if (!S.opts) { $('cm-feed').replaceChildren(el('p', 'ob-note', 'The Feed isn’t available right now. Please refresh in a minute.')); return; }
         buildFeed(); reloadFeed(); buildProfile(); buildMod(); loadAlerts(); clipCheck();
+        try { var tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz) api('/api/community/alerts', { tz: tz }); } catch (e) {}
         var u = new URL(location.href);
         var share = u.searchParams.get('share'), note = u.searchParams.get('note');
         if (share || note) { history.replaceState(null, '', '/members/home#feed'); composer({ link: share || '', text: note || '' }); }
@@ -959,6 +1131,7 @@
     route: function () {
       var h = location.hash.slice(1);
       if (h.indexOf('post-') === 0 && S.opts) openPost(h.slice(5));
+      if (h === 'alerts') { history.replaceState(null, '', '#feed'); loadAlerts().then(openAlerts); }
     },
     thread: thread,
     openProfile: openProfile,

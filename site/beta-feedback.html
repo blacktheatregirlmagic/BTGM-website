@@ -149,8 +149,14 @@ form,fieldset,section,div,li,figure{min-width:0}
 <label class="ob-check"><input type="checkbox" name="trouble" value="Installing the icon"> Installing the icon</label><label class="ob-check"><input type="checkbox" name="trouble" value="Getting into the Opportunities board"> Getting into the Opportunities board</label><label class="ob-check"><input type="checkbox" name="trouble" value="Reading a posting"> Reading a posting</label><label class="ob-check"><input type="checkbox" name="trouble" value="Using “Submit directly”"> Using “Submit directly”</label><label class="ob-check"><input type="checkbox" name="trouble" value="Posting an opportunity"> Posting an opportunity</label><label class="ob-check"><input type="checkbox" name="trouble" value="Nothing, it all worked"> Nothing, it all worked</label>
 <label>Tell me more<textarea name="trouble-details"></textarea></label>
 </fieldset>
-<label>4. In one sentence, what is this app for?<input type="text" name="what-is-it-for" required></label>
-<label>5. What's the one thing you'd add or change before we open it to everyone?<textarea name="one-change" required></textarea></label>
+<fieldset class="fb-radio"><legend>4. Did the app notify you too much, too little, or about right?</legend>
+<label class="ob-check"><input type="radio" name="notifications" value="Too much"> Too much</label>
+<label class="ob-check"><input type="radio" name="notifications" value="About right"> About right</label>
+<label class="ob-check"><input type="radio" name="notifications" value="Too little"> Too little</label>
+<label class="ob-check"><input type="radio" name="notifications" value="Didn't get any"> I didn't get any</label>
+</fieldset>
+<label>5. In one sentence, what is this app for?<input type="text" name="what-is-it-for" required></label>
+<label>6. What's the one thing you'd add or change before we open it to everyone?<textarea name="one-change" required></textarea></label>
 <label>Your name (optional)<input type="text" name="name" autocomplete="name"></label>
 <button class="ob-btn" type="submit">Send feedback</button>
 <p class="ob-msg" id="fb-msg" role="status" hidden></p>

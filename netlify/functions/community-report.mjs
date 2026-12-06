@@ -2,7 +2,7 @@
 // Any member can report a post, comment or file. The team sees reports in the Team tab and gets an email.
 // The person reported is never told who reported her.
 import { json, sameSite, readBody, sendEmail, isEmail, oneLine } from "./_members.mjs";
-import { q, insert, who, isUuid, clean } from "./_community.mjs";
+import { q, insert, who, isUuid, clean, teamAlert } from "./_community.mjs";
 
 export default async (req) => {
   if (req.method !== "POST" || !sameSite(req)) return json({ error: "Bad request" }, 400);
@@ -22,6 +22,7 @@ export default async (req) => {
     if (isEmail(team)) {
       await sendEmail(team, "BTGM community report", `${oneLine(me.name) || "A member"} reported a ${f.file ? "file in a " : ""}${kind}.\n\nReason: ${clean(f.reason, 500) || "none given"}\n\nReview it in the Team tab of the member space.`).catch((err) => console.error(err));
     }
+    await teamAlert(`New community report: a ${f.file ? "file in a " : ""}${kind}`, "/members/home#team");
     return json({ ok: true }, 200, cookies);
   } catch (err) {
     console.error(err);

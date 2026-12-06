@@ -6,7 +6,8 @@
 // POST /api/community/mod { action: "resolve", report }
 // POST /api/community/mod { action: "channel", id, name, blurb, kind, region, team_only }   add a channel
 import { json, sameSite, readBody, listMembers, updateMember } from "./_members.mjs";
-import { q, insert, who, isUuid, clean, notify, REGIONS } from "./_community.mjs";
+import { q, insert, who, isUuid, clean, deliver, followersOf, REGIONS } from "./_community.mjs";
+import { channelAlert } from "./community-feed.mjs";
 
 const TABLE = { post: "community_posts", comment: "community_comments" };
 
@@ -53,8 +54,18 @@ export default async (req) => {
       const [row] = await q(`/rest/v1/${table}?id=eq.${f.id}`, { method: "PATCH", body: { [col]: !a.startsWith("un") }, headers: { Prefer: "return=representation" } });
       if (row && a === "confirm") {
         const url = row.target_kind === "post" ? `/members/home#post-${row.target_id}` : `/members/home#posting-${String(row.target_id).replace(/-/g, "")}`;
-        await notify([row.member_id], me.id, "BTGM confirmed your answer in a thread. Thank you!", url);
+        const items = [{ memberId: row.member_id, category: "reply", text: "BTGM confirmed your answer in a thread. Thank you!", url }];
+        if (row.target_kind === "posting") {
+          const { followers } = await followersOf("posting", row.target_id);
+          for (const fid of followers) items.push({ memberId: fid, category: "oppUpdate", text: `BTGM confirmed an answer on a posting you follow: "${row.body.slice(0, 60)}"`, url });
+        }
+        await deliver(items, me.id);
       }
+      if (row && a === "hide") {
+        const where = f.kind === "post" ? "post" : "comment";
+        await deliver([{ memberId: row.member_id, category: "account", text: `The BTGM team hid one of your ${where}s. Questions? Email admin@blacktheatregirlmagic.com.`, url: "/members/home#feed" }], me.id);
+      }
+      if (row && a === "pin" && f.kind === "post" && !row.hidden) await channelAlert(row, me, true);
       return json({ ok: true }, 200, cookies);
     }
     if (a === "mute" || a === "unmute") {
