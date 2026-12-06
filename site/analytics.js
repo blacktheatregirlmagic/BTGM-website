@@ -45,7 +45,11 @@
   if (document.referrer) page.page_referrer = clean(document.referrer);
   if (preview) page.debug_mode = true;
   gtag('set', page);
-  gtag('config', ID, page);
+  // The automatic page view reads the raw address, so it is turned off and sent here instead.
+  var cfg = { send_page_view: false }, k;
+  for (k in page) cfg[k] = page[k];
+  gtag('config', ID, cfg);
+  gtag('event', 'page_view', page);
 
   var s = document.createElement('script');
   s.async = true;
