@@ -238,15 +238,18 @@
       api('/api/community/comments', { kind: kind, id: id, body: t.value, reply_to: replyTo && replyTo.id, media: files.list.map(function (m) { return { path: m.path, type: m.type, name: m.name, w: m.w, h: m.h }; }) }).then(function (r) {
         send.disabled = false;
         if (!r.ok) { say(msg, r.data.error || 'That did not post.', false); if (r.status === 403 && !S.guidelines) guidelines(); return; }
+        var wasReply = replyTo;
         t.value = ''; t.style.height = ''; files.clear(); setReply(null); msg.hidden = true;
-        if (replyTo && r.data.item) r.data.item.replyTo = replyTo.name;
+        if (wasReply && r.data.item) r.data.item.replyTo = (wasReply.author.name || '').split(' ')[0];
+        var empty = list.querySelector(':scope > .cm-note'); if (empty) empty.remove();
         list.append(comment(r.data.item));
+        if (bell.auto) bell.auto();
         if (opts.onCount) opts.onCount(1);
       });
     });
     row.append(attach, send);
     form.append(replyLine, t, files.node, row, msg);
-    var bellRow = el('div', 'cm-row'); bellRow.style.justifyContent = 'flex-end'; bellRow.append(followBell(kind, id)); box.append(bellRow);
+    var bell = followBell(kind, id), bellRow = el('div', 'cm-row'); bellRow.style.justifyContent = 'flex-end'; bellRow.append(bell); box.append(bellRow);
     if (kind === 'posting') box.append(el('p', 'cm-note', 'Members answer each other here. BTGM marks answers it has checked as “Confirmed by BTGM.” Files shared here clear out 7 days after the audition.'));
     box.append(list, form);
     function setReply(c) {
@@ -669,7 +672,7 @@
         if (!r.ok) { save.disabled = false; say(msg, r.data.error || 'That did not save.', false); return; }
         var np = Object.assign({}, (S.alerts && S.alerts.prefs) || {}, ((S.alerts && S.alerts.presets) || PRESET_VALUES)[preset], { preset: preset, oppTypes: wantTypes, channels: {} });
         try { np.tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
-        return api('/api/community/alerts', { prefs: np }).then(function (x) { if (x.ok && S.alerts) S.alerts.prefs = x.data.prefs; return api('/api/community/profile', { channels: picked }); }).then(function () { s.close(); refreshProfile().then(function () { buildFeed(); reloadFeed(); if (then) then(); }); });
+        return api('/api/community/alerts', { prefs: np }).then(function (x) { if (x.ok && S.alerts) S.alerts.prefs = x.data.prefs; return api('/api/community/profile', { channels: picked }); }).then(function () { s.close(); refreshProfile().then(function () { buildFeed(); reloadFeed(); buildProfile(); if (then) then(); }); });
       });
     });
     var h1 = el('p', '', 'Kinds of work you want to hear about'); h1.style.fontWeight = '600';
@@ -915,7 +918,7 @@
     var box = $('cm-notify'); if (!box) return;
     if (!S.alerts || !S.alerts.prefs) { loadAlerts().then(function () { if (S.alerts && S.alerts.prefs) buildNotify(); }); return; }
     var P = JSON.parse(JSON.stringify(S.alerts.prefs)), msg = el('p', 'cm-msg'); msg.hidden = true;
-    function custom() { P.preset = 'custom'; }
+    function custom() { var was = P.preset; P.preset = 'custom'; if (was !== 'custom') { var y = window.scrollY; redraw(); window.scrollTo(0, y); } }
     function redraw() { box.replaceChildren(); draw(); }
     function draw() {
       box.append(el('h2', 'mb-h2', 'Notifications'));
@@ -1015,7 +1018,8 @@
   // The bell on a post or posting: follow, mute, or back to automatic
   function followBell(kind, id) {
     var b = btn('cm-link', '🔔 …'), mode = '';
-    function lbl() { b.textContent = mode === 'mute' ? '🔕 Muted' : mode === 'follow' ? '🔔 Following' : '🔔 Follow'; b.setAttribute('aria-label', mode === 'mute' ? 'Alerts muted for this thread. Tap to change.' : 'Alerts for this thread. Tap to change.'); }
+    function lbl() { b.textContent = mode === 'mute' ? '🔕 Muted' : (mode === 'follow' || mode === 'auto') ? '🔔 Following' : '🔔 Follow'; b.setAttribute('aria-label', mode === 'mute' ? 'Alerts muted for this thread. Tap to change.' : 'Alerts for this thread. Tap to change.'); }
+    b.auto = function () { if (!mode) { mode = 'auto'; lbl(); } };
     api('/api/community/alerts?follow=' + kind + '&id=' + encodeURIComponent(id)).then(function (r) { if (r.ok) { mode = r.data.mode; lbl(); } });
     b.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -1128,6 +1132,7 @@
       setInterval(loadAlerts, 120000);
       document.addEventListener('visibilitychange', function () { if (!document.hidden) loadAlerts(); });
     },
+    refreshTeam: function () { if (S.opts && S.me && S.me.isTeam) buildMod(); },
     route: function () {
       var h = location.hash.slice(1);
       if (h.indexOf('post-') === 0 && S.opts) openPost(h.slice(5));

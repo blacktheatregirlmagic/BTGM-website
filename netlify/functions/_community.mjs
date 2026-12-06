@@ -204,19 +204,35 @@ export async function linkPreview(raw) {
   const video = videoOf(first.href);
   const out = { url: first.href, site: first.hostname.replace(/^www\./, ""), title: "", description: "", image: video?.image || "", video };
   let url = first;
+  // YouTube and Vimeo block plain page fetches but answer oEmbed with the title
+  if (video) {
+    const oe = /vimeo/i.test(video.provider || "") ? `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(first.href)}`
+      : /youtube/i.test(video.provider || "") ? `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(first.href)}` : "";
+    if (oe) {
+      try {
+        const r = await fetch(oe, { signal: AbortSignal.timeout(4000) });
+        if (r.ok) { const d = await r.json(); out.title = decode(d.title || ""); out.site = d.provider_name || out.site; if (!out.image && d.thumbnail_url) out.image = d.thumbnail_url; }
+      } catch {}
+      if (out.title) return { ...out, title: out.title.slice(0, 200) };
+    }
+  }
   try {
     for (let hop = 0; hop < 4; hop++) {
       const res = await fetch(url.href, {
         redirect: "manual",
         signal: AbortSignal.timeout(4500),
-        headers: { "User-Agent": "Mozilla/5.0 (compatible; BTGMLinkPreview/1.0; +https://blacktheatregirlmagic.com)", Accept: "text/html" },
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 BTGMLinkPreview/1.1",
+          Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9",
+        },
       });
       if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
         url = await safeUrl(new URL(res.headers.get("location"), url).href);
         if (!url) return out;
         continue;
       }
-      if (!res.ok || !/html/i.test(res.headers.get("content-type") || "")) return out;
+      if (!res.ok || !/html/i.test(res.headers.get("content-type") || "")) { console.error("preview", url.hostname, res.status, res.headers.get("content-type")); break; }
       const reader = res.body.getReader();
       let html = "", got = 0;
       while (got < 400_000) {

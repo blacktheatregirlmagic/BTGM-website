@@ -1,7 +1,7 @@
 // Alerts (the bell), push subscriptions, notification settings and the follow/mute bell on items.
 // GET  /api/community/alerts                  latest alerts, unread count, her settings
 // GET  /api/community/alerts?latest=1         what the phone notification should say
-// GET  /api/community/alerts?follow=post|posting&id=   her bell on one item: follow | mute | ""
+// GET  /api/community/alerts?follow=post|posting&id=   her bell on one item: follow | mute | auto | ""
 // POST /api/community/alerts { subscribe: PushSubscription } | { unsubscribe: endpoint }
 // POST /api/community/alerts { read: true }   mark all read
 // POST /api/community/alerts { prefs }        save notification settings
@@ -10,7 +10,7 @@
 // POST /api/community/alerts { tz }           her phone's time zone, for quiet hours
 import { json, sameSite, readBody, updateMember } from "./_members.mjs";
 import { q, who, isUuid, toUuid, regionsOf } from "./_community.mjs";
-import { pushOn, prefsOf, cleanPrefs, presetValues, localParts, tryPush, WORK_TYPES, PUSHES_PER_HOUR } from "./_notify.mjs";
+import { pushOn, prefsOf, cleanPrefs, presetValues, localParts, tryPush, followersOf, WORK_TYPES, PUSHES_PER_HOUR } from "./_notify.mjs";
 
 const PUSH_HOSTS = /(^|\.)(googleapis\.com|mozilla\.com|mozaws\.net|push\.apple\.com|notify\.windows\.com|push\.services\.mozilla\.com)$/i;
 
@@ -51,7 +51,10 @@ export default async (req) => {
         const id = fk === "posting" ? toUuid(u.searchParams.get("id")) : u.searchParams.get("id");
         if (!["post", "posting"].includes(fk) || !isUuid(id)) return json({ error: "Bad request" }, 400, cookies);
         const [row] = await q(`/rest/v1/community_follows?member_id=eq.${me.id}&target_kind=eq.${fk}&target_id=eq.${id}&select=mode`);
-        return json({ mode: row?.mode || "" }, 200, cookies);
+        if (row?.mode) return json({ mode: row.mode }, 200, cookies);
+        // No bell choice: she still follows automatically once she comments, taps Interested or RSVPs
+        const { followers } = await followersOf(fk, id);
+        return json({ mode: followers.includes(me.id) ? "auto" : "" }, 200, cookies);
       }
       const items = await q(`/rest/v1/community_notifications?member_id=eq.${me.id}&select=id,text,url,read_at,created_at&order=created_at.desc&limit=40`);
       return json({
