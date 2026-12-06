@@ -2,9 +2,8 @@
 // Two forms are handled:
 //   "future-members": the parent or guardian is added to the Future Members (guardians) group in Sender,
 //     which starts the "Welcome to Future Members" automation.
-//   "first-in-line": the person is added to the Sender group named by SENDER_FIRST_IN_LINE_GROUP, for the
-//     Feb 1, 2027 "BTGM is accepting new members" email. No automation is started. If that variable is
-//     not set, the sign-up stays in Netlify Forms only.
+//   "first-in-line": the person is added to the Sender group "First in line (Feb 1)", for the
+//     Feb 1, 2027 "BTGM is accepting new members" email. No automation is started.
 //
 // Guardrails: only the guardian's name and email go to Sender. Student details stay in Netlify Forms,
 // and BTGM never emails students.
@@ -12,9 +11,10 @@
 // Netlify environment variables:
 //   SENDER_API_TOKEN            the Sender API access token (secret)
 //   SENDER_FUTURE_MEMBERS_GROUP optional, the Sender group ID; defaults to Future Members (guardians)
-//   SENDER_FIRST_IN_LINE_GROUP  the Sender group ID for "First in line (Feb 1)"
+//   SENDER_FIRST_IN_LINE_GROUP  optional, the Sender group ID; defaults to First in line (Feb 1)
 
 const DEFAULT_GROUP = "bYnGPK"; // Sender group "Future Members (guardians)"
+const FIRST_IN_LINE_GROUP = "egGvLY"; // Sender group "First in line (Feb 1)"
 const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 export default async (req) => {
@@ -78,9 +78,9 @@ async function firstInLine(payload) {
   if (!isEmail(email)) return new Response("No email");
   if (String(data.consent || "") !== "Yes") return new Response("No consent");
   const token = Netlify.env.get("SENDER_API_TOKEN");
-  const group = Netlify.env.get("SENDER_FIRST_IN_LINE_GROUP");
+  const group = Netlify.env.get("SENDER_FIRST_IN_LINE_GROUP") || FIRST_IN_LINE_GROUP;
   if (!token || !group) {
-    console.log("first-in-line: Sender group not set, kept in Netlify Forms only", payload.id);
+    console.error("first-in-line: SENDER_API_TOKEN is not set, kept in Netlify Forms only", payload.id);
     return new Response("Kept in Netlify Forms");
   }
   const res = await fetch("https://api.sender.net/v2/subscribers", {
