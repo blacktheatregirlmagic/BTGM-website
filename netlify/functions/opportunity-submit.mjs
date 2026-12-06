@@ -14,7 +14,7 @@
 //     until BTGM ticks Verified (that last part is enforced in opportunities.mjs)
 import { randomBytes } from "node:crypto";
 import { notion, settings, richText, json } from "./_notion.mjs";
-import { sendEmail } from "./_members.mjs";
+import { sendEmail, sb } from "./_members.mjs";
 import { teamAlert } from "./_notify.mjs";
 
 const TYPES = ["Audition", "Submission", "Gig", "Job", "Other"];
@@ -130,7 +130,11 @@ export default async (req) => {
     if (v("link")) props.Link = { url: v("link").slice(0, 1000) };
     if (v("orgWebsite")) props["Organization website"] = { url: v("orgWebsite").slice(0, 1000) };
     const made = await notion("pages", "POST", { parent: { database_id: db }, properties: props });
-    await teamAlert(`New posting to review: ${v("title").replace(/[\r\n]+/g, " ").slice(0, 120)}`, "https://app.notion.com/p/418afbf0688581018c4eef62c73cca89");
+    // Team alert right away, and marked as seen so the 15-minute alert job doesn't send a second one
+    if (made?.id) {
+      await teamAlert(`New posting to review: ${v("title").replace(/[\r\n]+/g, " ").slice(0, 120)}`, "https://app.notion.com/p/418afbf0688581018c4eef62c73cca89");
+      await sb(`/rest/v1/community_seen`, { method: "POST", body: { id: `pending-${made.id}`, state: {} }, headers: { Prefer: "resolution=ignore-duplicates,return=minimal" } }).catch(() => {});
+    }
     // The poster cannot see the members' board, so she gets a private link to her own posting.
     // A failed email must not fail the posting.
     let emailed = false;

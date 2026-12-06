@@ -11,7 +11,10 @@ import { sb } from "./_members.mjs";
 import { loadPostings } from "./opportunities.mjs";
 import { INDEXES } from "./member-resources.mjs";
 import { NATIONAL_REGIONS } from "./_community.mjs";
-import { alertMembers, prefsOf, deliver, tryPush, followersOf, localParts, WORK_TYPES } from "./_notify.mjs";
+import { alertMembers, prefsOf, deliver, tryPush, followersOf, localParts, teamAlert, WORK_TYPES } from "./_notify.mjs";
+import { notion, settings, text } from "./_notion.mjs";
+
+export const REVIEW_URL = "https://app.notion.com/p/418afbf0688581018c4eef62c73cca89";
 
 async function q(path, opts = {}) {
   const r = await sb(path, opts);
@@ -68,7 +71,7 @@ export default async () => {
   try {
     const seenRows = await q(`/rest/v1/community_seen?select=id,state,first_seen&limit=10000`);
     const seen = new Map(seenRows.map((r) => [r.id, r]));
-    const seeding = !seenRows.length;
+    const seeding = !seenRows.some((r) => !r.id.startsWith("pending-"));
     const { items } = await loadPostings();
     const members = await alertMembers();
     const memberById = new Map(members.map((m) => [m.id, m]));
@@ -115,6 +118,24 @@ export default async () => {
         for (let i = 0; i < out.length; i++) if (!taken.has(out[i].memberId)) { taken.add(out[i].memberId); round.push(out.splice(i--, 1)[0]); }
         await deliver(round, null, { members });
       }
+    }
+
+    // 2b: new postings waiting for review, from any source: the posting form, the auditions@ inbox
+    // routine, or added in Notion by hand. One team alert each; the form marks its own as seen.
+    try {
+      const since = new Date(Date.now() - 3 * 86400000).toISOString();
+      const pend = await notion(`databases/${settings().db}/query`, "POST", {
+        filter: { and: [{ property: "Status", select: { equals: "Pending" } }, { timestamp: "created_time", created_time: { on_or_after: since } }] },
+        page_size: 50,
+      });
+      for (const r of pend.results || []) {
+        const key = `pending-${r.id}`;
+        if (seen.has(key)) continue;
+        await q(`/rest/v1/community_seen`, { method: "POST", body: { id: key, state: {} }, headers: { Prefer: "resolution=ignore-duplicates,return=minimal" } });
+        if (!seeding) await teamAlert(`New posting to review: ${short(text(r.properties["Title"]) || "Untitled")}`, REVIEW_URL);
+      }
+    } catch (err) {
+      console.error("review queue alerts", err.message);
     }
 
     // 3: New in the Registry
