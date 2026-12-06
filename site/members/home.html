@@ -125,7 +125,8 @@ form,fieldset,section,div,li,figure{min-width:0}
 .mtabs a:hover{color:#FFFFFF}
 .mtabs .mt-n{font-size:11px;line-height:14px;background:#F0544F;color:#FFFFFF;border-radius:999px;padding:0 6px;margin-left:4px}
 #space[data-tab] [data-tab]{display:none}
-#space[data-tab="board"] [data-tab="board"],#space[data-tab="resources"] [data-tab="resources"],#space[data-tab="invite"] [data-tab="invite"],#space[data-tab="team"] [data-tab="team"]{display:flex}
+#space[data-tab="feed"] [data-tab="feed"],#space[data-tab="board"] [data-tab="board"],#space[data-tab="resources"] [data-tab="resources"],#space[data-tab="referrals"] [data-tab="referrals"],#space[data-tab="profile"] [data-tab="profile"],#space[data-tab="team"] [data-tab="team"]{display:flex}
+@media (max-width:760px){.mtabs a{font-size:11px}.mtabs a svg{width:20px;height:20px}}
 #space [data-tab][hidden]{display:none!important}
 @media (max-width:760px){
 .mtabs{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid #2A2A2A;padding-bottom:env(safe-area-inset-bottom)}
@@ -187,6 +188,7 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 @media (max-width:760px){#ob-filters{margin:0 -18px;padding:0 18px 4px;scrollbar-width:none}#ob-filters::-webkit-scrollbar{display:none}}
 .rs-sub{font-weight:600;font-size:13px;letter-spacing:.2em;color:#ECBF31;text-transform:uppercase}
 </style>
+<link rel="stylesheet" href="/members/community.css">
 </head>
 <body>
 <div style="background: #000000; color: #EDEAE3">
@@ -196,7 +198,7 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 <a href="/" style="color: #FFFFFF; text-decoration: none; font-weight: 400; font-size: 16px; padding: 10px 16px; border: 1px solid #8A857A; border-radius: 999px; white-space: nowrap">&larr; Back to home</a>
 </div>
 </header>
-<nav class="mtabs" id="mtabs" aria-label="Member space" hidden><div class="mtabs-in"><a href="#board" data-go="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Opportunities</span></a><a href="#resources" data-go="resources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h6"/></svg><span>Resources</span></a><a href="#invite" data-go="invite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M19 8v6M16 11h6"/></svg><span>Invite</span></a><a href="#team" data-go="team" id="tab-team" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg><span>Team<b class="mt-n" id="tab-team-n" hidden></b></span></a></div></nav>
+<nav class="mtabs" id="mtabs" aria-label="Member space" hidden><div class="mtabs-in"><a href="#feed" data-go="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Feed</span></a><a href="#board" data-go="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Opportunities</span></a><a href="#resources" data-go="resources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h6"/></svg><span>Resources</span></a><a href="#referrals" data-go="referrals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M10 9.5 6.5 14.5M14 9.5l3.5 5"/></svg><span>Referrals</span></a><a href="#profile" data-go="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></a><a href="#team" data-go="team" id="tab-team" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg><span>Team<b class="mt-n" id="tab-team-n" hidden></b></span></a></div></nav>
 <main>
 <div class="mb-wrap">
 
@@ -206,10 +208,14 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 <h1 class="mb-h1" id="hello">Welcome</h1>
 <p class="mb-label" id="mlabel" hidden></p>
 </div>
-<button class="mb-ghost" id="signout" type="button">Sign out</button>
+<div style="display:flex;gap:10px;align-items:center"><button class="cm-bell" id="cm-bell" type="button" aria-label="Alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b hidden></b></button><button class="mb-ghost" id="signout" type="button">Sign out</button></div>
 </div>
 <p class="ob-msg" id="load-msg" role="status">Loading your member space...</p>
 <div id="space" hidden style="display:flex;flex-direction:column;gap:24px;width:100%">
+
+<section id="feed-sec" data-tab="feed" aria-label="Feed" style="flex-direction:column;width:100%"><div id="cm-feed" class="cm"><p class="ob-note">Loading the Feed...</p></div></section>
+
+<section class="ob-form" id="cm-mod" data-tab="team" hidden aria-label="Community reports"></section>
 
 <section class="ob-form" id="team" data-tab="team" hidden aria-labelledby="team-h">
 <p class="ob-tag">BTGM team only</p>
@@ -341,17 +347,26 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 <section class="ob-form" id="resources" data-tab="resources" aria-labelledby="res-h" style="scroll-margin-top:16px">
 <p class="ob-tag">Members only</p>
 <h2 class="mb-h2" id="res-h">Member resources</h2>
-<p class="ob-desc">BTGM's resource registry and extras for members. The public list is on <a href="/resources">Resources</a>. BTGM takes no money from anyone we list.</p>
+<p class="ob-desc">Guides and extras for members. The public list is on <a href="/resources">Resources</a>. People members recommend are under <a href="#referrals">Referrals</a>.</p>
+<div id="res-body" style="display:flex;flex-direction:column;gap:18px;width:100%"></div>
+<p class="ob-msg" id="res-msg" role="status" hidden></p>
+</section>
+
+<section class="ob-form" id="referrals" data-tab="referrals" aria-labelledby="ref-h" style="scroll-margin-top:16px">
+<p class="ob-tag">Members only</p>
+<h2 class="mb-h2" id="ref-h">Referral Network</h2>
+<p class="ob-desc">The BTGM resource registry: people members recommend. BTGM takes no money from anyone we list.</p>
 <div class="mb-actions">
 <a class="ob-btn" href="/refer">Recommend someone</a>
 <a class="mb-ghost" href="/registry/apply" style="text-decoration:none;display:inline-flex;align-items:center">Apply or update a listing</a>
 </div>
 <p class="ob-note"><a href="/registry/report">Had a bad experience with someone in our registry? Tell us here.</a></p>
-<div id="res-body" style="display:flex;flex-direction:column;gap:18px;width:100%"></div>
-<p class="ob-msg" id="res-msg" role="status" hidden></p>
+<div id="ref-body" style="display:flex;flex-direction:column;gap:18px;width:100%"></div>
 </section>
 
-<section class="ob-form" id="invite-sec" data-tab="invite" aria-labelledby="inv-h">
+<section id="profile-sec" data-tab="profile" aria-label="Profile" style="flex-direction:column;width:100%"><div id="cm-profile" class="cm"></div></section>
+
+<section class="ob-form" id="invite-sec" data-tab="profile" aria-labelledby="inv-h">
 <h2 class="mb-h2" id="inv-h">Bring someone in</h2>
 <p class="ob-note" id="inv-left"></p>
 <ul class="mb-list" id="inv-sent"></ul>
@@ -386,7 +401,7 @@ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls)
 async function loadResources() {
   const r = await api('/api/member/resources');
   if (!r.ok) { say($('res-msg'), r.data.error || 'Member resources are not available right now.', false); return; }
-  const d = r.data, box = $('res-body'); box.replaceChildren();
+  const d = r.data, refBox = $('ref-body'), resBox = $('res-body'); refBox.replaceChildren(); resBox.replaceChildren(); let box = refBox;
   const link = (href, text) => { const a = el('a', '', text); a.href = href; return a; };
   const block = (id, title, blurb) => {
     const sec = el('div', 'mb-row'); sec.id = 'res-' + id; sec.style.scrollMarginTop = '16px';
@@ -394,7 +409,6 @@ async function loadResources() {
     if (blurb) sec.append(el('span', '', blurb));
     box.append(sec); return sec;
   };
-  box.append(el('p', 'rs-sub', 'BTGM resource registry'));
   for (const ix of d.indexes) {
     const sec = block(ix.id, ix.title, ix.blurb);
     if (!ix.entries.length) {
@@ -413,7 +427,7 @@ async function loadResources() {
     }
     sec.append(ul);
   }
-  box.append(el('p', 'rs-sub', 'More for members'));
+  box = resBox;
   for (const m of d.more) {
     const sec = block(m.id, m.title, m.blurb);
     if (m.items.length) { const ul = el('ul', ''); ul.style.paddingLeft = '22px'; for (const t of m.items) ul.append(el('li', '', t)); sec.append(ul); }
@@ -424,15 +438,20 @@ async function loadResources() {
   if (location.hash.indexOf('#res') === 0 && location.hash !== '#resources') { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
 }
 
-const TABS = ['board', 'resources', 'invite', 'team'];
+const TABS = ['feed', 'board', 'resources', 'referrals', 'profile', 'team'];
 function tabFromHash() {
   const h = location.hash.slice(1);
   if (TABS.includes(h)) return h;
+  const node = h && /^[\w-]+$/.test(h) ? document.getElementById(h) : null;
+  if (node && node.closest('#space [data-tab]')) return node.closest('#space [data-tab]').dataset.tab;
+  if (h === 'invite') return 'profile';
+  if (h.indexOf('res-') === 0) return 'referrals';
   if (h.indexOf('res') === 0) return 'resources';
-  return 'board';
+  if (h.indexOf('posting-') === 0) return 'board';
+  return 'feed';
 }
 function showTab(t, scroll) {
-  if (t === 'team' && $('tab-team').hidden) t = 'board';
+  if (t === 'team' && $('tab-team').hidden) t = 'feed';
   $('space').dataset.tab = t;
   for (const a of document.querySelectorAll('#mtabs a')) {
     if (a.dataset.go === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -445,16 +464,25 @@ document.getElementById('mtabs').addEventListener('click', (e) => {
   history.replaceState(null, '', '#' + a.dataset.go);
   showTab(a.dataset.go, true);
 });
-window.addEventListener('hashchange', () => showTab(tabFromHash(), false));
+window.addEventListener('hashchange', () => {
+  showTab(tabFromHash(), false);
+  const h = location.hash.slice(1);
+  if (h.indexOf('posting-') === 0 && window.BTGMBoard) window.BTGMBoard.open(h.slice(8));
+  else if (h.indexOf('res-') === 0) { const t = document.getElementById(h); if (t) t.scrollIntoView(); }
+  else if (window.BTGMCommunity) window.BTGMCommunity.route();
+});
 
 async function load() {
   const r = await api('/api/member/me');
   if (r.status === 401) { location.replace('/members'); return; }
   if (!r.ok) { say($('load-msg'), r.data.error || 'We could not load your member space. Please refresh.', false); return; }
   const d = r.data;
+  try { const next = localStorage.getItem('btgmNext'); if (next) { localStorage.removeItem('btgmNext'); if (/^\/members\/share\?/.test(next)) { location.replace(next); return; } } } catch (e) {}
   $('load-msg').hidden = true; $('space').hidden = false; $('mtabs').hidden = false;
   if (d.team) { $('tab-team').hidden = false; const n = d.team.pending.length; if (n) { $('tab-team-n').textContent = n; $('tab-team-n').hidden = false; } }
   showTab(tabFromHash(), false);
+  if (window.BTGMCommunity) window.BTGMCommunity.init(d.member);
+  if (location.hash.indexOf('#posting-') === 0 && window.BTGMBoard) window.BTGMBoard.open(location.hash.slice(9));
   loadResources();
   const first = (d.member.name || '').trim().split(/\s+/)[0];
   $('hello').textContent = first ? 'Welcome, ' + first : 'Welcome';
@@ -690,6 +718,7 @@ document.getElementById('ob-fmore').addEventListener('click', () => setTimeout((
 }, 0));
 
 </script>
+<script src="/members/community.js"></script>
 <script src="/opportunities/board.js"></script>
 <footer style="background: #000000; border-top: 1px solid #2A2A2A">
 <div class="r102837" style="max-width: 1160px; margin: 0 auto; padding: 18px 32px 0; display: flex; flex-direction: column; gap: 4px">

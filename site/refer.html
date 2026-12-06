@@ -193,5 +193,10 @@ fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlenco
 </div>
 </footer>
 </div>
+<script>
+// Filled in from "Share to BTGM": /refer?link=...
+(function () { var link = new URLSearchParams(location.search).get('link'), f = document.getElementById('referral');
+  if (!f || !link || !/^https?:\/\//i.test(link)) return; f.elements.link.value = link.slice(0, 500); f.scrollIntoView(); })();
+</script>
 </body>
 </html>

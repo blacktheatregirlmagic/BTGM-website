@@ -1,0 +1,233 @@
+// The members-only Feed.
+// GET  /api/community/feed?channel=all|<id>&scope=mine|others|all|region:<Region>&before=<iso>
+//        member posts, newest first, plus (in the All view) Opportunity Board and registry cards.
+// GET  /api/community/feed?post=<id>          one post, for alert links
+// POST /api/community/feed { channel, body, link, media, bg, reshare_of }   new post
+// POST /api/community/feed { delete: id }      remove her own post (the team can remove any)
+// POST /api/community/feed { suggest }         suggest a new channel (emails the team)
+import { json, sameSite, readBody, sendEmail, isEmail, oneLine } from "./_members.mjs";
+import {
+  q, insert, who, canPost, clean, isUuid, regionsOf, quoteList, authors, authorCard, signedUrls, cleanMedia,
+  mediaPaths, removeFiles, linkPreview, firstUrl, REACTIONS, BGS, NATIONAL_REGIONS, REGIONS,
+} from "./_community.mjs";
+import { loadPostings } from "./opportunities.mjs";
+import { INDEXES } from "./member-resources.mjs";
+
+const PAGE = 20;
+const CARD_DAYS = 30;
+const etDay = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+const REGIONAL_CHANNELS = ["come-see-me", "classes"];
+
+// Which region view an item belongs in. national items show in every view.
+function inScope(regions, national, scope, mine) {
+  if (scope === "all") return true;
+  if (scope.startsWith("region:")) return national || regions.includes(scope.slice(7));
+  const hit = regions.some((r) => mine.includes(r));
+  if (scope === "mine") return national || hit || !mine.length;
+  if (scope === "others") return !national && !hit;
+  return true;
+}
+
+export async function enrichPosts(rows, me) {
+  if (!rows.length) return [];
+  const ids = rows.map((r) => r.id);
+  const reshareIds = rows.map((r) => r.reshare_of).filter(isUuid);
+  const originals = reshareIds.length
+    ? await q(`/rest/v1/community_posts?id=in.(${reshareIds.join(",")})&select=*`)
+    : [];
+  const all = [...rows, ...originals];
+  const people = await authors(all.map((r) => r.member_id));
+  const [reacts, comments] = await Promise.all([
+    q(`/rest/v1/community_reactions?post_id=in.(${ids.join(",")})&select=post_id,member_id,kind`),
+    q(`/rest/v1/community_comments?target_kind=eq.post&target_id=in.(${ids.join(",")})&hidden=eq.false&select=target_id`),
+  ]);
+  const photos = [...people.values()].map((m) => m.profile?.photo?.v);
+  const urls = await signedUrls([...mediaPaths(all), ...photos]);
+  const shape = (r) => ({
+    kind: "post",
+    id: r.id,
+    channel: r.channel_id,
+    at: r.created_at,
+    author: authorCard(people.get(r.member_id), urls),
+    mine: r.member_id === me.id,
+    body: r.body,
+    bg: r.bg,
+    link: r.link_preview || (r.link_url ? { url: r.link_url, site: "", title: "", image: "" } : null),
+    media: (r.media || []).map((m) => ({ ...m, url: urls[m.path] || null })),
+    pinned: r.pinned,
+    hidden: r.hidden,
+    region: r.region,
+  });
+  const byId = new Map(originals.map((o) => [o.id, o]));
+  return rows.map((r) => {
+    const out = shape(r);
+    const counts = Object.fromEntries(REACTIONS.map((k) => [k, 0]));
+    const mineR = [];
+    for (const x of reacts) if (x.post_id === r.id) { counts[x.kind]++; if (x.member_id === me.id) mineR.push(x.kind); }
+    out.reactions = counts;
+    out.myReactions = mineR;
+    out.comments = comments.filter((c) => c.target_id === r.id).length;
+    if (r.reshare_of) {
+      const o = byId.get(r.reshare_of);
+      out.reshare = o && (!o.hidden || me.is_team) ? shape(o) : { removed: true };
+    }
+    return out;
+  });
+}
+
+function postingCard(it) {
+  return {
+    kind: "posting", id: it.id, at: it.posted, title: it.title, organization: it.organization, type: it.type,
+    pay: [it.compensation && it.compensation !== "Not stated" ? it.compensation : "", it.payDetails].filter(Boolean).join(", "),
+    badges: it.badges || [], regions: it.regions || [], deadline: it.deadline || "", featured: !!it.featured,
+    paid: it.compensation === "Paid",
+  };
+}
+
+async function cards(scope, mine, before, after) {
+  const since = Date.now() - CARD_DAYS * 86400000;
+  const inWindow = (t) => {
+    const ms = Date.parse(t);
+    return ms >= since && (!before || ms < Date.parse(before)) && (!after || ms >= Date.parse(after));
+  };
+  const out = [];
+  try {
+    const { items } = await loadPostings();
+    const list = items.filter((it) => it.posted && inWindow(it.posted)).filter((it) => {
+      const regions = it.regions || [];
+      const national = !regions.length || regions.some((r) => NATIONAL_REGIONS.includes(r)) || it.type === "Submission";
+      return inScope(regions, national, scope, mine);
+    });
+    // Several landing the same day in the same region become one stacked card. Paid work leads.
+    const groups = new Map();
+    for (const it of list) {
+      const key = `${etDay(it.posted)}|${(it.regions || [])[0] || "National"}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(postingCard(it));
+    }
+    for (const [key, g] of groups) {
+      g.sort((a, b) => (b.paid - a.paid) || (b.featured - a.featured));
+      if (g.length === 1) out.push(g[0]);
+      else {
+        const region = key.split("|")[1];
+        out.push({ kind: "postings", id: `g-${key}`, at: g.map((x) => x.at).sort().pop(), region, items: g });
+      }
+    }
+  } catch (err) {
+    console.error("feed postings", err.message);
+  }
+  for (const ix of INDEXES) {
+    for (const e of ix.entries || []) {
+      if (!e.added || !inWindow(`${e.added}T12:00:00-05:00`)) continue;
+      const regions = e.regions || [];
+      if (!inScope(regions, !regions.length, scope, mine)) continue;
+      out.push({ kind: "registry", id: `r-${ix.id}-${e.name}`, at: `${e.added}T12:00:00-05:00`, index: ix.title, indexId: ix.id, name: e.name, what: e.what || "", city: e.city || "", regions });
+    }
+  }
+  return out;
+}
+
+export default async (req) => {
+  if (req.method !== "GET" && !sameSite(req)) return json({ error: "Bad request" }, 400);
+  let cookies = [];
+  try {
+    const s = await who(req);
+    if (!s) return json({ error: "Please sign in again." }, 401);
+    const { me } = s;
+    cookies = s.cookies;
+
+    if (req.method === "GET") {
+      const u = new URL(req.url);
+      const channels = await q(`/rest/v1/community_channels?select=id,name,blurb,kind,region,team_only&order=sort.asc`);
+      const hiddenF = me.is_team ? "" : "&hidden=eq.false";
+      const single = u.searchParams.get("post");
+      if (single) {
+        if (!isUuid(single)) return json({ error: "Not found" }, 404, cookies);
+        const rows = await q(`/rest/v1/community_posts?id=eq.${single}${hiddenF}&select=*`);
+        return json({ channels, items: await enrichPosts(rows, me) }, 200, cookies);
+      }
+      const channel = u.searchParams.get("channel") || "all";
+      const scope = u.searchParams.get("scope") || "all";
+      const before = u.searchParams.get("before") || "";
+      if (before && Number.isNaN(Date.parse(before))) return json({ error: "Bad request" }, 400, cookies);
+      const mine = regionsOf(me);
+      let f = hiddenF;
+      if (channel !== "all") {
+        if (!channels.some((c) => c.id === channel)) return json({ error: "No such channel" }, 404, cookies);
+        f += `&channel_id=eq.${encodeURIComponent(channel)}`;
+      }
+      if (scope === "mine" && mine.length) f += `&or=(region.is.null,region.in.(${encodeURIComponent(quoteList(mine))}))`;
+      else if (scope === "others") f += mine.length ? `&region=not.is.null&region=not.in.(${encodeURIComponent(quoteList(mine))})` : "&region=not.is.null";
+      else if (scope.startsWith("region:") && REGIONS.includes(scope.slice(7))) f += `&or=(region.is.null,region.eq.${encodeURIComponent(quoteList([scope.slice(7)]))})`;
+      const firstPage = !before && scope !== "others";
+      const pinned = firstPage ? await q(`/rest/v1/community_posts?pinned=eq.true${f}&select=*&order=created_at.desc&limit=5`) : [];
+      const rows = await q(`/rest/v1/community_posts?pinned=eq.false${f}${before ? `&created_at=lt.${encodeURIComponent(before)}` : ""}&select=*&order=created_at.desc&limit=${PAGE + 1}`);
+      const more = rows.length > PAGE;
+      const page = rows.slice(0, PAGE);
+      let items = await enrichPosts([...pinned, ...page], me);
+      if (channel === "all") {
+        const after = more ? page[page.length - 1].created_at : "";
+        const extra = await cards(scope, mine, before, after);
+        const pins = items.filter((x) => x.pinned);
+        items = [...pins, ...[...items.filter((x) => !x.pinned), ...extra].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))];
+      }
+      const next = more ? page[page.length - 1].created_at : "";
+      return json({ channels, items, next, myRegions: mine }, 200, cookies);
+    }
+
+    if (req.method !== "POST") return json({ error: "Use GET or POST" }, 405, cookies);
+    const f = await readBody(req);
+
+    if (f.suggest) {
+      const idea = clean(f.suggest, 300);
+      if (idea.length < 3) return json({ error: "Tell us the channel you'd like." }, 400, cookies);
+      const team = (process.env.BTGM_TEAM_EMAIL || "admin@blacktheatregirlmagic.com").trim();
+      if (isEmail(team)) await sendEmail(team, "Channel suggestion from a BTGM member", `${oneLine(me.name) || me.email} suggested a Feed channel:\n\n${idea}\n\nAdd it in the Team tab if it's a yes.`, me.email);
+      return json({ ok: true }, 200, cookies);
+    }
+
+    if (f.delete) {
+      if (!isUuid(f.delete)) return json({ error: "Bad request" }, 400, cookies);
+      const [row] = await q(`/rest/v1/community_posts?id=eq.${f.delete}&select=id,member_id,media`);
+      if (!row) return json({ ok: true }, 200, cookies);
+      if (row.member_id !== me.id && !me.is_team) return json({ error: "You can only remove your own posts." }, 403, cookies);
+      const kids = await q(`/rest/v1/community_comments?target_kind=eq.post&target_id=eq.${row.id}&select=media`);
+      await removeFiles([...mediaPaths([row]), ...mediaPaths(kids)]).catch((err) => console.error(err));
+      await q(`/rest/v1/community_comments?target_kind=eq.post&target_id=eq.${row.id}`, { method: "DELETE" });
+      await q(`/rest/v1/community_posts?id=eq.${row.id}`, { method: "DELETE" });
+      return json({ ok: true }, 200, cookies);
+    }
+
+    const blocked = canPost(me);
+    if (blocked) return json({ error: blocked }, 403, cookies);
+    const [ch] = await q(`/rest/v1/community_channels?id=eq.${encodeURIComponent(String(f.channel || ""))}&select=*`);
+    if (!ch) return json({ error: "Pick a channel for your post." }, 400, cookies);
+    if (ch.team_only && !me.is_team) return json({ error: "Only the BTGM team posts in Announcements." }, 403, cookies);
+    const body = clean(f.body, 3000);
+    const media = cleanMedia(f.media, me.id);
+    const reshare = isUuid(f.reshare_of) ? f.reshare_of : null;
+    if (reshare) {
+      const [o] = await q(`/rest/v1/community_posts?id=eq.${reshare}&hidden=eq.false&select=id,reshare_of`);
+      if (!o) return json({ error: "That post isn't available to share." }, 404, cookies);
+      if (o.reshare_of) return json({ error: "Share the original post instead." }, 400, cookies);
+    }
+    const link = !reshare ? firstUrl(f.link) || firstUrl(body) : "";
+    if (!body && !media.length && !link && !reshare) return json({ error: "Write something, or add a photo or link." }, 400, cookies);
+    const preview = link ? await linkPreview(link) : null;
+    const bg = BGS.includes(f.bg) && body.length <= 130 && !media.length && !link && !reshare ? f.bg : null;
+    let region = null;
+    if (ch.kind === "city") region = ch.region;
+    else if (REGIONAL_CHANNELS.includes(ch.id)) region = me.profile?.home_region?.v || null;
+    const row = await insert("community_posts", {
+      channel_id: ch.id, member_id: me.id, body, bg, media, region, reshare_of: reshare,
+      link_url: preview ? preview.url : null, link_preview: preview,
+    });
+    const [item] = await enrichPosts([row], me);
+    return json({ ok: true, item }, 200, cookies);
+  } catch (err) {
+    console.error(err);
+    return json({ error: "The Feed isn't available right now. Please try again in a minute." }, 503, cookies);
+  }
+};
+
+export const config = { path: "/api/community/feed" };

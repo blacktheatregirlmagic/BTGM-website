@@ -1,0 +1,966 @@
+// BTGM Community: the Feed, channels, posting threads, member profiles, alerts and moderation.
+// Brief: Notion "BTGM Community: Feature Brief (approved Dec 6, 2026)". Loaded by /members/home.
+// home.html calls BTGMCommunity.init(me) once the member is signed in.
+(function () {
+  'use strict';
+  var S = { me: null, channels: [], myRegions: [], profile: null, opts: null, guidelines: true, muted: null,
+    feed: { channel: 'all', view: 'mine', next: '', phase: 'mine', busy: false, done: false }, alerts: null };
+  var CROWN = '/assets/app/icon-192.png';
+  var VIS_LABEL = { team: 'Only me and the BTGM team', regions: 'Members in my regions', all: 'All members' };
+  var REACT = [['applause', '👏', 'Applause'], ['crown', '👑', 'Crown'], ['heart', '❤️', 'Heart']];
+  var BGS = ['lavender', 'mint', 'gold', 'night'];
+
+  // ---- small helpers -------------------------------------------------------------
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function btn(cls, text, fn, label) { var b = el('button', cls, text); b.type = 'button'; if (label) b.setAttribute('aria-label', label); if (fn) b.addEventListener('click', fn); return b; }
+  function api(path, body) {
+    var o = body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+    return fetch(path, o).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; }); })
+      .catch(function () { return { ok: false, status: 0, data: { error: 'You seem to be offline. Please try again.' } }; });
+  }
+  function say(node, text, good) { node.textContent = text; node.style.color = good ? '#5DBB6B' : '#F0544F'; node.hidden = !text; }
+  function ago(t) {
+    var s = (Date.now() - Date.parse(t)) / 1000;
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.floor(s / 60) + 'm';
+    if (s < 86400) return Math.floor(s / 3600) + 'h';
+    if (s < 604800) return Math.floor(s / 86400) + 'd';
+    return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+  function initials(n) { return String(n || '?').trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ''; }).join('').toUpperCase(); }
+  function avatar(a, small) {
+    var b = btn('cm-av' + (small ? ' sm' : ''), '', function () { if (a.id) openProfile(a.id); }, 'Open ' + a.name + '’s profile');
+    if (a.photo) { var i = el('img'); i.src = a.photo; i.alt = ''; i.loading = 'lazy'; b.append(i); } else b.textContent = initials(a.name);
+    return b;
+  }
+  // Text with links made clickable. Never inserts HTML.
+  function richText(node, s) {
+    var re = /https?:\/\/[^\s<>"']+/gi, last = 0, m;
+    s = String(s || '');
+    while ((m = re.exec(s))) {
+      var u = m[0].replace(/[),.;!?]+$/, '');
+      node.append(document.createTextNode(s.slice(last, m.index)));
+      var a = el('a', '', u); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; node.append(a);
+      last = m.index + u.length;
+    }
+    node.append(document.createTextNode(s.slice(last)));
+    return node;
+  }
+  function fadeIn(img) { if (img.complete) img.classList.add('in'); else img.addEventListener('load', function () { img.classList.add('in'); }); img.addEventListener('error', function () { img.classList.add('in'); }); }
+  function chanName(id) { var c = S.channels.find(function (x) { return x.id === id; }); return c ? c.name : ''; }
+  function sheet(title) {
+    var wrap = el('div', 'cm-sheet'), inner = el('div', 'cm-sheet-in');
+    wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true');
+    var close = function () { wrap.remove(); document.body.style.overflow = ''; };
+    inner.append(btn('cm-x', '×', close, 'Close'));
+    if (title) inner.append(el('h2', '', title));
+    wrap.append(inner);
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) close(); });
+    document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc); } });
+    document.body.append(wrap); document.body.style.overflow = 'hidden';
+    return { box: inner, close: close };
+  }
+
+  // ---- files: photos are resized on the phone before upload, so the Feed stays fast on cellular ----
+  function resize(file) {
+    return new Promise(function (res) {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type) && !/heic|heif/i.test(file.type)) return res({ blob: file, type: file.type, w: 0, h: 0 });
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function () {
+        var max = 1600, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+        var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u);
+        c.toBlob(function (b) { res({ blob: b || file, type: b ? 'image/jpeg' : file.type, w: c.width, h: c.height }); }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function () { URL.revokeObjectURL(u); res({ blob: file, type: file.type, w: 0, h: 0 }); };
+      img.src = u;
+    });
+  }
+  function upload(file, profilePhoto) {
+    return resize(file).then(function (r) {
+      if (r.blob.size > 10 * 1024 * 1024) throw new Error(file.name + ' is over 10 MB.');
+      return api('/api/community/upload', { type: r.type, size: r.blob.size, profilePhoto: !!profilePhoto }).then(function (x) {
+        if (!x.ok) throw new Error(x.data.error || 'That file did not upload.');
+        return fetch(x.data.url, { method: 'PUT', body: r.blob, headers: { 'Content-Type': r.type, 'x-upsert': 'false', apikey: x.data.apikey } }).then(function (up) {
+          if (!up.ok) throw new Error(file.name + ' did not upload. Please try again.');
+          return { path: x.data.path, type: r.type, name: file.name, w: r.w, h: r.h, preview: URL.createObjectURL(r.blob) };
+        });
+      });
+    });
+  }
+  // A row of picked files with remove buttons. Returns { node, list, pick(accept), busy() }.
+  function attachments(msg) {
+    var list = [], pending = 0, node = el('div', 'cm-thumbs');
+    function draw() {
+      node.replaceChildren();
+      list.forEach(function (m, i) {
+        var t = el('div', 'cm-thumb');
+        if (/^image/.test(m.type)) { var im = el('img'); im.src = m.preview; im.alt = ''; t.append(im); } else t.append(el('span', '', 'PDF\n' + m.name));
+        t.append(btn('', '×', function () { list.splice(i, 1); draw(); }, 'Remove ' + m.name));
+        node.append(t);
+      });
+      for (var p = 0; p < pending; p++) node.append(el('div', 'cm-thumb', 'Uploading...'));
+    }
+    function pick(accept) {
+      var inp = el('input'); inp.type = 'file'; inp.accept = accept || 'image/*,application/pdf'; inp.multiple = true;
+      inp.addEventListener('change', function () {
+        var files = [].slice.call(inp.files, 0, 6 - list.length);
+        files.forEach(function (f) {
+          pending++; draw();
+          upload(f).then(function (m) { list.push(m); }).catch(function (e) { say(msg, e.message, false); }).then(function () { pending--; draw(); });
+        });
+      });
+      inp.click();
+    }
+    return { node: node, list: list, pick: pick, busy: function () { return pending > 0; }, clear: function () { list.length = 0; draw(); } };
+  }
+
+  // ---- gallery ------------------------------------------------------------------------
+  function gallery(imgs, start) {
+    var g = el('div', 'cm-gal'), top = el('div', 'cm-gal-top'), count = el('span', '', (start + 1) + ' of ' + imgs.length);
+    var close = function () { g.remove(); document.body.style.overflow = ''; };
+    top.append(count, btn('cm-x', '×', close, 'Close photos'));
+    var track = el('div', 'cm-gal-track');
+    imgs.forEach(function (m) { var f = el('figure'), i = el('img'); i.src = m.url; i.alt = m.name || 'Photo'; f.append(i); track.append(f); });
+    track.addEventListener('scroll', function () { count.textContent = (Math.round(track.scrollLeft / track.clientWidth) + 1) + ' of ' + imgs.length; });
+    g.append(top, track); document.body.append(g); document.body.style.overflow = 'hidden';
+    requestAnimationFrame(function () { track.scrollLeft = start * track.clientWidth; });
+    document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc); } });
+  }
+  function mediaBlock(media, onReportFile, mini) {
+    var frag = document.createDocumentFragment();
+    var imgs = media.filter(function (m) { return /^image/.test(m.type) && m.url; });
+    var docs = media.filter(function (m) { return m.type === 'application/pdf'; });
+    if (imgs.length) {
+      var n = Math.min(imgs.length, 3), grid = el('div', mini ? 'cm-mini' : 'cm-grid cm-g' + n);
+      imgs.slice(0, mini ? 6 : 3).forEach(function (m, i) {
+        var b = btn('', '', function () { gallery(imgs, i); }, 'Open photo ' + (i + 1) + ' of ' + imgs.length);
+        if (!mini && n === 1 && m.w && m.h) b.style.aspectRatio = Math.max(0.6, m.w / m.h);
+        var im = el('img'); im.src = m.url; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; fadeIn(im); b.append(im);
+        if (!mini && i === 2 && imgs.length > 3) b.append(el('span', 'cm-more', '+' + (imgs.length - 3)));
+        grid.append(b);
+      });
+      frag.append(grid);
+    }
+    if (docs.length) {
+      var box = el('div', 'cm-files');
+      docs.forEach(function (d) {
+        var row = el('div', 'cm-file'); row.append(el('span', 'pdf', 'PDF'));
+        if (d.url) { var a = el('a', '', d.name || 'Document'); a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; row.append(a); }
+        else row.append(el('span', '', d.name || 'Document'));
+        if (onReportFile) row.append(btn('cm-link', 'Report file', onReportFile));
+        box.append(row);
+      });
+      frag.append(box);
+    }
+    return frag;
+  }
+  function linkCard(l) {
+    if (!l || !l.url) return null;
+    var a = el('a', 'cm-lc'); a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    if (l.video && l.video.embed) {
+      var wrap = el('div', 'cm-lc-img');
+      if (l.image) { var im = el('img'); im.src = l.image; im.alt = ''; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer'; fadeIn(im); wrap.append(im); }
+      else { wrap.className = 'cm-lc-tile'; var ci = el('img'); ci.src = CROWN; ci.alt = ''; wrap.append(ci, el('b', '', l.video.provider + ' video')); wrap.style.position = 'relative'; }
+      var play = el('button', 'cm-play'); play.type = 'button'; play.setAttribute('aria-label', 'Play video'); play.append(el('span'));
+      play.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var f = el('iframe', 'cm-embed' + (/TikTok|Instagram/.test(l.video.provider) ? ' tall' : ''));
+        f.src = l.video.embed; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.title = l.title || 'Video';
+        f.referrerPolicy = 'strict-origin-when-cross-origin';
+        wrap.replaceWith(f);
+      });
+      wrap.append(play); a.append(wrap);
+    } else if (l.image) {
+      var w2 = el('div', 'cm-lc-img'), i2 = el('img'); i2.src = l.image; i2.alt = ''; i2.loading = 'lazy'; i2.referrerPolicy = 'no-referrer'; fadeIn(i2);
+      i2.addEventListener('error', function () { w2.replaceWith(tileFor(l)); });
+      w2.append(i2); a.append(w2);
+    } else a.append(tileFor(l));
+    var t = el('div', 'cm-lc-txt'); t.append(el('span', 'cm-lc-site', l.site || ''), el('span', 'cm-lc-title', l.title || l.url)); a.append(t);
+    return a;
+  }
+  function tileFor(l) { var t = el('div', 'cm-lc-tile'), i = el('img'); i.src = CROWN; i.alt = ''; t.append(i, el('b', '', l.title || l.site || 'Link')); return t; }
+
+  // ---- reports and moderation menus ------------------------------------------------------
+  function report(kind, id, file) {
+    var s = sheet(file ? 'Report this file' : 'Report this ' + kind);
+    s.box.append(el('p', 'cm-note', 'Tell the BTGM team what’s wrong. The member won’t be told who reported it.'));
+    var t = el('textarea'); t.maxLength = 500; t.placeholder = 'What happened? (optional)'; t.className = 'cm-sel'; t.style.minHeight = '90px'; t.style.width = '100%';
+    var msg = el('p', 'cm-msg'); msg.hidden = true;
+    var send = btn('cm-btn', 'Send report', function () {
+      send.disabled = true;
+      api('/api/community/report', { kind: kind, id: id, file: !!file, reason: t.value }).then(function (r) {
+        if (r.ok) { s.box.replaceChildren(btn('cm-x', '×', s.close, 'Close'), el('h2', '', 'Thank you'), el('p', 'cm-note', 'The BTGM team will take a look.')); }
+        else { say(msg, r.data.error || 'That did not send.', false); send.disabled = false; }
+      });
+    });
+    s.box.append(t, send, msg);
+  }
+  function mod(action, kind, id, done) {
+    api('/api/community/mod', { action: action, kind: kind, id: id }).then(function (r) { if (r.ok) done && done(); else alert(r.data.error || 'That did not save.'); });
+  }
+  function muteSheet(member) {
+    var s = sheet('Pause ' + member.name + '’s posting');
+    s.box.append(el('p', 'cm-note', 'She can still read everything. She can’t post, comment or upload until the pause ends.'));
+    [['3', '3 days'], ['7', '7 days'], ['30', '30 days'], ['0', 'Until the team lifts it']].forEach(function (o) {
+      s.box.append(btn('cm-ghost', o[1], function () {
+        api('/api/community/mod', { action: 'mute', member: member.id, days: +o[0] }).then(function (r) { if (r.ok) { s.close(); } else alert(r.data.error || 'That did not save.'); });
+      }));
+    });
+  }
+  function menu(anchor, items) {
+    var old = document.querySelector('.cm-menu'); if (old) old.remove();
+    var m = el('div', 'cm-menu'); m.setAttribute('role', 'menu');
+    items.forEach(function (it) { if (it) { var b = btn('', it[0], function () { m.remove(); it[1](); }); b.setAttribute('role', 'menuitem'); m.append(b); } });
+    anchor.append(m);
+    setTimeout(function () { document.addEventListener('click', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off); } }); }, 0);
+  }
+
+  // ---- threads (Feed posts and Opportunity Board postings) ------------------------------------
+  function thread(box, kind, id, opts) {
+    opts = opts || {};
+    box.className = 'cm-thread';
+    var list = el('div', ''); list.style.cssText = 'display:flex;flex-direction:column;gap:10px';
+    var msg = el('p', 'cm-msg'); msg.hidden = true;
+    var replyTo = null, replyLine = el('div', 'cm-replying'); replyLine.hidden = true;
+    var form = el('div', 'cm-cform');
+    var t = el('textarea'); t.placeholder = kind === 'posting' ? 'Ask or answer a question about this posting' : 'Write a comment'; t.maxLength = 2000; t.setAttribute('aria-label', t.placeholder);
+    t.addEventListener('input', function () { t.style.height = 'auto'; t.style.height = Math.min(220, t.scrollHeight + 2) + 'px'; });
+    var files = attachments(msg);
+    var row = el('div', 'cm-row');
+    var attach = btn('cm-link', '+ Photo or PDF', function () { files.pick(); });
+    var send = btn('cm-btn', 'Post', function () {
+      if (files.busy()) { say(msg, 'Wait for your files to finish uploading.', false); return; }
+      if (!t.value.trim() && !files.list.length) return;
+      send.disabled = true;
+      api('/api/community/comments', { kind: kind, id: id, body: t.value, reply_to: replyTo && replyTo.id, media: files.list.map(function (m) { return { path: m.path, type: m.type, name: m.name, w: m.w, h: m.h }; }) }).then(function (r) {
+        send.disabled = false;
+        if (!r.ok) { say(msg, r.data.error || 'That did not post.', false); if (r.status === 403 && !S.guidelines) guidelines(); return; }
+        t.value = ''; t.style.height = ''; files.clear(); setReply(null); msg.hidden = true;
+        if (replyTo && r.data.item) r.data.item.replyTo = replyTo.name;
+        list.append(comment(r.data.item));
+        if (opts.onCount) opts.onCount(1);
+      });
+    });
+    row.append(attach, send);
+    form.append(replyLine, t, files.node, row, msg);
+    if (kind === 'posting') box.append(el('p', 'cm-note', 'Members answer each other here. BTGM marks answers it has checked as “Confirmed by BTGM.” Files shared here clear out 7 days after the audition.'));
+    box.append(list, form);
+    function setReply(c) {
+      replyTo = c; replyLine.replaceChildren();
+      if (!c) { replyLine.hidden = true; return; }
+      replyLine.append(document.createTextNode('Replying to ' + c.author.name.split(' ')[0]), btn('cm-link', 'Cancel', function () { setReply(null); }));
+      replyLine.hidden = false; t.focus();
+    }
+    function comment(c) {
+      var w = el('div', 'cm-c' + (c.confirmed ? ' conf' : '') + (c.hidden ? ' hid' : ''));
+      w.append(avatar(c.author, true));
+      var col = el('div', ''); col.style.cssText = 'flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px';
+      var b = el('div', 'cm-cbox');
+      var top = el('div', ''); var nm = btn('cm-name', c.author.name, function () { if (c.author.id) openProfile(c.author.id); }); nm.style.fontSize = '14px'; top.append(nm);
+      if (c.author.team) top.append(el('span', 'cm-tag', 'BTGM'));
+      if (c.confirmed) top.append(el('span', 'cm-tag ok', 'Confirmed by BTGM'));
+      if (c.pinned) top.append(el('span', 'cm-tag', 'Pinned'));
+      if (c.hidden) top.append(el('span', 'cm-tag red', 'Hidden'));
+      b.append(top);
+      if (c.replyTo) b.append(el('span', 'cm-meta', 'Replying to ' + c.replyTo));
+      if (c.body) b.append(richText(el('div', 'cm-cbody'), c.body));
+      if (c.media && c.media.length) b.append(mediaBlock(c.media, function () { report('comment', c.id, true); }, true));
+      if (c.cleared) b.append(el('span', 'cm-meta', 'Files cleared after the audition.'));
+      var acts = el('div', 'cm-cacts');
+      acts.append(el('span', 'cm-meta', ago(c.at)));
+      acts.append(btn('', 'Reply', function () { setReply(c); }));
+      if (!c.mine) acts.append(btn('', 'Report', function () { report('comment', c.id); }));
+      if (c.mine || S.me.isTeam) acts.append(btn('', 'Remove', function () {
+        if (!confirm('Remove this comment?')) return;
+        api('/api/community/comments', { delete: c.id }).then(function (r) { if (r.ok) { w.remove(); if (opts.onCount) opts.onCount(-1); } });
+      }));
+      if (S.me.isTeam) {
+        acts.append(btn('', c.confirmed ? 'Unconfirm' : 'Confirm', function () { mod(c.confirmed ? 'unconfirm' : 'confirm', 'comment', c.id, reload); }));
+        acts.append(btn('', c.pinned ? 'Unpin' : 'Pin', function () { mod(c.pinned ? 'unpin' : 'pin', 'comment', c.id, reload); }));
+        acts.append(btn('', c.hidden ? 'Unhide' : 'Hide', function () { mod(c.hidden ? 'unhide' : 'hide', 'comment', c.id, reload); }));
+        if (!c.mine && c.author.id) acts.append(btn('', 'Pause member', function () { muteSheet(c.author); }));
+      }
+      col.append(b, acts); w.append(col);
+      return w;
+    }
+    function reload() {
+      list.replaceChildren(el('p', 'cm-note', 'Loading...'));
+      api('/api/community/comments?kind=' + kind + '&id=' + encodeURIComponent(id)).then(function (r) {
+        list.replaceChildren();
+        if (!r.ok) { say(msg, r.data.error || 'Comments did not load.', false); return; }
+        if (!r.data.items.length) list.append(el('p', 'cm-note', kind === 'posting' ? 'No questions yet. Ask the first one.' : 'No comments yet.'));
+        r.data.items.forEach(function (c) { list.append(comment(c)); });
+      });
+    }
+    reload();
+    if (opts.focus) setTimeout(function () { t.focus(); }, 50);
+  }
+  // Called by the Opportunity Board for each posting in the member space
+  window.BTGMThread = function (it, box) {
+    var n = it.threadCount || 0, open = false, inner = el('div');
+    var b = btn('cm-ghost', '', function () {
+      open = !open; inner.hidden = !open; b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open && !inner.dataset.loaded) { inner.dataset.loaded = '1'; thread(inner, 'posting', it.id, { onCount: function (d) { n += d; label(); } }); }
+    });
+    function label() { b.textContent = 'Member thread' + (n ? ' · ' + n : '') + (n === 1 ? ' comment' : n ? ' comments' : ': ask or answer'); }
+    label(); b.setAttribute('aria-expanded', 'false'); inner.hidden = true;
+    box.append(b, inner);
+    box.btgmOpen = function () { if (!open) b.click(); };
+  };
+
+  // ---- Feed --------------------------------------------------------------------------
+  function postCard(p, nested) {
+    var c = el('article', nested ? '' : 'cm-card cm-post');
+    c.dataset.post = p.id;
+    if (p.removed) { var r0 = el('p', 'cm-note', 'This post is no longer available.'); r0.style.padding = '12px'; c.append(r0); return c; }
+    var head = el('div', 'cm-head');
+    head.append(avatar(p.author));
+    var who = el('div', 'cm-who'); var nmRow = el('div');
+    nmRow.append(btn('cm-name', p.author.name, function () { if (p.author.id) openProfile(p.author.id); }));
+    if (p.author.team) nmRow.append(el('span', 'cm-tag', 'BTGM'));
+    if (p.pinned && !nested) nmRow.append(el('span', 'cm-tag', 'Pinned'));
+    if (p.hidden) nmRow.append(el('span', 'cm-tag red', 'Hidden'));
+    who.append(nmRow, el('span', 'cm-meta', [chanName(p.channel), ago(p.at)].filter(Boolean).join(' · ')));
+    head.append(who);
+    if (!nested) {
+      var more = btn('cm-icon', '⋯', function (e) {
+        e.stopPropagation();
+        var items = [
+          ['Share to another channel', function () { reshare(p); }],
+          !p.mine ? ['Report post', function () { report('post', p.id); }] : null,
+          (p.mine || S.me.isTeam) ? ['Remove post', function () { if (confirm('Remove this post and its comments?')) api('/api/community/feed', { delete: p.id }).then(function (r) { if (r.ok) c.remove(); }); }] : null,
+        ];
+        if (S.me.isTeam) {
+          items.push([p.pinned ? 'Unpin' : 'Pin to the top', function () { mod(p.pinned ? 'unpin' : 'pin', 'post', p.id, reloadFeed); }]);
+          items.push([p.hidden ? 'Unhide' : 'Hide from members', function () { mod(p.hidden ? 'unhide' : 'hide', 'post', p.id, reloadFeed); }]);
+          if (!p.mine && p.author.id) items.push(['Pause this member’s posting', function () { muteSheet(p.author); }]);
+        }
+        menu(c, items);
+      }, 'More options');
+      head.append(more);
+    }
+    c.append(head);
+    if (p.bg && p.body) c.append(el('div', 'cm-bg cm-bg-' + p.bg, p.body));
+    else if (p.body) c.append(richText(el('div', 'cm-body'), p.body));
+    if (p.media && p.media.length) c.append(mediaBlock(p.media, function () { report('post', p.id, true); }));
+    var lc = linkCard(p.link); if (lc) c.append(lc);
+    if (p.reshare) { var rs = el('div', 'cm-reshare'); rs.append(postCard(p.reshare, true)); c.append(rs); }
+    if (nested) return c;
+    var acts = el('div', 'cm-acts');
+    REACT.forEach(function (rx) {
+      var on = (p.myReactions || []).indexOf(rx[0]) > -1;
+      var b = btn('cm-react', '', function () {
+        b.disabled = true;
+        api('/api/community/react', { post: p.id, kind: rx[0], on: !on }).then(function (r) {
+          b.disabled = false; if (!r.ok) return;
+          p.reactions = r.data.reactions; p.myReactions = r.data.myReactions;
+          var fresh = postCard(p); c.replaceWith(fresh);
+        });
+      }, rx[2]);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.append(document.createTextNode(rx[1])); var n = (p.reactions || {})[rx[0]] || 0; if (n) b.append(el('b', '', n));
+      acts.append(b);
+    });
+    acts.append(el('span', 'cm-spacer'));
+    var tbox = el('div'); tbox.hidden = true;
+    var count = p.comments || 0;
+    var cb = btn('cm-link', '', function () {
+      tbox.hidden = !tbox.hidden;
+      if (!tbox.hidden && !tbox.dataset.loaded) { tbox.dataset.loaded = '1'; thread(tbox, 'post', p.id, { focus: true, onCount: function (d) { count += d; lbl(); } }); }
+    });
+    function lbl() { cb.textContent = count ? count + (count === 1 ? ' comment' : ' comments') : 'Comment'; }
+    lbl(); acts.append(cb);
+    c.append(acts, tbox);
+    c.openThread = function () { if (tbox.hidden) cb.click(); };
+    return c;
+  }
+  function postingTile(x, small) {
+    var b = el('button', 'cm-pc'); b.type = 'button';
+    var i = el('img'); i.src = CROWN; i.alt = ''; b.append(i);
+    var t = el('div', 't');
+    if (!small) t.append(el('span', 'k', (x.featured ? 'Featured · ' : '') + ({ Audition: 'New audition', Submission: 'New submission request', Gig: 'New gig', Job: 'New job' }[x.type] || 'New opportunity')));
+    t.append(el('span', 'h', x.title));
+    var line = [x.organization, x.pay || (x.badges.indexOf('Pay Not Provided') > -1 ? 'Pay not provided' : ''), (x.regions || []).join(' · ')].filter(Boolean).join(' · ');
+    if (line) t.append(el('span', 's', line));
+    b.append(t);
+    b.addEventListener('click', function () { location.hash = 'posting-' + x.id.replace(/-/g, ''); });
+    return b;
+  }
+  function feedItem(x) {
+    if (x.kind === 'post') return postCard(x);
+    if (x.kind === 'posting') return postingTile(x);
+    if (x.kind === 'postings') {
+      var st = el('div', 'cm-stack'), card = el('div', 'cm-card');
+      var allAud = x.items.every(function (i) { return i.type === 'Audition'; });
+      var h = el('div', 'cm-pad'); h.append(el('span', 'cm-tag', 'Opportunity Board'));
+      var tt = el('p', ''); tt.style.cssText = 'font-weight:600;color:#fff;font-size:17px;margin-top:6px';
+      tt.textContent = x.items.length + ' new ' + (allAud ? 'auditions' : 'opportunities') + (x.region === 'National' ? ' open to everyone' : ' in ' + (x.region === 'Remote' ? 'remote work' : 'the ' + x.region));
+      h.append(tt); card.append(h);
+      var l = el('div', 'cm-stack-list'); x.items.forEach(function (i) { l.append(postingTile(i, true)); }); card.append(l);
+      st.append(card); return st;
+    }
+    if (x.kind === 'registry') {
+      var r = el('button', 'cm-pc'); r.type = 'button';
+      var ri = el('img'); ri.src = CROWN; ri.alt = ''; r.append(ri);
+      var rt = el('div', 't'); rt.append(el('span', 'k', 'New in the Registry · ' + x.index), el('span', 'h', x.name));
+      var s = [x.what, x.city].filter(Boolean).join(' · '); if (s) rt.append(el('span', 's', s));
+      r.append(rt); r.addEventListener('click', function () { location.hash = 'res-' + x.indexId; });
+      return r;
+    }
+    return el('div');
+  }
+  function views() {
+    var o = [];
+    if (S.myRegions.length) o.push(['mine', 'My regions first']);
+    o.push(['all', 'All regions']);
+    S.opts.regions.forEach(function (r) { o.push(['region:' + r, r]); });
+    return o;
+  }
+  function buildFeed() {
+    var root = $('cm-feed'); root.replaceChildren(); root.className = 'cm';
+    var bar = el('div', 'cm-bar');
+    var chips = el('div', 'cm-chips'); chips.id = 'cm-chips'; chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Channels');
+    var row = el('div', 'cm-row');
+    var sel = el('select', 'cm-sel'); sel.id = 'cm-view'; sel.setAttribute('aria-label', 'Region');
+    views().forEach(function (v) { var o = el('option', '', v[1]); o.value = v[0]; sel.append(o); });
+    sel.value = S.feed.view; sel.addEventListener('change', function () { S.feed.view = sel.value; S.viewTouched = true; reloadFeed(); });
+    row.append(sel);
+    if (!S.myRegions.length) row.append(btn('cm-link', 'Set your regions', function () { location.hash = 'profile'; }));
+    bar.append(chips, row);
+    root.append(bar);
+    var clip = el('div', 'cm-clip'); clip.id = 'cm-clip'; clip.hidden = true; root.append(clip);
+    var comp = el('div', 'cm-card cm-pad'); comp.id = 'cm-composer'; root.append(comp); composerClosed();
+    var list = el('div', ''); list.id = 'cm-list'; list.style.cssText = 'display:flex;flex-direction:column;gap:16px'; root.append(list);
+    var more = el('div', ''); more.id = 'cm-more'; more.style.cssText = 'display:flex;justify-content:center;padding:8px 0 24px'; root.append(more);
+    drawChips();
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { if (es[0].isIntersecting) loadMore(); }, { rootMargin: '600px' }).observe(more);
+  }
+  function drawChips() {
+    var chips = $('cm-chips'); if (!chips) return;
+    chips.replaceChildren();
+    var joined = (S.profile && S.profile.mine && S.profile.mine.channels) || [];
+    var list = [{ id: 'all', name: 'All' }].concat(S.channels.filter(function (c) { return c.kind === 'national' || joined.indexOf(c.id) > -1; }));
+    list.forEach(function (c) {
+      var b = btn('cm-chip', c.name, function () { S.feed.channel = c.id; drawChips(); reloadFeed(); });
+      b.setAttribute('aria-pressed', S.feed.channel === c.id ? 'true' : 'false'); chips.append(b);
+    });
+    chips.append(btn('cm-chip add', '+ Cities', cityPicker));
+    chips.append(btn('cm-chip add', 'Suggest a channel', suggest));
+  }
+  function cityPicker() {
+    var s = sheet('City channels');
+    s.box.append(el('p', 'cm-note', 'Follow the cities you live in or tour through. They show as channels in your Feed.'));
+    var joined = ((S.profile.mine || {}).channels || []).slice();
+    var box = el('div', 'cm-checks');
+    S.channels.filter(function (c) { return c.kind === 'city'; }).forEach(function (c) {
+      var l = el('label'), i = el('input'); i.type = 'checkbox'; i.checked = joined.indexOf(c.id) > -1;
+      i.addEventListener('change', function () { var k = joined.indexOf(c.id); if (i.checked && k < 0) joined.push(c.id); if (!i.checked && k > -1) joined.splice(k, 1); });
+      l.append(i, document.createTextNode(c.name + ' (' + c.region + ')')); box.append(l);
+    });
+    var msg = el('p', 'cm-msg'); msg.hidden = true;
+    s.box.append(box, btn('cm-btn', 'Save', function () {
+      api('/api/community/profile', { channels: joined }).then(function (r) {
+        if (!r.ok) { say(msg, r.data.error || 'That did not save.', false); return; }
+        S.profile.mine = S.profile.mine || {}; S.profile.mine.channels = r.data.channels; drawChips(); s.close();
+      });
+    }), el('p', 'cm-note', 'Don’t see your city? Suggest it as a channel.'), msg);
+  }
+  function suggest() {
+    var s = sheet('Suggest a channel');
+    var t = el('textarea', 'cm-sel'); t.style.cssText = 'width:100%;min-height:90px'; t.maxLength = 300; t.placeholder = 'A city, or a topic like Voiceover or Stage management';
+    var msg = el('p', 'cm-msg'); msg.hidden = true;
+    s.box.append(el('p', 'cm-note', 'The BTGM team adds channels. Tell us what you’d like to see.'), t, btn('cm-btn', 'Send', function () {
+      api('/api/community/feed', { suggest: t.value }).then(function (r) { if (r.ok) { s.box.replaceChildren(btn('cm-x', '×', s.close, 'Close'), el('h2', '', 'Thank you'), el('p', 'cm-note', 'We’ll take a look.')); } else say(msg, r.data.error || 'That did not send.', false); });
+    }), msg);
+  }
+  function composerClosed() {
+    var comp = $('cm-composer'); comp.replaceChildren();
+    if (S.muted) { comp.append(el('p', 'cm-note', 'Posting is paused on your account for now. You can still read everything. Questions? Email admin@blacktheatregirlmagic.com.')); return; }
+    var row = el('div', 'cm-row'); row.style.flexWrap = 'nowrap';
+    row.append(avatar({ id: S.me.id, name: S.me.name, photo: S.profile && S.profile.photo }));
+    var b = btn('cm-compose-open', 'Share with the network...', function () { composer({}); });
+    row.append(b); comp.append(row);
+  }
+  function composer(pre) {
+    if (!S.guidelines) { guidelines(function () { composer(pre); }); return; }
+    var comp = $('cm-composer'); comp.replaceChildren();
+    var f = el('div', 'cm-compose');
+    var ch = el('select', 'cm-sel'); ch.setAttribute('aria-label', 'Channel');
+    var joined = (S.profile.mine || {}).channels || [];
+    S.channels.filter(function (c) { return (!c.team_only || S.me.isTeam) && (c.kind === 'national' || joined.indexOf(c.id) > -1); }).forEach(function (c) {
+      var o = el('option', '', c.name); o.value = c.id; ch.append(o);
+    });
+    ch.value = pre.channel || (S.feed.channel !== 'all' && [].some.call(ch.options, function (o) { return o.value === S.feed.channel; }) ? S.feed.channel : 'booked-it');
+    var t = el('textarea'); t.placeholder = 'Share a win, a question, a show or a link'; t.maxLength = 3000; t.setAttribute('aria-label', 'Your post');
+    t.value = [pre.text, pre.link].filter(Boolean).join('\n');
+    var msg = el('p', 'cm-msg'); msg.hidden = true;
+    var files = attachments(msg);
+    var bg = null, sw = el('div', 'cm-swatches'); sw.hidden = true;
+    sw.append(el('span', 'cm-note', 'Background'));
+    ['none'].concat(BGS).forEach(function (k) {
+      var b = btn('cm-sw ' + k, '', function () { bg = k === 'none' ? null : k; [].forEach.call(sw.querySelectorAll('.cm-sw'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }, k === 'none' ? 'No background' : k + ' background');
+      b.setAttribute('aria-pressed', k === 'none' ? 'true' : 'false'); sw.append(b);
+    });
+    var prev = el('div'), prevUrl = '';
+    function update() {
+      var short = t.value.trim().length > 0 && t.value.trim().length <= 130 && !/https?:\/\//i.test(t.value) && !files.list.length;
+      sw.hidden = !short;
+      var m = t.value.match(/https?:\/\/[^\s<>"']+/i), u = m ? m[0].replace(/[),.;!?]+$/, '') : '';
+      if (u !== prevUrl) {
+        prevUrl = u; prev.replaceChildren();
+        if (u) api('/api/community/link?url=' + encodeURIComponent(u)).then(function (r) { if (r.ok && prevUrl === u) { var lc = linkCard(r.data.preview); if (lc) { lc.style.margin = '0'; lc.style.pointerEvents = 'none'; prev.replaceChildren(lc); } } });
+      }
+    }
+    t.addEventListener('input', update);
+    var row = el('div', 'cm-row'); row.style.justifyContent = 'space-between';
+    var left = el('div', 'cm-row');
+    left.append(btn('cm-link', '+ Photos', function () { files.pick('image/*'); }), btn('cm-link', '+ PDF', function () { files.pick('application/pdf'); }), btn('cm-link', 'Paste link', function () {
+      if (!navigator.clipboard || !navigator.clipboard.readText) { t.focus(); say(msg, 'Long-press in the box and choose Paste.', true); return; }
+      navigator.clipboard.readText().then(function (s) { if (s) { t.value = (t.value ? t.value + '\n' : '') + s.trim(); update(); } }).catch(function () { t.focus(); say(msg, 'Long-press in the box and choose Paste.', true); });
+    }));
+    var right = el('div', 'cm-row');
+    right.append(btn('cm-ghost', 'Cancel', composerClosed));
+    var go = btn('cm-btn', 'Post', function () {
+      if (files.busy()) { say(msg, 'Wait for your photos to finish uploading.', false); return; }
+      go.disabled = true;
+      api('/api/community/feed', { channel: ch.value, body: t.value, bg: sw.hidden ? null : bg, media: files.list.map(function (m) { return { path: m.path, type: m.type, name: m.name, w: m.w, h: m.h }; }) }).then(function (r) {
+        go.disabled = false;
+        if (!r.ok) { say(msg, r.data.error || 'That did not post.', false); return; }
+        composerClosed();
+        var list = $('cm-list');
+        list.insertBefore(postCard(r.data.item), list.firstChild);
+        window.scrollTo({ top: $('cm-feed').offsetTop - 10, behavior: 'smooth' });
+      });
+    });
+    right.append(go); row.append(left, right);
+    f.append(ch, t, sw, prev, files.node, row, msg, el('p', 'cm-note', 'Video plays by link: paste a YouTube, Instagram or TikTok link.'));
+    comp.append(f); update(); t.focus();
+  }
+  function reshare(p) {
+    if (!S.guidelines) { guidelines(function () { reshare(p); }); return; }
+    var s = sheet('Share to another channel');
+    var ch = el('select', 'cm-sel'); var joined = (S.profile.mine || {}).channels || [];
+    S.channels.filter(function (c) { return c.id !== p.channel && (!c.team_only || S.me.isTeam) && (c.kind === 'national' || joined.indexOf(c.id) > -1); }).forEach(function (c) { var o = el('option', '', c.name); o.value = c.id; ch.append(o); });
+    var t = el('textarea', 'cm-sel'); t.style.cssText = 'width:100%;min-height:70px'; t.placeholder = 'Add a note (optional)'; t.maxLength = 3000;
+    var msg = el('p', 'cm-msg'); msg.hidden = true;
+    s.box.append(ch, t, btn('cm-btn', 'Share', function () {
+      api('/api/community/feed', { channel: ch.value, body: t.value, reshare_of: p.reshare && p.reshare.id ? p.reshare.id : p.id }).then(function (r) {
+        if (!r.ok) { say(msg, r.data.error || 'That did not share.', false); return; }
+        s.close(); var list = $('cm-list'); list.insertBefore(postCard(r.data.item), list.firstChild);
+      });
+    }), el('p', 'cm-note', 'Shares stay inside the BTGM member space.'), msg);
+  }
+  function reloadFeed() {
+    S.feed.next = ''; S.feed.done = false; S.feed.phase = S.feed.view === 'mine' ? 'mine' : S.feed.view;
+    var list = $('cm-list'); if (!list) return;
+    list.replaceChildren(el('div', 'cm-skel'), el('div', 'cm-skel'));
+    $('cm-more').replaceChildren();
+    loadMore(true);
+  }
+  function loadMore(first) {
+    var F = S.feed; if (F.busy || (F.done && !first)) return;
+    F.busy = true;
+    var scope = F.phase;
+    var url = '/api/community/feed?channel=' + encodeURIComponent(F.channel) + '&scope=' + encodeURIComponent(scope) + (F.next ? '&before=' + encodeURIComponent(F.next) : '');
+    api(url).then(function (r) {
+      F.busy = false;
+      var list = $('cm-list'); if (first) list.replaceChildren();
+      if (!r.ok) { list.append(el('p', 'cm-note', r.data.error || 'The Feed did not load. Pull down to refresh.')); return; }
+      if (r.data.channels) { S.channels = r.data.channels; }
+      r.data.items.forEach(function (x) { list.append(feedItem(x)); });
+      F.next = r.data.next;
+      if (!F.next) {
+        if (F.phase === 'mine' && S.myRegions.length) {
+          F.phase = 'others'; F.next = '';
+          var d = el('p', 'cm-divider', 'Elsewhere in the network'); list.append(d);
+          setTimeout(function () { loadMore(); }, 0);
+          return;
+        }
+        F.done = true;
+        if (!list.children.length || (list.children.length === 1 && list.firstChild.className === 'cm-divider')) list.append(emptyNote());
+        $('cm-more').replaceChildren(el('p', 'cm-note', list.children.length > 3 ? 'You’re all caught up.' : ''));
+      } else $('cm-more').replaceChildren(btn('cm-ghost', 'Load more', function () { loadMore(); }));
+    });
+  }
+  function emptyNote() {
+    var c = el('div', 'cm-card cm-pad');
+    c.append(el('p', '', S.feed.channel === 'all' ? 'Nothing here yet. Be the first: share a win in Booked It, or ask the network a question.' : 'No posts in ' + chanName(S.feed.channel) + ' yet. Start it off.'));
+    return c;
+  }
+  // "Post the link you copied?" Only when the browser already allows reading the clipboard.
+  function clipCheck() {
+    var box = $('cm-clip'); if (!box || !navigator.permissions || !navigator.clipboard) return;
+    navigator.permissions.query({ name: 'clipboard-read' }).then(function (p) {
+      if (p.state !== 'granted') return;
+      return navigator.clipboard.readText().then(function (s) {
+        var m = String(s || '').match(/https?:\/\/[^\s<>"']+/i); if (!m) return;
+        var key = 'btgmClipSeen'; try { if (sessionStorage.getItem(key) === m[0]) return; sessionStorage.setItem(key, m[0]); } catch (e) {}
+        box.replaceChildren(el('span', '', 'Post the link you copied?'));
+        var r = el('div', 'cm-row');
+        r.append(btn('cm-btn', 'Post it', function () { box.hidden = true; composer({ link: m[0] }); }), btn('cm-link', 'No thanks', function () { box.hidden = true; }));
+        box.append(r); box.hidden = false;
+      });
+    }).catch(function () {});
+  }
+
+  // ---- guidelines and first-run setup ----------------------------------------------------
+  function guidelines(then) {
+    var s = sheet('Community guidelines');
+    s.box.append(el('p', 'cm-note', 'Before you post, please read and agree. These keep BTGM a safe, useful space for all of us.'));
+    var ul = el('ul');
+    ['This space is for Black and Brown women and femmes in the performing, technical and creative arts. What’s shared here stays here: don’t screenshot or pass on members’ posts, photos or files.',
+      'Lift each other up. Disagree with care. No harassment, hate, put-downs or piling on.',
+      'Share what you know. Answer questions when you can. Answers BTGM has checked are marked “Confirmed by BTGM.”',
+      'Be yourself: your real name, and never pretend to be someone else.',
+      'Only share what you have the right to share. Sides and breakdowns go in that audition’s thread, and they clear out after the audition.',
+      'No selling, MLMs, or calls that charge you to audition. Promote your own show in Come See Me and your classes in Classes and Resources.',
+      'If something feels off, report it. The member is never told who reported. The BTGM team can hide posts and pause accounts.'
+    ].forEach(function (t) { ul.append(el('li', '', t)); });
+    var msg = el('p', 'cm-msg'); msg.hidden = true;
+    var agree = btn('cm-btn', 'I agree', function () {
+      agree.disabled = true;
+      api('/api/community/profile', { agree: true }).then(function (r) {
+        if (!r.ok) { agree.disabled = false; say(msg, r.data.error || 'That did not save.', false); return; }
+        S.guidelines = true; s.close();
+        if (!S.myRegions.length) setup(then); else if (then) then();
+      });
+    });
+    s.box.append(ul, agree, msg);
+  }
+  function setup(then) {
+    var s = sheet('Where are you based?');
+    s.box.append(el('p', 'cm-note', 'Your Feed shows your regions first. Pick where you live and anywhere you tour or work often. You can change this in Profile.'));
+    var home = el('select', 'cm-sel'); home.append(el('option', '', 'Home region'));
+    home.firstChild.value = '';
+    S.opts.regions.filter(function (r) { return ['National tour', 'Remote', 'Cruise and international'].indexOf(r) < 0; }).forEach(function (r) { var o = el('option', '', r); o.value = r; home.append(o); });
+    var tour = el('div', 'cm-checks'), touring = [];
+    S.opts.regions.forEach(function (r) { var l = el('label'), i = el('input'); i.type = 'checkbox'; i.value = r; i.addEventListener('change', function () { var k = touring.indexOf(r); if (i.checked && k < 0) touring.push(r); if (!i.checked && k > -1) touring.splice(k, 1); cities(); }); l.append(i, document.createTextNode(r)); tour.append(l); });
+    var cityBox = el('div', 'cm-checks'), picked = [];
+    function cities() {
+      cityBox.replaceChildren();
+      var regs = [home.value].concat(touring);
+      S.channels.filter(function (c) { return c.kind === 'city' && regs.indexOf(c.region) > -1; }).forEach(function (c) {
+        var l = el('label'), i = el('input'); i.type = 'checkbox'; i.checked = picked.indexOf(c.id) > -1 || c.region === home.value;
+        if (i.checked && picked.indexOf(c.id) < 0) picked.push(c.id);
+        i.addEventListener('change', function () { var k = picked.indexOf(c.id); if (i.checked && k < 0) picked.push(c.id); if (!i.checked && k > -1) picked.splice(k, 1); });
+        l.append(i, document.createTextNode(c.name)); cityBox.append(l);
+      });
+      cityHead.hidden = !cityBox.children.length;
+    }
+    home.addEventListener('change', cities);
+    var cityHead = el('p', '', 'City channels near you'); cityHead.style.fontWeight = '600'; cityHead.hidden = true;
+    var msg = el('p', 'cm-msg'); msg.hidden = true;
+    var save = btn('cm-btn', 'Save and open the Feed', function () {
+      if (!home.value) { say(msg, 'Pick your home region, or choose Skip.', false); return; }
+      save.disabled = true;
+      var p = draftProfile(); p.home_region = { v: home.value, vis: (p.home_region || {}).vis || 'all' }; p.tour_regions = { v: touring, vis: (p.tour_regions || {}).vis || 'all' };
+      api('/api/community/profile', { profile: p }).then(function (r) {
+        if (!r.ok) { save.disabled = false; say(msg, r.data.error || 'That did not save.', false); return; }
+        return api('/api/community/profile', { channels: picked }).then(function () { s.close(); refreshProfile().then(function () { buildFeed(); reloadFeed(); if (then) then(); }); });
+      });
+    });
+    s.box.append(home, el('p', '', 'Touring or working often in'), tour, cityHead, cityBox, save, btn('cm-link', 'Skip for now', function () { s.close(); if (then) then(); }), msg);
+  }
+  function draftProfile() {
+    var m = (S.profile && S.profile.mine) || {}, out = {};
+    Object.keys(m).forEach(function (k) { if (m[k] && typeof m[k] === 'object' && !Array.isArray(m[k])) out[k] = m[k]; });
+    out.show_join_handle = !!m.show_join_handle; out.directory = !!m.directory;
+    return out;
+  }
+
+  // ---- profiles ----------------------------------------------------------------------------
+  function profileView(p) {
+    var w = el('div', 'cm-pf');
+    var top = el('div', 'cm-pf-top'); var av = el('div', 'cm-av');
+    if (p.photo) { var i = el('img'); i.src = p.photo; i.alt = ''; av.append(i); } else av.textContent = initials(p.name);
+    var t = el('div', 'cm-who'); var n = el('b', '', p.name); n.style.fontSize = '20px'; t.append(n);
+    if (p.pronouns) t.append(el('span', 'cm-meta', p.pronouns));
+    if (p.label) t.append(el('span', 'cm-tag', p.label));
+    top.append(av, t); w.append(top);
+    var dl = el('dl');
+    function row(k, v, isLink) {
+      if (!v || (Array.isArray(v) && !v.length)) return;
+      dl.append(el('dt', '', k));
+      var dd = el('dd');
+      if (isLink) { var a = el('a', '', v.replace(/^https?:\/\/(www\.)?/, '')); a.href = v; a.target = '_blank'; a.rel = 'noopener noreferrer'; dd.append(a); }
+      else richText(dd, Array.isArray(v) ? v.join(', ') : v);
+      dl.append(dd);
+    }
+    row('Home region', p.home_region); row('Tours and works in', p.tour_regions); row('Fields', p.fields); row('Unions', p.unions);
+    row('Voice', p.voice); row('Dance', p.dance); row('Special skills', p.skills); row('Training', p.training);
+    row('Open to', p.open_to); row('Resume or credits', p.resume, true); row('Website', p.website, true); row('Reel', p.reel, true);
+    row('Socials', p.socials); row('Representation', p.representation); row('Instagram, Facebook or Threads', p.join_handle);
+    if (dl.children.length) w.append(dl); else w.append(el('p', 'cm-note', 'She hasn’t shared more yet.'));
+    return w;
+  }
+  function openProfile(id) {
+    var s = sheet('');
+    s.box.append(el('p', 'cm-note', 'Loading...'));
+    api('/api/community/profile?id=' + encodeURIComponent(id)).then(function (r) {
+      s.box.lastChild.remove();
+      if (!r.ok) { s.box.append(el('p', 'cm-note', r.data.error || 'That profile did not load.')); return; }
+      s.box.append(profileView(r.data.profile));
+      if (id === S.me.id) s.box.append(btn('cm-ghost', 'Edit my profile', function () { s.close(); location.hash = 'profile'; }));
+      s.box.append(el('p', 'cm-note', 'Profiles are only seen by signed-in BTGM members, and each member chooses who sees each item.'));
+    });
+  }
+  function visSelect(cur, label) {
+    var s = el('select', 'cm-sel cm-vis'); s.setAttribute('aria-label', 'Who can see ' + label);
+    S.opts.vis.forEach(function (v) { var o = el('option', '', VIS_LABEL[v]); o.value = v; s.append(o); }); s.value = cur; return s;
+  }
+  function buildProfile() {
+    var root = $('cm-profile'); if (!root) return; root.replaceChildren(); root.className = 'cm';
+    var mine = (S.profile && S.profile.mine) || {};
+    var form = el('div', 'cm-card cm-pad cm-form');
+    var h = el('h2', 'mb-h2', 'Your profile'); form.append(h);
+    form.append(el('p', 'cm-note', 'Profiles are never public. Choose who sees each item. Links and socials start as only you and the BTGM team. There are no phone, address or email fields: members reach you through the links you choose to show.'));
+    var get = {};
+    function field(key, label, input, def) {
+      var f = el('div', 'cm-field'); f.append(el('span', '', label)); f.append(input);
+      var vs = visSelect((mine[key] && mine[key].vis) || def, label); f.append(vs);
+      form.append(f); return vs;
+    }
+    function text(key, label, def, ph, long, type) {
+      var i = el(long ? 'textarea' : 'input'); if (!long) i.type = type || 'text'; i.value = (mine[key] && mine[key].v) || ''; if (ph) i.placeholder = ph;
+      var vs = field(key, label, i, def);
+      get[key] = function () { return { v: i.value, vis: vs.value }; };
+    }
+    function checks(key, label, options, def) {
+      var box = el('div', 'cm-checks'), cur = (mine[key] && mine[key].v) || [];
+      options.forEach(function (o) { var l = el('label'), i = el('input'); i.type = 'checkbox'; i.value = o; i.checked = cur.indexOf(o) > -1; l.append(i, document.createTextNode(o)); box.append(l); });
+      var vs = field(key, label, box, def);
+      get[key] = function () { return { v: [].filter.call(box.querySelectorAll('input'), function (x) { return x.checked; }).map(function (x) { return x.value; }), vis: vs.value }; };
+    }
+    // Photo
+    var pf = el('div', 'cm-field'); pf.append(el('span', '', 'Photo'));
+    var prow = el('div', 'cm-row'); var pav = el('div', 'cm-av'); pav.style.cssText = 'width:72px;height:72px;cursor:default';
+    var photoPath = (mine.photo && mine.photo.v) || '';
+    function drawAv(src) { pav.replaceChildren(); if (src) { var i = el('img'); i.src = src; i.alt = ''; pav.append(i); } else pav.textContent = initials(S.me.name); }
+    drawAv(S.profile.photo);
+    var pmsg = el('p', 'cm-msg'); pmsg.hidden = true;
+    prow.append(pav, btn('cm-ghost', 'Choose a photo', function () {
+      var inp = el('input'); inp.type = 'file'; inp.accept = 'image/*';
+      inp.addEventListener('change', function () { if (!inp.files[0]) return; say(pmsg, 'Uploading...', true); upload(inp.files[0], true).then(function (m) { photoPath = m.path; drawAv(m.preview); pmsg.hidden = true; }).catch(function (e) { say(pmsg, e.message, false); }); });
+      inp.click();
+    }), btn('cm-link', 'Remove', function () { photoPath = ''; drawAv(''); }));
+    var pvs = visSelect((mine.photo && mine.photo.vis) || 'all', 'Photo');
+    pf.append(prow, pvs, pmsg); form.append(pf);
+    get.photo = function () { return { v: photoPath, vis: pvs.value }; };
+    text('pronouns', 'Pronouns', 'all', 'she/her');
+    // Regions
+    var hr = el('select'); hr.append(el('option', '', 'Choose your home region')); hr.firstChild.value = '';
+    S.opts.regions.forEach(function (r) { var o = el('option', '', r); o.value = r; hr.append(o); }); hr.value = (mine.home_region && mine.home_region.v) || '';
+    var hvs = field('home_region', 'Home region', hr, 'all'); get.home_region = function () { return { v: hr.value, vis: hvs.value }; };
+    checks('tour_regions', 'Regions you tour or work in often', S.opts.regions, 'all');
+    checks('fields', 'Fields of work', S.opts.fields, 'all');
+    checks('unions', 'Union affiliations', S.opts.unions, 'all');
+    text('voice', 'Voice type and range', 'all', 'Mezzo, belt to E5');
+    text('dance', 'Dance styles', 'all', 'Jazz, tap, West African');
+    text('skills', 'Special skills', 'all', 'Aerial, stage combat, piano');
+    text('training', 'Training', 'all', 'Schools, programs, teachers', true);
+    text('resume', 'Resume or credits link', 'team', 'https://', false, 'url');
+    text('website', 'Website', 'team', 'https://', false, 'url');
+    text('reel', 'Reel', 'team', 'https://', false, 'url');
+    text('socials', 'Socials', 'team', '@yourhandle on Instagram');
+    text('representation', 'Representation', 'team', 'Agency or manager');
+    checks('open_to', 'Open to', S.opts.openTo, 'all');
+    // Join handle and directory
+    var jf = el('div', 'cm-field');
+    var jl = el('label', 'cm-row'), jc = el('input'); jc.type = 'checkbox'; jc.checked = !!mine.show_join_handle; jc.style.accentColor = '#ECBF31';
+    jl.append(jc, document.createTextNode('Show the handle I gave when I joined' + (S.socialHandle ? ' (' + S.socialHandle + ')' : '')));
+    var jvs = visSelect((mine.join_handle && mine.join_handle.vis) || 'team', 'your join handle');
+    jf.append(el('span', '', 'Your join handle'), jl, jvs, el('span', 'cm-note', 'BTGM used it to confirm who you are. It stays with the team unless you turn this on.'));
+    form.append(jf);
+    var df = el('div', 'cm-field'); var dl2 = el('label', 'cm-row'), dc = el('input'); dc.type = 'checkbox'; dc.checked = !!mine.directory; dc.style.accentColor = '#ECBF31';
+    dl2.append(dc, document.createTextNode('List me in the member directory')); df.append(el('span', '', 'Member directory'), dl2, el('span', 'cm-note', 'Off unless you turn it on. Members can always open your profile by tapping your name on a post.'));
+    form.append(df);
+    var msg = el('p', 'cm-msg'); msg.hidden = true;
+    var save = btn('cm-btn', 'Save my profile', function () {
+      var p = {}; Object.keys(get).forEach(function (k) { p[k] = get[k](); });
+      p.join_handle = { vis: jvs.value }; p.show_join_handle = jc.checked; p.directory = dc.checked;
+      save.disabled = true;
+      api('/api/community/profile', { profile: p }).then(function (r) {
+        save.disabled = false;
+        if (!r.ok) { say(msg, r.data.error || 'That did not save.', false); return; }
+        say(msg, 'Saved.', true);
+        var oldRegions = S.myRegions.join('|');
+        refreshProfile().then(function () { if (S.myRegions.join('|') !== oldRegions) { buildFeed(); reloadFeed(); } });
+      });
+    });
+    form.append(save, msg, btn('cm-link', 'See my profile as members see it', function () { openProfile(S.me.id); }));
+    root.append(form);
+
+    // Alerts
+    var al = el('div', 'cm-card cm-pad cm-form'); al.id = 'cm-alerts-set';
+    al.append(el('h2', 'mb-h2', 'Alerts'));
+    al.append(el('p', 'cm-note', 'Get a phone alert when someone replies to your post or comment, or posts in a thread you follow. You follow a posting’s thread when you tap Interested, RSVP or comment.'));
+    var amsg = el('p', 'cm-msg'); amsg.hidden = true;
+    al.append(btn('cm-btn', 'Turn on alerts on this phone', function () { pushOn(amsg); }), amsg);
+    root.append(al);
+
+    // Directory
+    var dir = el('div', 'cm-card cm-pad cm-form');
+    dir.append(el('h2', 'mb-h2', 'Member directory'));
+    var q = el('input', 'cm-sel'); q.type = 'search'; q.placeholder = 'Search by name, region or field'; q.style.width = '100%';
+    var dlist = el('div', 'cm-dir'), loaded = null;
+    function drawDir() {
+      dlist.replaceChildren();
+      var s = q.value.trim().toLowerCase();
+      var rows = (loaded || []).filter(function (m) { return !s || [m.name, m.home_region].concat(m.fields).join(' ').toLowerCase().indexOf(s) > -1; });
+      if (!rows.length) dlist.append(el('p', 'cm-note', loaded && loaded.length ? 'No one matches.' : 'No members have joined the directory yet.'));
+      rows.slice(0, 200).forEach(function (m) {
+        var b = btn('', '', function () { openProfile(m.id); });
+        var av = el('div', 'cm-av sm'); if (m.photo) { var i = el('img'); i.src = m.photo; i.alt = ''; av.append(i); } else av.textContent = initials(m.name);
+        var t = el('div', 'cm-who'); t.append(el('b', '', m.name), el('span', 'cm-meta', [m.home_region].concat(m.fields.slice(0, 3)).filter(Boolean).join(' · ')));
+        b.append(av, t); dlist.append(b);
+      });
+    }
+    q.addEventListener('input', drawDir);
+    var open = btn('cm-ghost', 'Browse the directory', function () {
+      open.remove(); dlist.append(el('p', 'cm-note', 'Loading...'));
+      api('/api/community/profile?directory=1').then(function (r) { loaded = r.ok ? r.data.items : []; dir.insertBefore(q, dlist); drawDir(); });
+    });
+    dir.append(el('p', 'cm-note', 'Only members who turned on the directory are listed.'), open, dlist);
+    root.append(dir);
+    root.append(btn('cm-link', 'Read the community guidelines', function () { guidelines(); }));
+  }
+  function refreshProfile() {
+    return api('/api/community/profile').then(function (r) {
+      if (!r.ok) return;
+      S.profile = r.data.profile; S.channels = r.data.channels; S.myRegions = r.data.myRegions; S.opts = r.data.options;
+      S.guidelines = r.data.guidelines; S.muted = r.data.muted; S.socialHandle = r.data.socialHandle;
+      if (S.feed.view === 'mine' && !S.myRegions.length) S.feed.view = 'all';
+      if (S.myRegions.length && S.feed.view === 'all' && !S.viewTouched) S.feed.view = 'mine';
+    });
+  }
+
+  // ---- alerts --------------------------------------------------------------------------------
+  function b64ToBytes(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  function pushOn(msg) {
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent), standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (ios && !standalone) { say(msg, 'On iPhone, alerts work once BTGM is on your Home Screen. Open blacktheatregirlmagic.com/app in Safari to add it, then turn alerts on from the app.', false); return; }
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { say(msg, 'This browser can’t show alerts. You’ll still see what’s new in the bell at the top.', false); return; }
+    if (!S.alerts || !S.alerts.pushKey) { say(msg, 'Phone alerts aren’t switched on yet. New activity still shows in the bell at the top.', false); return; }
+    Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') { say(msg, 'Alerts are blocked for this site. Allow notifications for blacktheatregirlmagic.com in your phone’s settings, then try again.', false); return; }
+      return navigator.serviceWorker.register('/sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
+        return reg.pushManager.getSubscription().then(function (sub) { return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(S.alerts.pushKey) }); });
+      }).then(function (sub) { return api('/api/community/alerts', { subscribe: sub.toJSON() }); }).then(function (r) {
+        if (r.ok) say(msg, 'Alerts are on for this phone.', true); else say(msg, r.data.error || 'Alerts did not turn on.', false);
+      });
+    }).catch(function () { say(msg, 'Alerts did not turn on. Please try again.', false); });
+  }
+  function loadAlerts() {
+    return api('/api/community/alerts').then(function (r) {
+      if (!r.ok) return; S.alerts = r.data;
+      var b = $('cm-bell'); if (!b) return;
+      var n = b.querySelector('b'); if (r.data.unread) { n.textContent = r.data.unread > 9 ? '9+' : r.data.unread; n.hidden = false; } else n.hidden = true;
+    });
+  }
+  function openAlerts() {
+    var s = sheet('Alerts'), list = el('div', 'cm-alerts');
+    var items = (S.alerts && S.alerts.items) || [];
+    if (!items.length) list.append(el('p', 'cm-note', 'Nothing yet. Replies to your posts and comments, and new comments in threads you follow, show up here.'));
+    items.forEach(function (a) {
+      var l = el('a', a.read_at ? '' : 'new', a.text); l.href = a.url || '#feed';
+      l.append(el('small', '', ago(a.created_at)));
+      l.addEventListener('click', function () { s.close(); });
+      list.append(l);
+    });
+    s.box.append(list);
+    if (items.some(function (a) { return !a.read_at; })) api('/api/community/alerts', { read: true }).then(function () { S.alerts.items.forEach(function (a) { a.read_at = a.read_at || new Date().toISOString(); }); var n = $('cm-bell').querySelector('b'); n.hidden = true; });
+  }
+
+  // ---- team: reports and channels -----------------------------------------------------------------
+  function buildMod() {
+    var root = $('cm-mod'); if (!root || !S.me.isTeam) return;
+    root.hidden = false; root.replaceChildren();
+    root.append(el('h2', 'mb-h2', 'Community reports'));
+    var body = el('div', ''); body.style.cssText = 'display:flex;flex-direction:column;gap:12px;width:100%';
+    root.append(body);
+    api('/api/community/mod').then(function (r) {
+      if (!r.ok) { body.append(el('p', 'ob-note', r.data.error || 'Reports did not load.')); return; }
+      if (!r.data.reports.length) body.append(el('p', 'ob-note', 'No open reports.'));
+      r.data.reports.forEach(function (x) {
+        var c = el('div', 'mb-row');
+        c.append(el('b', '', (x.file ? 'File in a ' : '') + x.kind + ' by ' + (x.target ? x.target.author : 'someone') + (x.target && x.target.hidden ? ' (hidden)' : '')));
+        if (x.target && x.target.body) c.append(el('span', 'mb-quote', x.target.body.slice(0, 400)));
+        c.append(el('span', 'ob-note', 'Reported by ' + x.by + ', ' + ago(x.at) + (x.reason ? ': ' + x.reason : '')));
+        var a = el('div', 'mb-actions');
+        if (x.target) {
+          var go = el('a', 'mb-ghost', 'See it'); go.href = '#' + x.target.where; a.append(go);
+          a.append(btn('mb-ghost', x.target.hidden ? 'Unhide' : 'Hide', function () { mod(x.target.hidden ? 'unhide' : 'hide', x.kind, x.target.id, buildMod); }));
+          a.append(btn('mb-ghost', 'Pause the author', function () { muteSheet({ id: x.target.authorId, name: x.target.author }); }));
+        }
+        a.append(btn('ob-btn', 'Done', function () { api('/api/community/mod', { action: 'resolve', report: x.id }).then(buildMod); }));
+        c.append(a); body.append(c);
+      });
+      if (r.data.muted.length) {
+        body.append(el('h3', 'mb-h2', 'Paused members'));
+        r.data.muted.forEach(function (m) {
+          var row = el('div', 'mb-row');
+          row.append(el('b', '', m.name), el('span', 'ob-note', 'Until ' + new Date(m.muted_until).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })));
+          row.append(btn('mb-ghost', 'Lift the pause', function () { api('/api/community/mod', { action: 'unmute', member: m.id }).then(buildMod); }));
+          body.append(row);
+        });
+      }
+      // Add a channel
+      var add = el('details', ''); add.append(el('summary', '', 'Add a channel'));
+      var f = el('div', 'cm-form'); f.style.padding = '12px 0';
+      var nm = el('input', 'cm-sel'); nm.placeholder = 'Name, like Atlanta or Voiceover';
+      var kind = el('select', 'cm-sel'); [['national', 'Topic channel (national)'], ['city', 'City channel']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; kind.append(op); });
+      var reg = el('select', 'cm-sel'); S.opts.regions.forEach(function (rg) { var op = el('option', '', rg); op.value = rg; reg.append(op); }); reg.hidden = true;
+      kind.addEventListener('change', function () { reg.hidden = kind.value !== 'city'; });
+      var blurb = el('input', 'cm-sel'); blurb.placeholder = 'One line about it (optional)';
+      var m2 = el('p', 'cm-msg'); m2.hidden = true;
+      f.append(nm, kind, reg, blurb, btn('ob-btn', 'Add channel', function () {
+        api('/api/community/mod', { action: 'channel', name: nm.value, kind: kind.value, region: reg.value, blurb: blurb.value }).then(function (x) {
+          if (x.ok) { say(m2, 'Added.', true); S.channels.push(x.data.channel); drawChips(); } else say(m2, x.data.error || 'That did not save.', false);
+        });
+      }), m2);
+      add.append(f); body.append(add);
+    });
+  }
+
+  // ---- routing for alert links ------------------------------------------------------------------
+  function openPost(id) {
+    var have = document.querySelector('[data-post="' + id + '"]');
+    if (have) { have.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (have.openThread) have.openThread(); return; }
+    api('/api/community/feed?post=' + encodeURIComponent(id)).then(function (r) {
+      if (!r.ok || !r.data.items.length) return;
+      var card = postCard(r.data.items[0]); var list = $('cm-list'); list.insertBefore(card, list.firstChild);
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' }); card.openThread();
+    });
+  }
+
+  // ---- start -------------------------------------------------------------------------------------
+  var started = false;
+  window.BTGMCommunity = {
+    init: function (me) {
+      if (started) return; started = true;
+      S.me = me;
+      var bell = $('cm-bell'); if (bell) bell.addEventListener('click', function () { loadAlerts().then(openAlerts); });
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
+      refreshProfile().then(function () {
+        if (!S.opts) { $('cm-feed').replaceChildren(el('p', 'ob-note', 'The Feed isn’t available right now. Please refresh in a minute.')); return; }
+        buildFeed(); reloadFeed(); buildProfile(); buildMod(); loadAlerts(); clipCheck();
+        var u = new URL(location.href);
+        var share = u.searchParams.get('share'), note = u.searchParams.get('note');
+        if (share || note) { history.replaceState(null, '', '/members/home#feed'); composer({ link: share || '', text: note || '' }); }
+        else if (!S.guidelines && (location.hash === '' || location.hash === '#feed')) guidelines();
+        window.BTGMCommunity.route();
+      });
+      setInterval(loadAlerts, 120000);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) loadAlerts(); });
+    },
+    route: function () {
+      var h = location.hash.slice(1);
+      if (h.indexOf('post-') === 0 && S.opts) openPost(h.slice(5));
+    },
+    thread: thread,
+    openProfile: openProfile,
+  };
+})();

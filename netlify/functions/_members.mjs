@@ -44,7 +44,7 @@ const base = () => process.env.SUPABASE_URL.replace(/\/+$/, "");
 
 // ---- Supabase calls -------------------------------------------------------
 
-async function sb(path, { method = "GET", body, key, bearer, headers = {} } = {}) {
+export async function sb(path, { method = "GET", body, key, bearer, headers = {} } = {}) {
   const k = key || process.env.SUPABASE_SECRET_KEY;
   const res = await fetch(`${base()}${path}`, {
     method,
@@ -264,7 +264,7 @@ export const linkTooSoon = (member) =>
   !!member.last_link_at && Date.now() - new Date(member.last_link_at).getTime() < 60_000;
 
 // What the browser is allowed to know about a member
-export const publicMember = (m) => ({ name: m.name, email: m.email, isTeam: !!m.is_team, source: m.source, label: memberLabel(m) });
+export const publicMember = (m) => ({ id: m.id, name: m.name, email: m.email, isTeam: !!m.is_team, source: m.source, label: memberLabel(m) });
 
 // The email sent when BTGM can't confirm a request (approved copy, Nov 27, 2026).
 // Replies go to admin@ so she can answer it.

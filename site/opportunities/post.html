@@ -293,5 +293,13 @@ fetch('/api/opportunities').then(function(r){return r.json()}).then(function(d){
 </div>
 </footer>
 </div>
+<script>
+// Filled in from "Share to BTGM": /opportunities/post?link=...&title=...
+(function () { var p = new URLSearchParams(location.search), f = document.getElementById('ob-form'); if (!f) return;
+  var link = p.get('link'), title = p.get('title');
+  if (link && /^https?:\/\//i.test(link) && f.elements.link) f.elements.link.value = link.slice(0, 1000);
+  if (title && f.elements.title && !f.elements.title.value) f.elements.title.value = title.slice(0, 200);
+  if (link || title) f.scrollIntoView(); })();
+</script>
 </body>
 </html>
