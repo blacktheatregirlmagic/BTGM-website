@@ -84,6 +84,7 @@ function allowed(p, m, it) {
     case "account": return true;
     case "team": return !!m.is_team;
     case "reply": return p.replies;
+    case "mention": return p.replies;
     case "thread": return p.threads;
     case "reaction": return p.reactions;
     case "oppUpdate": return p.oppUpdates;

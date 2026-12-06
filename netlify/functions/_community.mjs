@@ -72,8 +72,39 @@ export const PROFILE_ITEMS = {
   socials: { kind: "text", max: 200, vis: "team" },
   representation: { kind: "text", max: 200, vis: "team" },
   open_to: { kind: "list", options: ["Collaboration", "Mentoring", "Carpools", "Tour roommates"], vis: "all" },
+  contact: { kind: "contact", vis: "team" },
   join_handle: { kind: "derived", vis: "team" },
 };
+// "Contact me": up to 5 handles or links plus a short note. Never email or phone (brief section 14).
+const EMAIL_RE = /[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/gi;
+const PHONE_RE = /\+?\d[\d\s().-]{6,}\d/g;
+const noContactInfo = (s) => String(s || "").replace(EMAIL_RE, "").replace(PHONE_RE, "").replace(/\s{2,}/g, " ").trim();
+export function cleanContact(v) {
+  const raw = v && typeof v === "object" ? v : {};
+  const links = (Array.isArray(raw.links) ? raw.links : []).map((x) => clean(x, 120).replace(/\s+/g, ""))
+    .filter((x) => x && !/^mailto:|^tel:/i.test(x) && !new RegExp(`^${EMAIL_RE.source}$`, "i").test(x) && !/^\+?[\d().-]{7,}$/.test(x)).slice(0, 5);
+  const note = noContactInfo(clean(raw.note, 160));
+  return links.length || note ? { links, note } : "";
+}
+
+// @mentions are stored in text as @[Name](member:<id>). The server checks every one before saving.
+export const MENTION_RE = /@\[([^\]\n]{1,80})\]\(member:([0-9a-f-]{36})\)/gi;
+export const plainMentions = (s) => String(s || "").replace(MENTION_RE, (all, name) => `@${name}`);
+const tagName = (n) => String(n || "Member").replace(/[\[\]()\n]/g, "").trim().slice(0, 80) || "Member";
+// Keeps tags for approved members who allow tagging (and the author herself); other tags become plain text.
+// Returns the cleaned text and who should be alerted (never the author).
+export async function resolveMentions(body, me) {
+  const ids = [...new Set([...String(body || "").matchAll(MENTION_RE)].map((m) => m[2].toLowerCase()))].filter(isUuid).slice(0, 10);
+  if (!ids.length) return { body: plainMentions(body), ids: [] };
+  const rows = await listMembers(`id=in.(${ids.join(",")})&status=eq.approved&select=id,name,profile`);
+  const ok = new Map(rows.filter((r) => r.id === me.id || !r.profile?.no_tags).map((r) => [r.id, r]));
+  const out = String(body).replace(MENTION_RE, (all, name, id) => {
+    const r = ok.get(id.toLowerCase());
+    return r ? `@[${tagName(r.name)}](member:${r.id})` : `@${tagName(name)}`;
+  });
+  return { body: out, ids: [...ok.keys()].filter((id) => id !== me.id) };
+}
+
 export const regionsOf = (m) => {
   const p = m?.profile || {};
   return [...new Set([p.home_region?.v, ...(p.tour_regions?.v || [])].filter((r) => REGIONS.includes(r)))];

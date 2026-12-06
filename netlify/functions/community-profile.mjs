@@ -8,7 +8,7 @@
 // POST /api/community/profile { channels: [ids] }    city channels she follows
 import { json, sameSite, readBody, listMembers, updateMember } from "./_members.mjs";
 import {
-  q, who, isUuid, clean, profileFor, signedUrls, PROFILE_ITEMS, VIS, REGIONS, FIELDS, regionsOf,
+  q, who, isUuid, clean, profileFor, signedUrls, authorCard, cleanContact, PROFILE_ITEMS, VIS, REGIONS, FIELDS, regionsOf,
 } from "./_community.mjs";
 
 const url = (s) => {
@@ -37,6 +37,7 @@ function cleanProfile(input, old, memberId) {
       case "regions": v = (Array.isArray(it.v) ? it.v : []).filter((r) => REGIONS.includes(r)).slice(0, 11); break;
       case "fields": v = (Array.isArray(it.v) ? it.v : []).filter((r) => FIELDS.includes(r)); break;
       case "list": v = (Array.isArray(it.v) ? it.v : []).filter((r) => def.options.includes(r)); break;
+      case "contact": v = cleanContact(it.v); break;
       case "path": v = typeof it.v === "string" && it.v.startsWith(`m/${memberId}/`) && /^[a-z0-9/._-]+$/i.test(it.v) ? it.v : ""; break;
       default: v = "";
     }
@@ -44,6 +45,7 @@ function cleanProfile(input, old, memberId) {
   }
   out.show_join_handle = !!input.show_join_handle;
   out.directory = !!input.directory;
+  out.no_tags = !!input.no_tags;
   return out;
 }
 
@@ -58,6 +60,15 @@ export default async (req) => {
 
     if (req.method === "GET") {
       const u = new URL(req.url);
+      // People she can @mention: approved members who allow tagging, by name
+      if (u.searchParams.has("mention")) {
+        const term = String(u.searchParams.get("mention") || "").replace(/[^\p{L}\p{M}' .-]/gu, "").trim().slice(0, 40);
+        if (!term) return json({ items: [] }, 200, cookies);
+        const rows = await listMembers(`status=eq.approved&id=neq.${me.id}&name=ilike.${encodeURIComponent(`*${term.replace(/[*.]/g, " ").trim()}*`)}&select=id,name,is_team,profile&order=name.asc&limit=20`);
+        const allowed = rows.filter((r) => !r.profile?.no_tags).slice(0, 8);
+        const urls = await signedUrls(allowed.map((r) => (r.profile?.photo?.vis === "team" ? "" : r.profile?.photo?.v)));
+        return json({ items: allowed.map((r) => authorCard(r, urls)) }, 200, cookies);
+      }
       if (u.searchParams.get("directory")) {
         const rows = await listMembers(`status=eq.approved&profile->>directory=eq.true&select=id,name,is_team,founding_leader,source,social_handle,profile&order=name.asc&limit=3000`);
         const urls = await signedUrls(rows.map((r) => (r.profile?.photo?.vis === "team" ? "" : r.profile?.photo?.v)));

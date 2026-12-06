@@ -183,3 +183,14 @@
 .cm-skel{height:160px;border-radius:14px;background:linear-gradient(90deg,#111 0%,#1A1A1A 50%,#111 100%);background-size:200% 100%;animation:cmsk 1.2s infinite}
 @keyframes cmsk{to{background-position:-200% 0}}
 .cm-grid img.err,.cm-lc-img img.err{visibility:hidden}
+
+/* @mentions (brief section 14) */
+.cm .cm-mention,.cm-mention{background:none;border:0;padding:0;margin:0;font:inherit;color:#ECBF31;font-weight:600;cursor:pointer;display:inline}
+.cm-mention:hover{text-decoration:underline}
+.cm-bg .cm-mention{color:inherit;text-decoration:underline}
+.cm-mlist{display:flex;flex-direction:column;margin-top:6px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:#151515;overflow:hidden;max-height:260px;overflow-y:auto}
+.cm-mlist[hidden]{display:none}
+.cm-mopt{display:flex;align-items:center;gap:10px;padding:10px 12px;background:none;border:0;border-top:1px solid rgba(255,255,255,.06);color:#fff;font:inherit;font-size:15px;text-align:left;cursor:pointer;min-height:44px}
+.cm-mopt:first-child{border-top:0}
+.cm-mopt:hover,.cm-mopt:focus{background:rgba(236,191,49,.12);outline:none}
+.cm-mopt .cm-av{flex:none;cursor:inherit}
