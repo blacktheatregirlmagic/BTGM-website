@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="/analytics.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/app/icon-192.png">
@@ -166,6 +167,39 @@ form,fieldset,section,div,li,figure{min-width:0}
 <p class="mp-date">We begin accepting new members on <b style="color:#ECBF31;font-weight:600">Monday, February 1, 2027</b>, at our Year Ten kickoff.</p>
 <div class="mp-cta"><a class="ob-btn" href="/members#join">Request to join</a><a class="mb-ghost" href="#faq" style="text-decoration:none">Read the FAQ</a></div>
 
+<section id="first-in-line" style="width:100%;display:flex;flex-direction:column;gap:14px">
+<h2 class="mp-h2">BE FIRST IN LINE</h2>
+<p class="mp-p">Leave your email and we'll send you the link to ask to join on February 1, the day we begin accepting new members.</p>
+<form class="ob-form" id="fil" name="first-in-line" method="POST" action="/membership/thanks" data-netlify="true" netlify-honeypot="website">
+<input type="hidden" name="form-name" value="first-in-line">
+<label class="ob-hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+<div class="ob-row">
+<label>First name<input name="first-name" required maxlength="100" autocomplete="given-name"></label>
+<label>Email<input name="email" type="email" required maxlength="200" autocomplete="email"></label>
+</div>
+<label class="ob-check"><input type="checkbox" name="consent" value="Yes" required>Email me the link to join on February 1, plus news about BTGM's Year Ten. I can unsubscribe at any time.</label>
+<button class="ob-btn" type="submit">Save my place</button>
+<p class="ob-msg" id="fil-msg" role="status" hidden></p>
+<p class="ob-note">We use your email only for BTGM news and never share it. See our <a href="/privacy">privacy policy</a>.</p>
+</form>
+</section>
+<script>
+// "Be first in line" runs until new member requests open on Feb 1, 2027 (Eastern time), then hides itself.
+(function () {
+  var sec = document.getElementById('first-in-line');
+  if (Date.now() >= Date.parse('2027-02-01T05:00:00Z')) { sec.remove(); return; }
+  var f = document.getElementById('fil'), m = document.getElementById('fil-msg');
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!f.checkValidity()) { f.reportValidity(); return; }
+    var btn = f.querySelector('button'); btn.disabled = true; m.hidden = true;
+    fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(new FormData(f)).toString() })
+      .then(function (r) { if (!r.ok) throw 0; window.btgmTrack('first_in_line_signup', {}, function () { location.assign('/membership/thanks'); }); })
+      .catch(function () { btn.disabled = false; m.hidden = false; m.style.color = '#F0544F'; m.textContent = 'That did not go through. Please try again, or email admin@blacktheatregirlmagic.com.'; });
+  });
+})();
+</script>
+
 <h2 class="mp-h2" id="who">WHO MEMBERSHIP IS FOR</h2>
 <p class="mp-p">You're eligible if all four of these are true:</p>
 <ul class="mp-crit">
@@ -263,6 +297,7 @@ form,fieldset,section,div,li,figure{min-width:0}
 <a class="r9f4402" href="https://www.instagram.com/blacktheatregirlmagic/" style="color: #FFFFFF; font-weight: 300; font-size: 14px; padding: 12px 0">Instagram</a>
 <a class="r9f4402" href="/get-involved#contact" style="color: #FFFFFF; font-weight: 300; font-size: 14px; padding: 12px 0">Contact</a>
 <a class="r9f4402" href="/news" style="color: #FFFFFF; font-weight: 300; font-size: 14px; padding: 12px 0">News</a>
+<a class="r9f4402" href="/privacy" style="color: #FFFFFF; font-weight: 300; font-size: 14px; padding: 12px 0">Privacy</a>
 </div>
 <a class="rfb7316" href="/get-involved#donate" style="background: #ECBF31; color: #050505; text-decoration: none; font-weight: 600; font-size: 17px; padding: 10px 40px; border-radius: 999px">Donate</a>
 <p style="font-weight: 300; font-size: 14px; color: #D8D4CB">© 2026 Black Theatre Girl Magic, a volunteer-run 501(c)(3)</p>

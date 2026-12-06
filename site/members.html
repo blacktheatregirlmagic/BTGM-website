@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="/analytics.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/app/icon-192.png">
@@ -156,19 +157,21 @@ function say(el, text, good) { el.textContent = text; el.style.color = good ? '#
 
 api('/api/member/me').then((r) => { if (r.ok) location.replace('/members/home'); });
 
-function wire(formId, msgId, path, done) {
+function wire(formId, msgId, path, done, onOk) {
   const form = document.getElementById(formId), msg = document.getElementById(msgId), btn = form.querySelector('button');
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     btn.disabled = true; msg.hidden = true;
     const r = await api(path, Object.fromEntries(new FormData(form)));
     btn.disabled = false;
-    if (r.ok) { say(msg, done, true); form.reset(); }
+    if (r.ok) { say(msg, done, true); form.reset(); if (onOk) onOk(); }
     else say(msg, r.data.error || 'Something went wrong. Please try again.', false);
   });
 }
 wire('signin', 'signin-msg', '/api/member/signin', 'If that email is on the member list, a sign-in link is on its way. It can take a minute, and it may land in spam.');
-wire('join', 'join-msg', '/api/member/join', 'Thank you. Your request is with the BTGM team. A person will read it within 48 hours. Keep an eye on your email, and on your message requests in case we reach out to confirm it is you.');
+// A saved join request counts as a conversion, then opens the thank-you page.
+wire('join', 'join-msg', '/api/member/join', 'Thank you. Your request is with the BTGM team. A person will read it within 48 hours. Keep an eye on your email, and on your message requests in case we reach out to confirm it is you.',
+  () => window.btgmTrack('join_request', {}, () => location.assign('/membership/requested')));
 
 // Founding members can claim their place from Jan 1 through Mar 31, 2027 (Eastern time)
 (function () {
@@ -193,6 +196,7 @@ wire('join', 'join-msg', '/api/member/join', 'Thank you. Your request is with th
 <a class="r9f4402" href="https://www.instagram.com/blacktheatregirlmagic/" style="color: #FFFFFF; font-weight: 300; font-size: 14px; padding: 12px 0">Instagram</a>
 <a class="r9f4402" href="/get-involved#contact" style="color: #FFFFFF; font-weight: 300; font-size: 14px; padding: 12px 0">Contact</a>
 <a class="r9f4402" href="/news" style="color: #FFFFFF; font-weight: 300; font-size: 14px; padding: 12px 0">News</a>
+<a class="r9f4402" href="/privacy" style="color: #FFFFFF; font-weight: 300; font-size: 14px; padding: 12px 0">Privacy</a>
 </div>
 <a class="rfb7316" href="/get-involved#donate" style="background: #ECBF31; color: #050505; text-decoration: none; font-weight: 600; font-size: 17px; padding: 10px 40px; border-radius: 999px">Donate</a>
 <p style="font-weight: 300; font-size: 14px; color: #D8D4CB">© 2026 Black Theatre Girl Magic, a volunteer-run 501(c)(3)</p>
