@@ -41,18 +41,15 @@
   function gtag() { window.dataLayer.push(arguments); }
   window.gtag = gtag;
   gtag('js', new Date());
-  // 'set' applies to every hit on the page, including the first page view and automatic events
-  // (scrolls, outbound clicks). Addresses set only inside 'config' were ignored by the page view.
-  // No Google signals and no ad personalization: visits are counted, not used to target people.
+  // 'set' trims the address on the conversion events below. Google's tag sends its own first page
+  // view as soon as it loads, using the full address, whatever the code says; that is why the
+  // three pages with private details in their address don't load this file at all.
+  // No Google signals and no ad personalization: also turned off in the Analytics admin.
   var page = { page_location: clean(location.href), allow_google_signals: false, allow_ad_personalization_signals: false };
   if (document.referrer) page.page_referrer = clean(document.referrer);
   if (preview) page.debug_mode = true;
   gtag('set', page);
-  // The automatic page view reads the raw address, so it is turned off and sent here instead.
-  var cfg = { send_page_view: false }, k;
-  for (k in page) cfg[k] = page[k];
-  gtag('config', ID, cfg);
-  gtag('event', 'page_view', page);
+  gtag('config', ID, page);
 
   var s = document.createElement('script');
   s.async = true;
