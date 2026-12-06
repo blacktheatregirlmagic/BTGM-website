@@ -12,6 +12,9 @@
 //   future_members_signup  Future Members list on /future-members
 //   donation_completed     reserved for the Donate page once Zeffy is live
 //
+// Not loaded on /members/confirm, /opportunities/posting or /members/share: their addresses carry
+// sign-in keys, private posting links or what a member is sharing, so those pages send nothing.
+//
 // Runs only on the real site and on Netlify deploy previews (previews are marked as debug
 // traffic so tests show in Analytics DebugView). Anywhere else, btgmTrack does nothing.
 (function () {
