@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/app/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/app/icon-180.png">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="BTGM">
+<title>Share to BTGM</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Poppins:wght@300;400;600&display=swap">
+<style>
+body{margin:0;background:#000;color:#EDEAE3;font-family:Poppins,"Helvetica Neue",Arial,sans-serif;font-weight:300;font-size:17px;line-height:26px}
+main{max-width:520px;margin:0 auto;padding:28px 20px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
+h1{font-family:Archivo,Poppins,sans-serif;font-weight:900;font-size:28px;line-height:34px;margin:0;color:#fff}
+p{margin:0}
+.top{display:flex;gap:14px;align-items:center}
+.top img{width:56px;height:56px;border-radius:14px}
+.what{background:#111;border:1px solid #2A2A2A;border-radius:12px;padding:12px 14px;word-break:break-all;font-size:15px;line-height:22px}
+.go{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:#EDEAE3;background:linear-gradient(120deg,#000 0%,#17131D 100%);border:1px solid #3B3218;border-radius:14px;padding:16px 18px}
+.go:hover{border-color:#ECBF31}
+.go b{color:#ECBF31;font-weight:600;font-size:18px}
+.go span{font-size:15px;line-height:22px;color:#C9C2B2}
+.note{color:#A9A293;font-size:14px;line-height:21px}
+a{color:#ECBF31}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><img src="/assets/app/icon-192.png" alt=""><h1>Share to BTGM</h1></div>
+<p id="msg" class="note" role="status">Checking that you're signed in...</p>
+<div id="body" hidden style="display:flex;flex-direction:column;gap:14px">
+<p class="what" id="what"></p>
+<p>Where should it go?</p>
+<a class="go" id="to-feed" href="#"><b>Post to the Feed</b><span>Share it with members. You'll pick a channel and add a note.</span></a>
+<a class="go" id="to-post" href="#"><b>Submit an audition or job</b><span>Opens the posting form with the link filled in. BTGM reviews it, and pay must be stated.</span></a>
+<a class="go" id="to-refer" href="#"><b>Recommend to the Referral Network</b><span>A coach, photographer, stylist or teacher you trust.</span></a>
+<p class="note"><a href="/members/home">Cancel</a></p>
+</div>
+</main>
+<script>
+(function () {
+  var p = new URLSearchParams(location.search);
+  var url = p.get('url') || '', text = p.get('text') || '', title = p.get('title') || '';
+  // Android often puts the link inside the shared text
+  if (!url) { var m = (text + ' ' + title).match(/https?:\/\/[^\s<>"']+/i); if (m) { url = m[0]; text = text.replace(m[0], '').trim(); } }
+  var note = [title, text].filter(function (x, i, a) { return x && a.indexOf(x) === i && x !== url; }).join('\n').slice(0, 1000);
+  fetch('/api/member/me', { credentials: 'same-origin' }).then(function (r) {
+    if (r.status === 401) {
+      try { localStorage.setItem('btgmNext', location.pathname + location.search); } catch (e) {}
+      document.getElementById('msg').innerHTML = '';
+      document.getElementById('msg').append('Please sign in first. Once you’re in, you’ll come right back here. ');
+      var a = document.createElement('a'); a.href = '/members'; a.textContent = 'Sign in'; document.getElementById('msg').append(a);
+      return;
+    }
+    document.getElementById('msg').hidden = true;
+    document.getElementById('body').hidden = false;
+    document.getElementById('what').textContent = url || note || 'Nothing came through. Try sharing again.';
+    var q = function (o) { return Object.keys(o).filter(function (k) { return o[k]; }).map(function (k) { return k + '=' + encodeURIComponent(o[k]); }).join('&'); };
+    document.getElementById('to-feed').href = '/members/home?' + q({ share: url, note: note }) + '#feed';
+    document.getElementById('to-post').href = '/opportunities/post?' + q({ link: url, title: title }) + '#post-form';
+    document.getElementById('to-refer').href = '/refer?' + q({ link: url });
+  }).catch(function () { document.getElementById('msg').textContent = 'You seem to be offline. Please try again.'; });
+})();
+</script>
+</body>
+</html>

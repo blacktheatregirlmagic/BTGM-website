@@ -6,6 +6,11 @@
   "start_url": "/members",
   "scope": "/",
   "display": "standalone",
+  "share_target": {
+    "action": "/members/share",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  },
   "background_color": "#000000",
   "theme_color": "#000000",
   "icons": [

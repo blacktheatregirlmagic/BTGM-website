@@ -2,6 +2,7 @@
 // Trades the one-time token from a sign-in email for a signed-in session.
 // The session lives in two cookies the page's scripts cannot read.
 import { json, configured, sameSite, readBody, cleanEmail, findMember, updateMember, redeemSignInToken, sessionCookies } from "./_members.mjs";
+import { deliver } from "./_notify.mjs";
 
 export default async (req) => {
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
@@ -18,6 +19,10 @@ export default async (req) => {
     const member = await findMember(cleanEmail(session.user?.email));
     if (!member || member.status !== "approved") return json({ error: "This email isn't on the member list." }, 403);
     await updateMember(member.id, { last_seen_at: new Date().toISOString() });
+    // Account notice: the first time someone she invited signs in, the inviter hears about it
+    if (!member.last_seen_at && member.invited_by) {
+      await deliver([{ memberId: member.invited_by, category: "account", text: `${(member.name || "Someone you invited").trim()} joined BTGM with your invite.`, url: "/members/home#profile" }], member.id);
+    }
     return json({ ok: true }, 200, sessionCookies(session));
   } catch (err) {
     console.error(err);

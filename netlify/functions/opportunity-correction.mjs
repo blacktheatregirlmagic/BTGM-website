@@ -11,6 +11,7 @@
 // Optional setting: BTGM_TEAM_EMAIL. When set, the team gets an email for each correction.
 import { notion, text, select, richText, todayISO } from "./_notion.mjs";
 import { json, readBody, sameSite, isEmail, oneLine, configured, signedIn, sendEmail } from "./_members.mjs";
+import { teamAlert } from "./_notify.mjs";
 import { keyMatches } from "./opportunity-poster.mjs";
 
 const ROLES = { member: "BTGM member", company: "with the company", other: "someone else" };
@@ -78,6 +79,7 @@ export default async (req) => {
     if (member || poster) props["Correction pending"] = { checkbox: true };
     await notion(`pages/${id}`, "PATCH", { properties: props });
 
+    await teamAlert(`Correction sent in: ${oneLine(text(p["Title"]))}`.slice(0, 200), "/members/home#team");
     const team = (process.env.BTGM_TEAM_EMAIL || "").trim();
     if (team && isEmail(team) && process.env.RESEND_API_KEY && process.env.BTGM_FROM_EMAIL) {
       const title = oneLine(text(p["Title"]));

@@ -1,0 +1,33 @@
+// POST /api/community/report { kind: post|comment, id, file, reason }
+// Any member can report a post, comment or file. The team sees reports in the Team tab and gets an email.
+// The person reported is never told who reported her.
+import { json, sameSite, readBody, sendEmail, isEmail, oneLine } from "./_members.mjs";
+import { q, insert, who, isUuid, clean, teamAlert } from "./_community.mjs";
+
+export default async (req) => {
+  if (req.method !== "POST" || !sameSite(req)) return json({ error: "Bad request" }, 400);
+  let cookies = [];
+  try {
+    const s = await who(req);
+    if (!s) return json({ error: "Please sign in again." }, 401);
+    const { me } = s;
+    cookies = s.cookies;
+    const f = await readBody(req);
+    const kind = f.kind === "comment" ? "comment" : f.kind === "post" ? "post" : "";
+    if (!kind || !isUuid(f.id)) return json({ error: "Bad request" }, 400, cookies);
+    const open = await q(`/rest/v1/community_reports?member_id=eq.${me.id}&target_id=eq.${f.id}&resolved_at=is.null&select=id`);
+    if (open.length) return json({ ok: true }, 200, cookies);
+    await insert("community_reports", { member_id: me.id, target_kind: kind, target_id: f.id, about_file: !!f.file, reason: clean(f.reason, 500) });
+    const team = (process.env.BTGM_TEAM_EMAIL || "admin@blacktheatregirlmagic.com").trim();
+    if (isEmail(team)) {
+      await sendEmail(team, "BTGM community report", `${oneLine(me.name) || "A member"} reported a ${f.file ? "file in a " : ""}${kind}.\n\nReason: ${clean(f.reason, 500) || "none given"}\n\nReview it in the Team tab of the member space.`).catch((err) => console.error(err));
+    }
+    await teamAlert(`New community report: a ${f.file ? "file in a " : ""}${kind}`, "/members/home#team");
+    return json({ ok: true }, 200, cookies);
+  } catch (err) {
+    console.error(err);
+    return json({ error: "That didn't send. Please try again, or email admin@blacktheatregirlmagic.com." }, 503, cookies);
+  }
+};
+
+export const config = { path: "/api/community/report" };
