@@ -35,17 +35,78 @@
     return b;
   }
   // Text with links made clickable. Never inserts HTML.
+  // Tagged members (@[Name](member:id)) become buttons that open her profile.
   function richText(node, s) {
-    var re = /https?:\/\/[^\s<>"']+/gi, last = 0, m;
+    var re = /https?:\/\/[^\s<>"']+|@\[([^\]\n]{1,80})\]\(member:([0-9a-f-]{36})\)/gi, last = 0, m;
     s = String(s || '');
     while ((m = re.exec(s))) {
-      var u = m[0].replace(/[),.;!?]+$/, '');
       node.append(document.createTextNode(s.slice(last, m.index)));
+      if (m[1]) {
+        node.append(mentionBtn(m[1], m[2]));
+        last = m.index + m[0].length;
+        continue;
+      }
+      var u = m[0].replace(/[),.;!?]+$/, '');
       var a = el('a', '', u); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; node.append(a);
       last = m.index + u.length;
+      re.lastIndex = last;
     }
     node.append(document.createTextNode(s.slice(last)));
     return node;
+  }
+  function mentionBtn(name, id) { return btn('cm-mention', '@' + name, function (e) { e.stopPropagation(); openProfile(id); }, 'Open ' + name + '’s profile'); }
+  function plainText(s) { return String(s || '').replace(/@\[([^\]\n]{1,80})\]\(member:[0-9a-f-]{36}\)/gi, '@$1'); }
+  // @mentions in a text box: type @ and part of a name, then tap a member. The box shows "@Name";
+  // t.btgmBody() returns the text with each picked name tagged with that member's id.
+  function mentionable(t) {
+    var picked = [], list = el('div', 'cm-mlist'), timer = null, seq = 0;
+    list.hidden = true; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', 'Members to mention');
+    function hide() { list.hidden = true; list.replaceChildren(); }
+    function current() {
+      var upto = t.value.slice(0, t.selectionStart == null ? t.value.length : t.selectionStart);
+      var m = upto.match(/(^|\s)@([^\s@\[\]()]{1,30}(?: [^\s@\[\]()]{0,30})?)$/);
+      return m ? { q: m[2], start: upto.length - m[2].length - 1 } : null;
+    }
+    function choose(a, c) {
+      var name = String(a.name || '').replace(/[\[\]()\n]/g, '').trim();
+      var end = c.start + 1 + c.q.length;
+      t.value = t.value.slice(0, c.start) + '@' + name + ' ' + t.value.slice(end);
+      var pos = c.start + name.length + 2; t.focus(); try { t.setSelectionRange(pos, pos); } catch (e) {}
+      if (!picked.some(function (p) { return p.id === a.id; })) picked.push({ id: a.id, name: name });
+      hide(); t.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    t.addEventListener('input', function () {
+      var c = current(); clearTimeout(timer);
+      if (!c || !c.q.trim()) { hide(); return; }
+      var my = ++seq;
+      timer = setTimeout(function () {
+        api('/api/community/profile?mention=' + encodeURIComponent(c.q.trim())).then(function (r) {
+          if (my !== seq) return;
+          var items = (r.ok && r.data.items) || [];
+          if (!items.length) { hide(); return; }
+          if (list.previousSibling !== t) t.after(list);
+          list.replaceChildren(); list.hidden = false;
+          items.forEach(function (a) {
+            var b = btn('cm-mopt', '', function () { choose(a, c); }); b.setAttribute('role', 'option');
+            var av = el('span', 'cm-av sm');
+            if (a.photo) { var i = el('img'); i.src = a.photo; i.alt = ''; av.append(i); } else av.textContent = initials(a.name);
+            b.append(av, document.createTextNode(a.name)); list.append(b);
+          });
+        });
+      }, 180);
+    });
+    t.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+    t.addEventListener('blur', function () { setTimeout(hide, 250); });
+    t.btgmBody = function () {
+      var s = t.value;
+      picked.slice().sort(function (a, b) { return b.name.length - a.name.length; }).forEach(function (p) {
+        s = s.split('@' + p.name).join('\u0000' + p.id + '\u0000');
+      });
+      picked.forEach(function (p) { s = s.split('\u0000' + p.id + '\u0000').join('@[' + p.name + '](member:' + p.id + ')'); });
+      return s;
+    };
+    t.btgmReset = function () { picked.length = 0; hide(); };
+    return t;
   }
   function fadeIn(img) { if (img.complete) img.classList.add('in'); else img.addEventListener('load', function () { img.classList.add('in'); }); img.addEventListener('error', function () { img.classList.add('in', 'err'); }); }
   function chanName(id) { var c = S.channels.find(function (x) { return x.id === id; }); return c ? c.name : ''; }
@@ -227,6 +288,7 @@
     var replyTo = null, replyLine = el('div', 'cm-replying'); replyLine.hidden = true;
     var form = el('div', 'cm-cform');
     var t = el('textarea'); t.placeholder = kind === 'posting' ? 'Ask or answer a question about this posting' : 'Write a comment'; t.maxLength = 2000; t.setAttribute('aria-label', t.placeholder);
+    mentionable(t);
     t.addEventListener('input', function () { t.style.height = 'auto'; t.style.height = Math.min(220, t.scrollHeight + 2) + 'px'; });
     var files = attachments(msg);
     var row = el('div', 'cm-row');
@@ -235,11 +297,11 @@
       if (files.busy()) { say(msg, 'Wait for your files to finish uploading.', false); return; }
       if (!t.value.trim() && !files.list.length) return;
       send.disabled = true;
-      api('/api/community/comments', { kind: kind, id: id, body: t.value, reply_to: replyTo && replyTo.id, media: files.list.map(function (m) { return { path: m.path, type: m.type, name: m.name, w: m.w, h: m.h }; }) }).then(function (r) {
+      api('/api/community/comments', { kind: kind, id: id, body: t.btgmBody(), reply_to: replyTo && replyTo.id, media: files.list.map(function (m) { return { path: m.path, type: m.type, name: m.name, w: m.w, h: m.h }; }) }).then(function (r) {
         send.disabled = false;
         if (!r.ok) { say(msg, r.data.error || 'That did not post.', false); if (r.status === 403 && !S.guidelines) guidelines(); return; }
         var wasReply = replyTo;
-        t.value = ''; t.style.height = ''; files.clear(); setReply(null); msg.hidden = true;
+        t.value = ''; t.btgmReset(); t.style.height = ''; files.clear(); setReply(null); msg.hidden = true;
         if (wasReply && r.data.item) r.data.item.replyTo = (wasReply.author.name || '').split(' ')[0];
         var empty = list.querySelector(':scope > .cm-note'); if (empty) empty.remove();
         list.append(comment(r.data.item));
@@ -347,7 +409,7 @@
       head.append(more);
     }
     c.append(head);
-    if (p.bg && p.body) c.append(el('div', 'cm-bg cm-bg-' + p.bg, p.body));
+    if (p.bg && p.body) c.append(richText(el('div', 'cm-bg cm-bg-' + p.bg), p.body));
     else if (p.body) c.append(richText(el('div', 'cm-body'), p.body));
     if (p.media && p.media.length) c.append(mediaBlock(p.media, function () { report('post', p.id, true); }));
     var lc = linkCard(p.link); if (lc) c.append(lc);
@@ -499,7 +561,8 @@
       var o = el('option', '', c.name); o.value = c.id; ch.append(o);
     });
     ch.value = pre.channel || (S.feed.channel !== 'all' && [].some.call(ch.options, function (o) { return o.value === S.feed.channel; }) ? S.feed.channel : 'booked-it');
-    var t = el('textarea'); t.placeholder = 'Share a win, a question, a show or a link'; t.maxLength = 3000; t.setAttribute('aria-label', 'Your post');
+    var t = el('textarea'); t.placeholder = 'Share a win, a question, a show or a link. Type @ to mention a member.'; t.maxLength = 3000; t.setAttribute('aria-label', 'Your post');
+    mentionable(t);
     t.value = [pre.text, pre.link].filter(Boolean).join('\n');
     var msg = el('p', 'cm-msg'); msg.hidden = true;
     var files = attachments(msg);
@@ -531,7 +594,7 @@
     var go = btn('cm-btn', 'Post', function () {
       if (files.busy()) { say(msg, 'Wait for your photos to finish uploading.', false); return; }
       go.disabled = true;
-      api('/api/community/feed', { channel: ch.value, body: t.value, bg: sw.hidden ? null : bg, media: files.list.map(function (m) { return { path: m.path, type: m.type, name: m.name, w: m.w, h: m.h }; }) }).then(function (r) {
+      api('/api/community/feed', { channel: ch.value, body: t.btgmBody(), bg: sw.hidden ? null : bg, media: files.list.map(function (m) { return { path: m.path, type: m.type, name: m.name, w: m.w, h: m.h }; }) }).then(function (r) {
         go.disabled = false;
         if (!r.ok) { say(msg, r.data.error || 'That did not post.', false); return; }
         composerClosed();
@@ -550,9 +613,10 @@
     var ch = el('select', 'cm-sel'); var joined = (S.profile.mine || {}).channels || [];
     S.channels.filter(function (c) { return c.id !== p.channel && (!c.team_only || S.me.isTeam) && (c.kind === 'national' || joined.indexOf(c.id) > -1); }).forEach(function (c) { var o = el('option', '', c.name); o.value = c.id; ch.append(o); });
     var t = el('textarea', 'cm-sel'); t.style.cssText = 'width:100%;min-height:70px'; t.placeholder = 'Add a note (optional)'; t.maxLength = 3000;
+    mentionable(t);
     var msg = el('p', 'cm-msg'); msg.hidden = true;
     s.box.append(ch, t, btn('cm-btn', 'Share', function () {
-      api('/api/community/feed', { channel: ch.value, body: t.value, reshare_of: p.reshare && p.reshare.id ? p.reshare.id : p.id }).then(function (r) {
+      api('/api/community/feed', { channel: ch.value, body: t.btgmBody(), reshare_of: p.reshare && p.reshare.id ? p.reshare.id : p.id }).then(function (r) {
         if (!r.ok) { say(msg, r.data.error || 'That did not share.', false); return; }
         s.close(); var list = $('cm-list'); list.insertBefore(postCard(r.data.item), list.firstChild);
       });
@@ -682,7 +746,7 @@
   function draftProfile() {
     var m = (S.profile && S.profile.mine) || {}, out = {};
     Object.keys(m).forEach(function (k) { if (m[k] && typeof m[k] === 'object' && !Array.isArray(m[k])) out[k] = m[k]; });
-    out.show_join_handle = !!m.show_join_handle; out.directory = !!m.directory;
+    out.show_join_handle = !!m.show_join_handle; out.directory = !!m.directory; out.no_tags = !!m.no_tags;
     return out;
   }
 
@@ -707,7 +771,18 @@
     row('Home region', p.home_region); row('Tours and works in', p.tour_regions); row('Fields', p.fields); row('Unions', p.unions);
     row('Voice', p.voice); row('Dance', p.dance); row('Special skills', p.skills); row('Training', p.training);
     row('Open to', p.open_to); row('Resume or credits', p.resume, true); row('Website', p.website, true); row('Reel', p.reel, true);
-    row('Socials', p.socials); row('Representation', p.representation); row('Instagram, Facebook or Threads', p.join_handle);
+    row('Socials', p.socials); row('Representation', p.representation);
+    if (p.contact && ((p.contact.links || []).length || p.contact.note)) {
+      dl.append(el('dt', '', 'Contact me'));
+      var cd = el('dd');
+      (p.contact.links || []).forEach(function (x) {
+        var line = el('div'), href = /^https?:\/\//i.test(x) ? x : /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(x) ? 'https://' + x : '';
+        if (href) { var a = el('a', '', x.replace(/^https?:\/\/(www\.)?/, '')); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; line.append(a); } else line.textContent = x;
+        cd.append(line);
+      });
+      if (p.contact.note) cd.append(el('div', 'cm-note', p.contact.note));
+      dl.append(cd);
+    } row('Instagram, Facebook or Threads', p.join_handle);
     if (dl.children.length) w.append(dl); else w.append(el('p', 'cm-note', 'She hasn’t shared more yet.'));
     return w;
   }
@@ -781,6 +856,24 @@
     text('reel', 'Reel', 'team', 'https://', false, 'url');
     text('socials', 'Socials', 'team', '@yourhandle on Instagram');
     text('representation', 'Representation', 'team', 'Agency or manager');
+    // Contact me (brief section 14): handles or links and a short note. Never email, phone or address.
+    var cf = el('div', 'cm-field'), cur = (mine.contact && mine.contact.v) || {}, cl = (cur.links || []).slice(), cins = [];
+    cf.append(el('span', '', 'Contact me'), el('span', 'cm-note', 'How you’d like members to reach you: handles or links (Instagram, Threads, Facebook, website or booking link). No phone, email or address.'));
+    for (var ck = 0; ck < 5; ck++) {
+      var ci = el('input'); ci.type = 'text'; ci.maxLength = 120; ci.value = cl[ck] || '';
+      ci.placeholder = ck === 0 ? '@yourhandle on Instagram, or a link' : 'Another handle or link'; ci.setAttribute('aria-label', 'Contact handle or link ' + (ck + 1));
+      if (ck >= Math.max(2, cl.length + 1)) ci.hidden = true;
+      cins.push(ci); cf.append(ci);
+    }
+    var cmore = btn('cm-link', '+ Add another', function () {
+      var h = cins.filter(function (x) { return x.hidden; })[0]; if (h) { h.hidden = false; h.focus(); }
+      cmore.hidden = !cins.some(function (x) { return x.hidden; });
+    });
+    cmore.hidden = !cins.some(function (x) { return x.hidden; });
+    var cn = el('input'); cn.type = 'text'; cn.maxLength = 160; cn.value = cur.note || ''; cn.placeholder = 'Optional note, like “DM me on IG about tour housing”'; cn.setAttribute('aria-label', 'Contact note');
+    var cvs = visSelect((mine.contact && mine.contact.vis) || 'team', 'Contact me');
+    cf.append(cmore, cn, cvs); form.append(cf);
+    get.contact = function () { return { v: { links: cins.map(function (x) { return x.value.trim(); }).filter(Boolean), note: cn.value.trim() }, vis: cvs.value }; };
     checks('open_to', 'Open to', S.opts.openTo, 'all');
     // Join handle and directory
     var jf = el('div', 'cm-field');
@@ -792,10 +885,16 @@
     var df = el('div', 'cm-field'); var dl2 = el('label', 'cm-row'), dc = el('input'); dc.type = 'checkbox'; dc.checked = !!mine.directory; dc.style.accentColor = '#ECBF31';
     dl2.append(dc, document.createTextNode('List me in the member directory')); df.append(el('span', '', 'Member directory'), dl2, el('span', 'cm-note', 'Off unless you turn it on. Members can always open your profile by tapping your name on a post.'));
     form.append(df);
+    var tf = el('div', 'cm-field'), tl = el('label', 'cm-row'), tc = el('input'); tc.type = 'checkbox'; tc.checked = !mine.no_tags; tc.style.accentColor = '#ECBF31';
+    tl.append(tc, document.createTextNode('Let members @mention me'));
+    tf.append(el('span', '', '@mentions'), tl, el('span', 'cm-note', 'When this is off, members can’t tag you in posts or comments, and you get no mention alerts.'));
+    form.append(tf);
     var msg = el('p', 'cm-msg'); msg.hidden = true;
     var save = btn('cm-btn', 'Save my profile', function () {
       var p = {}; Object.keys(get).forEach(function (k) { p[k] = get[k](); });
-      p.join_handle = { vis: jvs.value }; p.show_join_handle = jc.checked; p.directory = dc.checked;
+      p.join_handle = { vis: jvs.value }; p.show_join_handle = jc.checked; p.directory = dc.checked; p.no_tags = !tc.checked;
+      var cv = p.contact.v, bad = cv.links.concat([cv.note]).some(function (x) { return /[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(x) || /^mailto:|^tel:/i.test(x) || /\+?\d[\d\s().-]{6,}\d/.test(x); });
+      if (bad) { say(msg, 'Contact me can’t include an email address or phone number. Use a handle or link instead.', false); return; }
       save.disabled = true;
       api('/api/community/profile', { profile: p }).then(function (r) {
         save.disabled = false;
@@ -936,7 +1035,7 @@
       pr.append(el('span', 'cm-note', PRESET_NOTE[P.preset])); box.append(pr);
       // Conversations
       box.append(el('h3', 'mb-h2', 'Conversations'));
-      box.append(toggle('Replies to your posts and comments', P.replies, function (v) { P.replies = v; custom(); }));
+      box.append(toggle('Replies and @mentions', P.replies, function (v) { P.replies = v; custom(); }));
       box.append(toggle('Threads you follow', P.threads, function (v) { P.threads = v; custom(); }, 'You follow a thread when you comment, tap Interested or RSVP, or tap its bell. Mute any one thread from its bell.'));
       box.append(toggle('Reactions to your posts', P.reactions, function (v) { P.reactions = v; custom(); }));
       // Opportunities
@@ -1062,7 +1161,7 @@
       r.data.reports.forEach(function (x) {
         var c = el('div', 'mb-row');
         c.append(el('b', '', (x.file ? 'File in a ' : '') + x.kind + ' by ' + (x.target ? x.target.author : 'someone') + (x.target && x.target.hidden ? ' (hidden)' : '')));
-        if (x.target && x.target.body) c.append(el('span', 'mb-quote', x.target.body.slice(0, 400)));
+        if (x.target && x.target.body) c.append(el('span', 'mb-quote', plainText(x.target.body).slice(0, 400)));
         c.append(el('span', 'ob-note', 'Reported by ' + x.by + ', ' + ago(x.at) + (x.reason ? ': ' + x.reason : '')));
         var a = el('div', 'mb-actions');
         if (x.target) {

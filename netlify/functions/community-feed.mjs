@@ -9,20 +9,22 @@ import { json, sameSite, readBody, sendEmail, isEmail, oneLine } from "./_member
 import {
   q, insert, who, canPost, clean, isUuid, regionsOf, quoteList, authors, authorCard, signedUrls, cleanMedia,
   mediaPaths, removeFiles, linkPreview, firstUrl, REACTIONS, BGS, NATIONAL_REGIONS, REGIONS, deliver,
+  resolveMentions, plainMentions,
 } from "./_community.mjs";
 import { alertMembers } from "./_notify.mjs";
 
 // A new or pinned post in a channel alerts members whose setting for that channel allows it:
 // "All posts", or "Pinned and BTGM only" when the post is pinned or from the BTGM team.
-export async function channelAlert(post, author, pinned) {
+export async function channelAlert(post, author, pinned, skip = []) {
   try {
     const [ch] = await q(`/rest/v1/community_channels?id=eq.${encodeURIComponent(post.channel_id)}&select=*`);
     if (!ch) return;
     const members = await alertMembers();
     const name = (author.name || "A member").split(" ")[0];
-    const snip = post.body ? `: "${post.body.length > 70 ? post.body.slice(0, 67) + "..." : post.body}"` : "";
+    const plain = plainMentions(post.body);
+    const snip = plain ? `: "${plain.length > 70 ? plain.slice(0, 67) + "..." : plain}"` : "";
     const text = pinned ? `Pinned in ${ch.name}${snip}` : `${author.is_team ? "BTGM" : name} posted in ${ch.name}${snip}`;
-    await deliver(members.map((m) => ({ memberId: m.id, category: "channel", channel: ch, pinned: pinned || !!author.is_team, text, url: `/members/home#post-${post.id}`, key: `channel:${ch.id}`, rollup: (n) => `${n} new posts in ${ch.name}` })), author.id, { members });
+    await deliver(members.filter((m) => !skip.includes(m.id)).map((m) => ({ memberId: m.id, category: "channel", channel: ch, pinned: pinned || !!author.is_team, text, url: `/members/home#post-${post.id}`, key: `channel:${ch.id}`, rollup: (n) => `${n} new posts in ${ch.name}` })), author.id, { members });
   } catch (err) {
     console.error("channel alert", err);
   }
@@ -220,7 +222,8 @@ export default async (req) => {
     const [ch] = await q(`/rest/v1/community_channels?id=eq.${encodeURIComponent(String(f.channel || ""))}&select=*`);
     if (!ch) return json({ error: "Pick a channel for your post." }, 400, cookies);
     if (ch.team_only && !me.is_team) return json({ error: "Only the BTGM team posts in Announcements." }, 403, cookies);
-    const body = clean(f.body, 3000);
+    const tagged = await resolveMentions(clean(f.body, 3000), me);
+    const body = tagged.body;
     const media = cleanMedia(f.media, me.id);
     const reshare = isUuid(f.reshare_of) ? f.reshare_of : null;
     if (reshare) {
@@ -231,7 +234,7 @@ export default async (req) => {
     const link = !reshare ? firstUrl(f.link) || firstUrl(body) : "";
     if (!body && !media.length && !link && !reshare) return json({ error: "Write something, or add a photo or link." }, 400, cookies);
     const preview = link ? await linkPreview(link) : null;
-    const bg = BGS.includes(f.bg) && body.length <= 130 && !media.length && !link && !reshare ? f.bg : null;
+    const bg = BGS.includes(f.bg) && plainMentions(body).length <= 130 && !media.length && !link && !reshare ? f.bg : null;
     let region = null;
     if (ch.kind === "city") region = ch.region;
     else if (REGIONAL_CHANNELS.includes(ch.id)) region = me.profile?.home_region?.v || null;
@@ -239,7 +242,13 @@ export default async (req) => {
       channel_id: ch.id, member_id: me.id, body, bg, media, region, reshare_of: reshare,
       link_url: preview ? preview.url : null, link_preview: preview,
     });
-    await channelAlert(row, me, false);
+    if (tagged.ids.length) {
+      const plain = plainMentions(body);
+      const said = plain.length > 70 ? `${plain.slice(0, 67)}...` : plain;
+      const who1 = (me.name || "A member").split(" ")[0];
+      await deliver(tagged.ids.map((t) => ({ memberId: t, category: "mention", text: `${who1} mentioned you in a post: "${said}"`, url: `/members/home#post-${row.id}`, key: `mention:post:${row.id}` })), me.id);
+    }
+    await channelAlert(row, me, false, tagged.ids);
     const [item] = await enrichPosts([row], me);
     return json({ ok: true, item }, 200, cookies);
   } catch (err) {

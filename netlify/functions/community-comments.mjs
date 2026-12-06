@@ -7,7 +7,7 @@ import { json, sameSite, readBody } from "./_members.mjs";
 import { notion, text, select } from "./_notion.mjs";
 import {
   q, insert, who, canPost, clean, isUuid, toUuid, authors, authorCard, signedUrls, cleanMedia, mediaPaths,
-  removeFiles, deliver, followersOf, THREAD_FILE_DAYS, NO_DATE_FILE_DAYS,
+  removeFiles, deliver, followersOf, resolveMentions, plainMentions, THREAD_FILE_DAYS, NO_DATE_FILE_DAYS,
 } from "./_community.mjs";
 
 const KINDS = ["post", "posting"];
@@ -81,7 +81,8 @@ export default async (req) => {
     const kind = f.kind;
     const id = kind === "posting" ? toUuid(f.id) : f.id;
     if (!KINDS.includes(kind) || !isUuid(id)) return json({ error: "Bad request" }, 400, cookies);
-    const body = clean(f.body, 2000);
+    const tagged = await resolveMentions(clean(f.body, 2000), me);
+    const body = tagged.body;
     const media = cleanMedia(f.media, me.id);
     if (!body && !media.length) return json({ error: "Write your comment first." }, 400, cookies);
     const replyTo = isUuid(f.reply_to) ? f.reply_to : null;
@@ -90,18 +91,20 @@ export default async (req) => {
     let expires = null;
     const priors = await q(`/rest/v1/community_comments?target_kind=eq.${kind}&target_id=eq.${id}&select=id,member_id`);
     if (replyTo && !priors.some((p) => p.id === replyTo)) return json({ error: "That comment is gone." }, 404, cookies);
-    const said = snippet(body || "a file");
+    const said = snippet(plainMentions(body) || "a file");
     const key = `thread:${kind}:${id}`;
     if (kind === "post") {
       const [post] = await q(`/rest/v1/community_posts?id=eq.${id}&hidden=eq.false&select=id,member_id,body`);
       if (!post) return json({ error: "That post isn't available." }, 404, cookies);
       const url = `/members/home#post-${id}`;
-      const what = post.body ? `"${snippet(post.body)}"` : "a post";
+      const what = post.body ? `"${snippet(plainMentions(post.body))}"` : "a post";
+      // Tagged members hear first, even if they muted the thread
+      for (const t of tagged.ids) alerts.push({ memberId: t, category: "mention", text: `${first(me.name)} mentioned you in a comment: "${said}"`, url, key: `mention:${kind}:${id}`, rollup: (n) => `${n} mentions on ${what}` });
       const rollup = (n) => `${n} new replies on ${what}`;
       alerts.push({ memberId: post.member_id, category: "reply", text: `${first(me.name)} commented on your post: "${said}"`, url, key, rollup });
       if (replyTo) alerts.push({ memberId: priors.find((p) => p.id === replyTo).member_id, category: "reply", text: `${first(me.name)} replied to you: "${said}"`, url, key, rollup });
       const { followers, muted } = await followersOf("post", id);
-      alerts = alerts.filter((a) => !muted.has(a.memberId));
+      alerts = alerts.filter((a) => a.category === "mention" || !muted.has(a.memberId));
       for (const f of followers) alerts.push({ memberId: f, category: "thread", text: `${first(me.name)} commented on ${what}: "${said}"`, url, key, rollup });
     } else {
       const info = await postingInfo(id);
@@ -112,11 +115,12 @@ export default async (req) => {
       }
       const url = `/members/home#posting-${id.replace(/-/g, "")}`;
       const rollup = (n) => `${n} new replies on "${snippet(info.title)}"`;
+      for (const t of tagged.ids) alerts.push({ memberId: t, category: "mention", text: `${first(me.name)} mentioned you on "${snippet(info.title)}": "${said}"`, url, key: `mention:${kind}:${id}`, rollup: (n) => `${n} mentions on "${snippet(info.title)}"` });
       if (replyTo) alerts.push({ memberId: priors.find((p) => p.id === replyTo).member_id, category: "reply", text: `${first(me.name)} replied to you on "${snippet(info.title)}": "${said}"`, url, key, rollup });
       // Postings stop alerting once their date has passed
       const expired = info.deadline && Date.parse(`${info.deadline}T23:59:00-05:00`) < Date.now();
       const { followers, muted } = await followersOf("posting", id);
-      alerts = alerts.filter((a) => !muted.has(a.memberId));
+      alerts = alerts.filter((a) => a.category === "mention" || !muted.has(a.memberId));
       if (!expired) for (const f of followers) alerts.push({ memberId: f, category: "thread", text: `${first(me.name)} in the thread for "${snippet(info.title)}": "${said}"`, url, key, rollup });
     }
     const row = await insert("community_comments", { target_kind: kind, target_id: id, member_id: me.id, reply_to: replyTo, body, media, expires_at: expires });
