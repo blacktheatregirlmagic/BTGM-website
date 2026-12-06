@@ -159,7 +159,7 @@
 .cm-form{display:flex;flex-direction:column;gap:16px}
 .cm-field{display:flex;flex-direction:column;gap:6px}
 .cm-field>span{font-weight:600;font-size:15px}
-.cm-field .cm-vis{align-self:flex-start;font-size:13px;padding:4px 8px}
+.cm-field select.cm-vis{align-self:flex-start;width:auto;max-width:100%;font-size:13px;line-height:18px;padding:4px 8px;color:#C9C2B2}
 .cm-checks{display:flex;flex-wrap:wrap;gap:8px}
 .cm-checks label{display:inline-flex;gap:6px;align-items:center;border:1px solid #333;border-radius:999px;padding:4px 12px;font-size:14px;cursor:pointer}
 .cm-checks input{accent-color:#ECBF31}
@@ -182,3 +182,4 @@
 .cm-alerts small{display:block;color:#8F897C;font-weight:300;font-size:12px}
 .cm-skel{height:160px;border-radius:14px;background:linear-gradient(90deg,#111 0%,#1A1A1A 50%,#111 100%);background-size:200% 100%;animation:cmsk 1.2s infinite}
 @keyframes cmsk{to{background-position:-200% 0}}
+.cm-grid img.err,.cm-lc-img img.err{visibility:hidden}

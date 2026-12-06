@@ -47,7 +47,7 @@
     node.append(document.createTextNode(s.slice(last)));
     return node;
   }
-  function fadeIn(img) { if (img.complete) img.classList.add('in'); else img.addEventListener('load', function () { img.classList.add('in'); }); img.addEventListener('error', function () { img.classList.add('in'); }); }
+  function fadeIn(img) { if (img.complete) img.classList.add('in'); else img.addEventListener('load', function () { img.classList.add('in'); }); img.addEventListener('error', function () { img.classList.add('in', 'err'); }); }
   function chanName(id) { var c = S.channels.find(function (x) { return x.id === id; }); return c ? c.name : ''; }
   function sheet(title) {
     var wrap = el('div', 'cm-sheet'), inner = el('div', 'cm-sheet-in');
@@ -709,7 +709,7 @@
   }
   function visSelect(cur, label) {
     var s = el('select', 'cm-sel cm-vis'); s.setAttribute('aria-label', 'Who can see ' + label);
-    S.opts.vis.forEach(function (v) { var o = el('option', '', VIS_LABEL[v]); o.value = v; s.append(o); }); s.value = cur; return s;
+    S.opts.vis.forEach(function (v) { var o = el('option', '', 'Seen by: ' + VIS_LABEL[v].replace(/^O/, 'o').replace(/^M/, 'm').replace(/^A/, 'a')); o.value = v; s.append(o); }); s.value = cur; return s;
   }
   function buildProfile() {
     var root = $('cm-profile'); if (!root) return; root.replaceChildren(); root.className = 'cm';
