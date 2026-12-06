@@ -15,7 +15,7 @@
 // Runs only on the real site and on Netlify deploy previews (previews are marked as debug
 // traffic so tests show in Analytics DebugView). Anywhere else, btgmTrack does nothing.
 (function () {
-  var ID = 'G-PENDING';
+  var ID = 'G-YQ4EXM4GV2';
   var h = location.hostname;
   var live = /(^|\.)blacktheatregirlmagic\.com$/.test(h) || /(^|\.)juneteenthorlando\.org$/.test(h);
   var preview = /--btgm-org\.netlify\.app$/.test(h);
