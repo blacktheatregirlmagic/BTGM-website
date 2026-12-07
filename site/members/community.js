@@ -109,6 +109,21 @@
     return t;
   }
   function fadeIn(img) { if (img.complete) img.classList.add('in'); else img.addEventListener('load', function () { img.classList.add('in'); }); img.addEventListener('error', function () { img.classList.add('in', 'err'); }); }
+  // Watermark: the viewing member's full name, tiled faintly over the Feed, posting threads and the photo viewer,
+  // so a screenshot that leaves BTGM shows who took it. It sits above the content and never takes taps.
+  var wmUrl = '';
+  function watermark(node) {
+    if (!node || !S.me || !S.me.name) return node;
+    if (!wmUrl) {
+      var n = String(S.me.name).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="280" height="170">' +
+        '<text x="140" y="85" text-anchor="middle" transform="rotate(-24 140 85)" font-family="Helvetica,Arial,sans-serif" font-size="15" font-weight="600" ' +
+        'fill="#fff" fill-opacity=".09" stroke="#000" stroke-opacity=".09" stroke-width=".6">' + n + '</text></svg>';
+      wmUrl = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+    }
+    node.classList.add('cm-wm'); node.style.setProperty('--wm', wmUrl);
+    return node;
+  }
   function chanName(id) { var c = S.channels.find(function (x) { return x.id === id; }); return c ? c.name : ''; }
   function sheet(title) {
     var wrap = el('div', 'cm-sheet'), inner = el('div', 'cm-sheet-in');
@@ -186,7 +201,7 @@
     var track = el('div', 'cm-gal-track');
     imgs.forEach(function (m) { var f = el('figure'), i = el('img'); i.src = m.url; i.alt = m.name || 'Photo'; f.append(i); track.append(f); });
     track.addEventListener('scroll', function () { count.textContent = (Math.round(track.scrollLeft / track.clientWidth) + 1) + ' of ' + imgs.length; });
-    g.append(top, track); document.body.append(g); document.body.style.overflow = 'hidden';
+    g.append(top, track); watermark(g); document.body.append(g); document.body.style.overflow = 'hidden';
     requestAnimationFrame(function () { track.scrollLeft = start * track.clientWidth; });
     document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc); } });
   }
@@ -283,6 +298,7 @@
   function thread(box, kind, id, opts) {
     opts = opts || {};
     box.className = 'cm-thread';
+    if (kind === 'posting' && !box.closest('.cm-wm')) watermark(box);
     var list = el('div', ''); list.style.cssText = 'display:flex;flex-direction:column;gap:10px';
     var msg = el('p', 'cm-msg'); msg.hidden = true;
     var replyTo = null, replyLine = el('div', 'cm-replying'); replyLine.hidden = true;
@@ -486,7 +502,7 @@
     return o;
   }
   function buildFeed() {
-    var root = $('cm-feed'); root.replaceChildren(); root.className = 'cm';
+    var root = $('cm-feed'); root.replaceChildren(); root.className = 'cm'; watermark(root);
     var bar = el('div', 'cm-bar');
     var chips = el('div', 'cm-chips'); chips.id = 'cm-chips'; chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Channels');
     var row = el('div', 'cm-row');
@@ -680,7 +696,7 @@
     var s = sheet('Community guidelines');
     s.box.append(el('p', 'cm-note', 'Before you post, please read and agree. These keep BTGM a safe, useful space for all of us.'));
     var ul = el('ul');
-    ['This space is for Black and Brown women and femmes in the performing, technical and creative arts. What’s shared here stays here: don’t screenshot or pass on members’ posts, photos or files.',
+    ['This space is for Black and Brown women and femmes in the performing, technical and creative arts.',
       'Lift each other up. Disagree with care. No harassment, hate, put-downs or piling on.',
       'Share what you know. Answer questions when you can. Answers BTGM has checked are marked “Confirmed by BTGM.”',
       'Be yourself: your real name, and never pretend to be someone else.',
@@ -688,16 +704,23 @@
       'No selling, MLMs, or calls that charge you to audition. Promote your own show in Come See Me and your classes in Classes and Resources.',
       'If something feels off, report it. The member is never told who reported. The BTGM team can hide posts and pause accounts.'
     ].forEach(function (t) { ul.append(el('li', '', t)); });
+    var pledge = el('label', 'cm-pledge'), box = el('input'), words = el('span');
+    box.type = 'checkbox';
+    words.append(el('b', '', 'What’s shared in BTGM stays in BTGM. '),
+      document.createTextNode('I won’t screenshot, record or pass on members’ posts, comments, photos or files. I understand the Feed and threads carry my name, and that sharing them outside BTGM can mean removal from the network.'));
+    pledge.append(box, words);
     var msg = el('p', 'cm-msg'); msg.hidden = true;
-    var agree = btn('cm-btn', 'I agree', function () {
+    var agree = btn('cm-btn', 'I agree and take the pledge', function () {
+      if (!box.checked) { say(msg, 'Please check the pledge box first.', false); return; }
       agree.disabled = true;
-      api('/api/community/profile', { agree: true }).then(function (r) {
+      api('/api/community/profile', { agree: true, pledge: true }).then(function (r) {
         if (!r.ok) { agree.disabled = false; say(msg, r.data.error || 'That did not save.', false); return; }
         S.guidelines = true; s.close();
         if (!S.myRegions.length) setup(then); else if (then) then();
       });
     });
-    s.box.append(ul, agree, msg);
+    agree.disabled = true; box.addEventListener('change', function () { agree.disabled = !box.checked; msg.hidden = true; });
+    s.box.append(ul, pledge, agree, msg);
   }
   function setup(then) {
     var s = sheet('Where are you based?');
