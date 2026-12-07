@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="/analytics.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/app/icon-192.png">
@@ -271,7 +272,7 @@ function checked(name){return [].filter.call(form.querySelectorAll('input[name="
 function formRules(){var c=form.elements.contract.value,ag=checked('agreements'),fl=checked('fields'),g=fl.indexOf('Commercial')>-1||fl.indexOf('Modeling')>-1;document.getElementById('ob-agree').hidden=!(c==='Union'||c==='Both');document.getElementById('ob-other').hidden=ag.indexOf('Other')<0;document.getElementById('ob-gated').hidden=!g;document.getElementById('ob-gated-note').hidden=!g;if(g)form.elements.verifiedRequest.checked=true;form.elements.verifiedRequest.disabled=g}
 form.addEventListener('change',formRules);form.addEventListener('reset',function(){setTimeout(formRules,0)});
 form.elements.compensation.addEventListener('change',payRule);form.elements.postingAs.addEventListener('change',payRule);form.addEventListener('reset',function(){payMsg.hidden=true});
-form.addEventListener('submit',function(e){e.preventDefault();var data={materials:[],agreements:[],fields:[],regions:[]};[].forEach.call(form.elements,function(x){if(!x.name)return;if(x.type==='checkbox'){if(data[x.name] instanceof Array){if(x.checked)data[x.name].push(x.value)}else data[x.name]=x.checked}else data[x.name]=x.value});var btn=form.querySelector('button[type=submit]');btn.disabled=true;msg.style.color='#C9C2B2';msg.textContent='Sending...';fetch('/api/opportunity-submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(x){btn.disabled=false;if(x.ok){form.reset();msg.style.color='#5DBB6B';msg.textContent=x.d.emailed?'Thank you. Your posting was sent to BTGM for review. Check your email for a private link to see it.':'Thank you. Your posting was sent to BTGM for review.'}else{msg.style.color='#F0544F';msg.textContent=x.d.error||'Something went wrong. Please try again.'}}).catch(function(){btn.disabled=false;msg.style.color='#F0544F';msg.textContent='Something went wrong. Please try again.'})});
+form.addEventListener('submit',function(e){e.preventDefault();var data={materials:[],agreements:[],fields:[],regions:[]};[].forEach.call(form.elements,function(x){if(!x.name)return;if(x.type==='checkbox'){if(data[x.name] instanceof Array){if(x.checked)data[x.name].push(x.value)}else data[x.name]=x.checked}else data[x.name]=x.value});var btn=form.querySelector('button[type=submit]');btn.disabled=true;msg.style.color='#C9C2B2';msg.textContent='Sending...';fetch('/api/opportunity-submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})}).then(function(x){btn.disabled=false;if(x.ok){form.reset();window.btgmTrack('opportunity_posted');msg.style.color='#5DBB6B';msg.textContent=x.d.emailed?'Thank you. Your posting was sent to BTGM for review. Check your email for a private link to see it.':'Thank you. Your posting was sent to BTGM for review.'}else{msg.style.color='#F0544F';msg.textContent=x.d.error||'Something went wrong. Please try again.'}}).catch(function(){btn.disabled=false;msg.style.color='#F0544F';msg.textContent='Something went wrong. Please try again.'})});
 fetch('/api/opportunities').then(function(r){return r.json()}).then(function(d){if(d.submissionsOn){var sb=document.getElementById('ob-sub');if(sb)sb.hidden=false}}).catch(function(){});
 })();
 </script>
@@ -287,6 +288,7 @@ fetch('/api/opportunities').then(function(r){return r.json()}).then(function(d){
 <a class="r9f4402" href="https://www.instagram.com/blacktheatregirlmagic/" style="color: #FFFFFF; font-weight: 300; font-size: 14px; padding: 12px 0">Instagram</a>
 <a class="r9f4402" href="/get-involved#contact" style="color: #FFFFFF; font-weight: 300; font-size: 14px; padding: 12px 0">Contact</a>
 <a class="r9f4402" href="/news" style="color: #FFFFFF; font-weight: 300; font-size: 14px; padding: 12px 0">News</a>
+<a class="r9f4402" href="/privacy" style="color: #FFFFFF; font-weight: 300; font-size: 14px; padding: 12px 0">Privacy</a>
 </div>
 <a class="rfb7316" href="/get-involved#donate" style="background: #ECBF31; color: #050505; text-decoration: none; font-weight: 600; font-size: 17px; padding: 10px 40px; border-radius: 999px">Donate</a>
 <p style="font-weight: 300; font-size: 14px; color: #D8D4CB">© 2026 Black Theatre Girl Magic, a volunteer-run 501(c)(3)</p>
