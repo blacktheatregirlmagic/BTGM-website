@@ -46,6 +46,30 @@ export const INDEXES = [
     blurb: "Voiceover demo producers and reel editors members trust.",
     entries: [],
   },
+  {
+    id: "hair-and-makeup-artists",
+    title: "Hair and makeup artists",
+    blurb: "Artists who carry our shades and know our hair, for shoots, shows and events.",
+    entries: [],
+  },
+  {
+    id: "costume-and-wardrobe",
+    title: "Costume and wardrobe stylists",
+    blurb: "Designers and stylists for stage, shoots and red carpets.",
+    entries: [],
+  },
+  {
+    id: "classes-and-studios",
+    title: "Classes and studios",
+    blurb: "Dance studios, acting studios and education programs members recommend.",
+    entries: [],
+  },
+  {
+    id: "career-coaches",
+    title: "Career and business coaches",
+    blurb: "Coaches for the business side: careers, money mindset and building your own work.",
+    entries: [],
+  },
 ];
 
 // Other members-only resources. `items` are plain text lines; `soon` marks what isn't ready yet.
@@ -89,8 +113,14 @@ export const MORE = [
     id: "guides",
     title: "BTGM guides",
     blurb: "Written by BTGM for members.",
-    items: [],
-    soon: "Coming soon: performer taxes (W-2 vs 1099, quarterly estimates, tracking expenses; general information, not tax advice) and what to say when a set stylist can't do your hair.",
+    items: [
+      "WHEN A STYLIST CAN'T DO YOUR HAIR. Before: when you're cast, tell the company your hair type and what you need (\"My hair is 4C and I wear it natural / in braids / under a wig. Who on the team works with textured hair?\"). Ask early, in writing, so there's time to fix it.",
+      "On the day, if the stylist isn't sure: stay calm and specific. \"I want this to look right on camera too. Can we bring in someone who works with textured hair, or can I come in already done and you finish the look?\"",
+      "If you end up doing your own hair, ask whether you will be paid for it and for the extra time. Don't let anyone put heat, chemicals or glue on your hair you didn't agree to.",
+      "On a SAG-AFTRA set, productions are expected to have hair and makeup people who can service all performers. If it isn't happening, tell your agent or call SAG-AFTRA. Then tell BTGM, so we can warn the next sister.",
+      "PERFORMER TAXES. The W-2 vs 1099 basics, quarterly estimates and an expense checklist are on the public Resources page under Performer Taxes. General information, not tax advice.",
+    ],
+    link: { href: "/resources#taxes", text: "Read Performer Taxes" },
   },
   {
     id: "modeling-coaches",
