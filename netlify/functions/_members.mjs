@@ -12,8 +12,10 @@ import { timingSafeEqual } from "node:crypto";
 
 export const INVITES_PER_MEMBER = 3;
 export const INVITES_PER_LEADER = 10;
-// Founding Leaders (the former Facebook group admins and moderators) get 10 invites
-export const inviteLimit = (m) => (m && m.founding_leader ? INVITES_PER_LEADER : INVITES_PER_MEMBER);
+// Founding Leaders (the former Facebook group admins and moderators) get 10 invites.
+// Finishing Phase 2 of the beta tester program adds 2 more (see _beta.mjs).
+export const BETA_EXTRA_INVITES = 2;
+export const inviteLimit = (m) => (m && m.founding_leader ? INVITES_PER_LEADER : INVITES_PER_MEMBER) + (m && m.beta && m.beta.p2 ? BETA_EXTRA_INVITES : 0);
 // The label shown on her account: Founding Leader, Founding Member, or none
 export const memberLabel = (m) => (m.founding_leader ? "Founding Leader" : m.source === "founding" ? "Founding Member" : "");
 

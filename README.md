@@ -99,3 +99,13 @@ Netlify environment variable: `SENDER_API_TOKEN` (secret). Optional: `SENDER_FUT
 ## Member community: @mentions and Contact me
 
 Brief section 14 (approved Dec 6, 2026). Members type @ and part of a name in a Feed post, comment or audition thread, then tap a member. The text is saved as `@[Name](member:<id>)`; `resolveMentions` in `netlify/functions/_community.mjs` checks every tag before saving (approved members who allow tagging only) and the tagged member gets a "mention" alert, which follows her "Replies and @mentions" setting. Members can switch off "Let members @mention me" in Profile (`profile.no_tags`). "Contact me" (`profile.contact`) holds up to 5 handles or links and a short note, starts as only me and the BTGM team, and never keeps an email address or phone number. There are no in-app DMs.
+
+## Beta tester program: badges, progress bar, completion list
+
+Brief section 7a ("Beta Phases and Incentives", approved Dec 6, 2026). The app checks every phase on its own; there is no self-reporting. `netlify/functions/_beta.mjs` holds the rules and is the only thing that writes `members.beta` (run `supabase/beta.sql` once to add that column).
+
+- **Phase 1, Get in:** the app opens from the home screen while she is signed in (the member space tells `/api/member/beta` when it runs installed). Unlocks the **Beta Tester** badge.
+- **Phase 2, Set up your profile:** photo, home region, fields of work and one more item (training, union, voice, dance, skills, reel or resume link), each saved with who can see it. Unlocks **2 extra invites** on top of her usual 3 (or 10 for Founding Leaders).
+- **Phase 3, Be social:** one Feed post, one comment or answer in an audition thread, and the beta feedback form (`/beta-feedback`) sent while signed in. Unlocks the **Year Ten Pioneer** badge and an opt-in thank-you in the Feb 1 launch post.
+
+Each phase's time is saved once and never cleared, so badges are permanent even if a post is later deleted. Her finish time is the latest of the three. Testers see a 1-2-3 bar at the top of Profile; badges show on her profile and under her name. The Team tab lists everyone who finished, in finish order, with the first 10 marked for the $10 gift cards, everyone marked for the merch drawing, and who said yes to a shout-out (with a button to copy those names). The BTGM Team account (admin@) is left out of everything; change `BETA_EXCLUDED` in `_beta.mjs` to change that.

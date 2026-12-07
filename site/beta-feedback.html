@@ -135,6 +135,7 @@ form,fieldset,section,div,li,figure{min-width:0}
 <p class="mb-eyebrow">BTGM member app beta</p>
 <h1 class="mb-h1">BTGM beta: how did it go?</h1>
 <p class="mb-lead">Two minutes. Honest answers help most.</p>
+<p class="ob-note" id="fb-signin" hidden>You're not signed in on this phone, so this form won't count toward your Phase 3 beta badge. <a href="/members">Sign in first</a>, then come back here.</p>
 <form class="ob-form" id="beta-feedback" name="beta-feedback" method="POST" action="/beta-feedback?sent=1" data-netlify="true" netlify-honeypot="website">
 <input type="hidden" name="form-name" value="beta-feedback">
 <label class="ob-hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
@@ -167,13 +168,21 @@ form,fieldset,section,div,li,figure{min-width:0}
 <script>
 (function(){
 var f=document.getElementById('beta-feedback'),m=document.getElementById('fb-msg');
-function done(){f.querySelectorAll('fieldset,label,button').forEach(function(e){e.hidden=true});m.hidden=false;m.textContent='Thank you. Your feedback is in, and it helps shape the app before we open the doors.';}
+function done(extra){f.querySelectorAll('fieldset,label,button').forEach(function(e){e.hidden=true});m.hidden=false;m.textContent='Thank you. Your feedback is in, and it helps shape the app before we open the doors.'+(extra||'');}
 if(location.search.indexOf('sent=1')>-1){done();return;}
+// Beta tester program: the app counts this form for Phase 3 when she sends it signed in
+var member=false;
+fetch('/api/member/beta',{credentials:'same-origin'}).then(function(r){member=r.ok;if(r.status===401)document.getElementById('fb-signin').hidden=false;}).catch(function(){});
+function countIt(){
+if(!member)return Promise.resolve('');
+return fetch('/api/member/beta',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({feedback:true})})
+.then(function(r){return r.json().then(function(d){return r.ok&&!d.excluded?' It counts toward Phase 3 of the beta. See your progress on your Profile.':'';});}).catch(function(){return '';});
+}
 f.addEventListener('submit',function(e){
 if(!f.checkValidity())return;
 e.preventDefault();
 fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(f)).toString()})
-.then(function(r){if(!r.ok)throw 0;done();})
+.then(function(r){if(!r.ok)throw 0;return countIt().then(done);})
 .catch(function(){m.hidden=false;m.textContent='That did not go through. Please try again, or email admin@blacktheatregirlmagic.com.';});
 });
 })();

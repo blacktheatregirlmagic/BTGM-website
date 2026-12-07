@@ -248,3 +248,7 @@ begin
 end $$;
 
 select 'BTGM community tables ready' as result;
+
+-- Beta tester program (brief section 7a). Added Dec 6, 2026. Run supabase/beta.sql once to apply.
+alter table public.members add column if not exists beta jsonb not null default '{}'::jsonb;
+create index if not exists members_beta_done_idx on public.members ((beta->>'done')) where beta ? 'done';
