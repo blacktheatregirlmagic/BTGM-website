@@ -797,11 +797,24 @@
     if (p.badges && p.badges.length) { var bw = el('div', 'cm-badges'); p.badges.forEach(function (b) { bw.append(badge(b)); }); t.append(bw); }
     top.append(av, t); w.append(top);
     var dl = el('dl');
+    // Short link names, the way LinkedIn shows them: "YouTube", "Instagram @name", "example.com" (beta feedback, Dec 7)
+    var SITES = { 'youtube.com': 'YouTube', 'youtu.be': 'YouTube', 'vimeo.com': 'Vimeo', 'instagram.com': 'Instagram', 'tiktok.com': 'TikTok', 'facebook.com': 'Facebook', 'threads.net': 'Threads',
+      'x.com': 'X', 'twitter.com': 'X', 'linkedin.com': 'LinkedIn', 'linktr.ee': 'Linktree', 'drive.google.com': 'Google Drive', 'docs.google.com': 'Google Docs', 'dropbox.com': 'Dropbox',
+      'backstage.com': 'Backstage', 'actorsaccess.com': 'Actors Access', 'castingnetworks.com': 'Casting Networks', 'imdb.com': 'IMDb', 'spotify.com': 'Spotify', 'open.spotify.com': 'Spotify', 'soundcloud.com': 'SoundCloud' };
+    function linkName(href) {
+      try {
+        var u = new URL(href), host = u.hostname.replace(/^(www|m)\./, ''), name = SITES[host];
+        var first = (u.pathname.split('/')[1] || '').replace(/^@/, '');
+        if (name && /^(Instagram|TikTok|Threads|X|Linktree)$/.test(name) && /^[\w.]{2,30}$/.test(first) && !/^(p|reel|reels|share|status|video)$/i.test(first)) return name + ' @' + first;
+        return name || host;
+      } catch (e) { return href; }
+    }
+    function linkTo(href) { var a = el('a', '', linkName(href) + ' \u2197'); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = href; return a; }
     function row(k, v, isLink) {
       if (!v || (Array.isArray(v) && !v.length)) return;
       dl.append(el('dt', '', k));
       var dd = el('dd');
-      if (isLink) { var a = el('a', '', v.replace(/^https?:\/\/(www\.)?/, '')); a.href = v; a.target = '_blank'; a.rel = 'noopener noreferrer'; dd.append(a); }
+      if (isLink) dd.append(linkTo(v));
       else richText(dd, Array.isArray(v) ? v.join(', ') : v);
       dl.append(dd);
     }
@@ -814,7 +827,7 @@
       var cd = el('dd');
       (p.contact.links || []).forEach(function (x) {
         var line = el('div'), href = /^https?:\/\//i.test(x) ? x : /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(x) ? 'https://' + x : '';
-        if (href) { var a = el('a', '', x.replace(/^https?:\/\/(www\.)?/, '')); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; line.append(a); } else line.textContent = x;
+        if (href) line.append(linkTo(href)); else line.textContent = x;
         cd.append(line);
       });
       if (p.contact.note) cd.append(el('div', 'cm-note', p.contact.note));
