@@ -221,6 +221,16 @@
 .cm-beta-steps li.ok{color:#C9C2B2}
 .cm-beta-win{display:flex;flex-direction:column;gap:4px;border:1px solid #ECBF31;border-radius:10px;padding:12px 14px;background:#1F1A06}
 
+/* Member watermark (her full name) over the Feed, posting threads and the photo viewer; never takes taps */
+.cm-wm{position:relative}
+.cm-wm::after{content:"";position:absolute;inset:0;background-image:var(--wm);background-repeat:repeat;pointer-events:none;z-index:30}
+.cm-gal.cm-wm::after{z-index:2}
+.cm-gal-top{position:relative;z-index:3}
+/* Community pledge in the guidelines sheet */
+.cm-pledge{display:flex;gap:12px;align-items:flex-start;background:#17140A;border:1px solid #3B3218;border-radius:12px;padding:12px 14px;margin:4px 0 14px;color:#EDEAE3;font-size:15px;line-height:22px;cursor:pointer}
+.cm-pledge input{flex:0 0 auto;width:20px;height:20px;margin-top:2px;accent-color:#ECBF31}
+.cm-pledge b{color:#ECBF31}
+
 /* Member extras (Dec 8): feed tools, polls, events, report status */
 .cm-tools{gap:14px;flex-wrap:wrap}
 .cm-poll{display:flex;flex-direction:column;gap:8px;padding:0 16px 12px}

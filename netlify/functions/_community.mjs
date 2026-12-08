@@ -47,8 +47,10 @@ export async function who(req) {
   return s ? { me: s.member, cookies: s.cookies } : null;
 }
 export const isMuted = (m) => !!m.muted_until && new Date(m.muted_until) > new Date();
+// Agreed means the guidelines and the "stays in BTGM" pledge (added Dec 2026; everyone takes it once, including earlier agreers).
+export const agreed = (m) => !!m.guidelines_at && !!m.profile?.pledge_at;
 export function canPost(m) {
-  if (!m.guidelines_at) return "Please read and agree to the community guidelines first.";
+  if (!agreed(m)) return "Please read and agree to the community guidelines first.";
   if (isMuted(m)) return "Posting is paused on your account for now. Questions? Email admin@blacktheatregirlmagic.com.";
   return "";
 }

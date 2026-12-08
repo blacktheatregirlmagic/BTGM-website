@@ -9,7 +9,7 @@
 import { json, sameSite, readBody, listMembers, updateMember } from "./_members.mjs";
 import { checkBeta } from "./_beta.mjs";
 import {
-  q, who, isUuid, clean, profileFor, signedUrls, authorCard, cleanContact, PROFILE_ITEMS, VIS, REGIONS, FIELDS, regionsOf,
+  q, who, agreed, isUuid, clean, profileFor, signedUrls, authorCard, cleanContact, PROFILE_ITEMS, VIS, REGIONS, FIELDS, regionsOf,
 } from "./_community.mjs";
 import { blocksFor } from "./_extras.mjs";
 
@@ -99,7 +99,7 @@ export default async (req) => {
       return json({
         profile: profileFor(me, me, urls),
         socialHandle: me.social_handle || "",
-        guidelines: !!me.guidelines_at,
+        guidelines: agreed(me),
         muted: me.muted_until && new Date(me.muted_until) > new Date() ? me.muted_until : null,
         myRegions: regionsOf(me),
         channels,
@@ -110,7 +110,9 @@ export default async (req) => {
     if (req.method !== "POST") return json({ error: "Use GET or POST" }, 405, cookies);
     const f = await readBody(req);
     if (f.agree === true) {
-      await updateMember(me.id, { guidelines_at: new Date().toISOString() });
+      if (f.pledge !== true) return json({ error: "Please check the pledge box first." }, 400, cookies);
+      const now = new Date().toISOString();
+      await updateMember(me.id, { guidelines_at: now, profile: { ...(me.profile || {}), pledge_at: now } });
       return json({ ok: true }, 200, cookies);
     }
     if (Array.isArray(f.channels)) {
