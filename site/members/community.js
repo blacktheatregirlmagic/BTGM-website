@@ -774,6 +774,7 @@
       'No selling, MLMs, or calls that charge you to audition. Promote your own show in Come See Me and your classes in Classes and Resources.',
       'If something feels off, report it. The member is never told who reported. The BTGM team can hide posts and pause accounts.'
     ].forEach(function (t) { ul.append(el('li', '', t)); });
+    var full = el('p', 'cm-note'); var fa = el('a', '', 'Read the full community guidelines'); fa.href = '/help/guidelines'; fa.target = '_blank'; fa.rel = 'noopener'; full.append(fa);
     var pledge = el('label', 'cm-pledge'), box = el('input'), words = el('span');
     box.type = 'checkbox';
     words.append(el('b', '', 'What’s shared in BTGM stays in BTGM. '),
@@ -790,7 +791,7 @@
       });
     });
     agree.disabled = true; box.addEventListener('change', function () { agree.disabled = !box.checked; msg.hidden = true; });
-    s.box.append(ul, pledge, agree, msg);
+    s.box.append(ul, full, pledge, agree, msg);
   }
   function setup(then) {
     var s = sheet('Where are you based?');
