@@ -432,7 +432,7 @@
         var items = [
           ['Share to another channel', function () { reshare(p); }],
           !p.mine ? ['Report post', function () { report('post', p.id); }] : null,
-          p.mine && (!p.hidden || S.me.isTeam) ? ['Edit post', function () { editPost(p, c); }] : null,
+          p.mine && (!p.hidden || S.me.isTeam) ? ['Edit post', function () { if (!S.guidelines) { guidelines(function () { editPost(p, c); }); return; } editPost(p, c); }] : null,
           (p.mine || S.me.isTeam) ? ['Remove post', function () { if (confirm('Remove this post and its comments?')) api('/api/community/feed', { delete: p.id }).then(function (r) { if (r.ok) c.remove(); }); }] : null,
         ];
         if (S.me.isTeam) {
