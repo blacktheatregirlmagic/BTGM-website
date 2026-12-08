@@ -84,10 +84,9 @@ export const MORE = [
   {
     id: "salons",
     title: "Black salons by city",
-    blurb: "For touring and travel. Sourced from members.",
+    blurb: "For touring and travel: salons for natural hair, braids, silk press and wigs in 19 cities. Researched by BTGM from public listings, not yet tested by members. Know a better one? Recommend her.",
     items: [],
-    empty: "No salons listed yet. Tell us your go-to salon in any city through the referral form.",
-    link: { href: REFER, text: "Recommend a salon" },
+    link: { href: "/members/salons", text: "Open salons by city" },
   },
   {
     id: "whatsapp",
