@@ -10,6 +10,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { sb, signedIn, listMembers } from "./_members.mjs";
 import { badgesOf } from "./_beta.mjs";
+import { silencedBy } from "./_extras.mjs";
 import { REGIONS, FIELDS } from "./opportunity-submit.mjs";
 
 export { REGIONS, FIELDS };
@@ -100,7 +101,8 @@ export async function resolveMentions(body, me) {
   const ids = [...new Set([...String(body || "").matchAll(MENTION_RE)].map((m) => m[2].toLowerCase()))].filter(isUuid).slice(0, 10);
   if (!ids.length) return { body: plainMentions(body), ids: [] };
   const rows = await listMembers(`id=in.(${ids.join(",")})&status=eq.approved&select=id,name,profile`);
-  const ok = new Map(rows.filter((r) => r.id === me.id || !r.profile?.no_tags).map((r) => [r.id, r]));
+  const { blocked } = await silencedBy(me.id, rows.map((r) => r.id));
+  const ok = new Map(rows.filter((r) => r.id === me.id || (!r.profile?.no_tags && !blocked.has(r.id))).map((r) => [r.id, r]));
   const out = String(body).replace(MENTION_RE, (all, name, id) => {
     const r = ok.get(id.toLowerCase());
     return r ? `@[${tagName(r.name)}](member:${r.id})` : `@${tagName(name)}`;

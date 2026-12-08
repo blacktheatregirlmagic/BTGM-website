@@ -11,6 +11,7 @@ import { checkBeta } from "./_beta.mjs";
 import {
   q, who, agreed, isUuid, clean, profileFor, signedUrls, authorCard, cleanContact, PROFILE_ITEMS, VIS, REGIONS, FIELDS, regionsOf,
 } from "./_community.mjs";
+import { blocksFor } from "./_extras.mjs";
 
 const url = (s) => {
   const v = clean(s, 500);
@@ -47,6 +48,8 @@ function cleanProfile(input, old, memberId) {
   out.show_join_handle = !!input.show_join_handle;
   out.directory = !!input.directory;
   out.no_tags = !!input.no_tags;
+  // Member spotlight: off unless she turns it on. Even then, nothing is featured until she approves the words.
+  out.spotlight_ok = !!input.spotlight_ok;
   return out;
 }
 
@@ -66,7 +69,8 @@ export default async (req) => {
         const term = String(u.searchParams.get("mention") || "").replace(/[^\p{L}\p{M}' .-]/gu, "").trim().slice(0, 40);
         if (!term) return json({ items: [] }, 200, cookies);
         const rows = await listMembers(`status=eq.approved&id=neq.${me.id}&name=ilike.${encodeURIComponent(`*${term.replace(/[*.]/g, " ").trim()}*`)}&select=id,name,is_team,profile&order=name.asc&limit=20`);
-        const allowed = rows.filter((r) => !r.profile?.no_tags).slice(0, 8);
+        const { blocked } = await blocksFor(me);
+        const allowed = rows.filter((r) => !r.profile?.no_tags && !blocked.has(r.id)).slice(0, 8);
         const urls = await signedUrls(allowed.map((r) => (r.profile?.photo?.vis === "team" ? "" : r.profile?.photo?.v)));
         return json({ items: allowed.map((r) => authorCard(r, urls)) }, 200, cookies);
       }
@@ -84,8 +88,11 @@ export default async (req) => {
         if (!isUuid(id)) return json({ error: "Not found" }, 404, cookies);
         const [owner] = await listMembers(`id=eq.${id}&status=eq.approved&select=id,name,email,is_team,founding_leader,source,social_handle,profile,beta`);
         if (!owner) return json({ error: "This member isn't in the network right now." }, 404, cookies);
+        // Across a block, profiles don't open (the team still sees everything)
+        const bl = await blocksFor(me);
+        if (!me.is_team && !owner.is_team && bl.blocked.has(owner.id)) return json({ error: "This profile isn't available." }, 404, cookies);
         const urls = await signedUrls([owner.profile?.photo?.v]);
-        return json({ profile: profileFor(owner, me, urls) }, 200, cookies);
+        return json({ profile: profileFor(owner, me, urls), blockMode: bl.mine.get(owner.id) || null }, 200, cookies);
       }
       const urls = await signedUrls([me.profile?.photo?.v]);
       const channels = await q(`/rest/v1/community_channels?select=id,name,blurb,kind,region,team_only&order=sort.asc`);

@@ -46,6 +46,7 @@ export default async (req) => {
     const rows = everyone.map((m) => {
       const t = tapsOf.get(m.id) || { interested: 0, going: 0 };
       return {
+        id: m.id,
         name: m.name,
         email: m.email,
         group: m.is_team ? "team" : m.source,

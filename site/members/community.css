@@ -230,3 +230,18 @@
 .cm-pledge{display:flex;gap:12px;align-items:flex-start;background:#17140A;border:1px solid #3B3218;border-radius:12px;padding:12px 14px;margin:4px 0 14px;color:#EDEAE3;font-size:15px;line-height:22px;cursor:pointer}
 .cm-pledge input{flex:0 0 auto;width:20px;height:20px;margin-top:2px;accent-color:#ECBF31}
 .cm-pledge b{color:#ECBF31}
+
+/* Member extras (Dec 8): feed tools, polls, events, report status */
+.cm-tools{gap:14px;flex-wrap:wrap}
+.cm-poll{display:flex;flex-direction:column;gap:8px;padding:0 16px 12px}
+.cm-poll-opt{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:10px 14px;border:1px solid #3a3a3a;border-radius:12px;background:#121212;color:#EDEAE3;font-size:15px;text-align:left;cursor:pointer}
+.cm-poll-opt[aria-pressed="true"]{border-color:#ECBF31}
+.cm-poll-opt:disabled{cursor:default;opacity:1}
+.cm-poll-opt span,.cm-poll-opt b{position:relative;z-index:1}
+.cm-poll-bar{position:absolute;left:0;top:0;bottom:0;background:#ECBF3126;z-index:0;font-style:normal}
+.cm-pollform{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px dashed #3a3a3a;border-radius:12px}
+.cm-event b{font-size:16px}
+.cm-rstate{flex-wrap:wrap;gap:8px}
+.cm-rstate input{flex:1 1 200px}
+.cm-restools{gap:14px;margin-top:4px}
+.cm-restools .cm-link[aria-pressed="true"]{color:#ECBF31}
