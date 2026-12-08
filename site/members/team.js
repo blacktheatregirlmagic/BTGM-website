@@ -14,7 +14,7 @@
     var q = S.q.trim().toLowerCase();
     var rows = S.items.filter(function (m) {
       if (S.status !== 'all' && m.status !== S.status) return false;
-      return !q || [m.name, m.email, m.region, m.label, m.invitedBy].join(' ').toLowerCase().indexOf(q) > -1;
+      return !q || [m.name, m.email, m.region, m.label, m.role, m.invitedBy].join(' ').toLowerCase().indexOf(q) > -1;
     });
     list.replaceChildren();
     $('tm-count').textContent = rows.length + (rows.length === 1 ? ' person' : ' people') + (q ? ' match' : '') + '.';
@@ -25,7 +25,7 @@
       if (m.photo) { var i = u.el('img'); i.src = m.photo; i.alt = ''; av.append(i); } else av.textContent = u.initials(m.name || m.email);
       var t = u.el('span', 'tm-txt');
       t.append(u.el('b', '', m.name || m.email));
-      t.append(u.el('span', '', [m.email, m.statusLabel !== 'Member' ? m.statusLabel : '', m.label + (m.invitedBy ? ' by ' + m.invitedBy : ''), m.region, m.paused ? 'Posting paused' : ''].filter(Boolean).join(' · ')));
+      t.append(u.el('span', '', [m.email, m.statusLabel !== 'Member' ? m.statusLabel : '', (m.role || m.label) + (m.invitedBy ? ' by ' + m.invitedBy : ''), m.region, m.paused ? 'Posting paused' : ''].filter(Boolean).join(' · ')));
       t.append(u.el('span', 'ob-note', 'Added ' + day(m.added) + (m.lastSeen ? ' · last visit ' + day(m.lastSeen) : ' · never signed in')));
       b.append(av, t); li.append(b); list.append(li);
     });
@@ -70,7 +70,7 @@
       s.box.append(u.el('p', 'ob-tag', 'BTGM team only'));
       s.box.append(u.profileView(d.profile));
       var facts = u.el('div', 'tm-facts');
-      facts.append(u.el('p', '', m.email + ' · ' + m.statusLabel + (m.pausedUntil ? ' · posting paused until ' + day(m.pausedUntil) : '')));
+      facts.append(u.el('p', '', m.email + ' · ' + m.statusLabel + (m.role ? ' · ' + m.role : '') + (m.pausedUntil ? ' · posting paused until ' + day(m.pausedUntil) : '')));
       facts.append(u.el('p', 'cm-note', (m.lastSeen ? 'Last visit ' + when(m.lastSeen) : 'Never signed in') + ' · ' + d.counts.posts + (d.counts.posts === 1 ? ' post' : ' posts') + ', ' + d.counts.comments + (d.counts.comments === 1 ? ' comment' : ' comments') +
         (d.counts.hiddenPosts || d.counts.hiddenComments ? ' · hidden by the team: ' + d.counts.hiddenPosts + ' posts, ' + d.counts.hiddenComments + ' comments' : '')));
       s.box.append(facts);
@@ -91,6 +91,26 @@
         ? 'Removals, restores, pauses and hides are recorded from the day the history was switched on. Anything earlier shows only if the member list kept it.'
         : 'Removals, restores, pauses and hides aren’t recorded yet. They start once the database update for this feature runs. Until then this shows only what the member list already keeps.'));
 
+      if (d.canDesignate) {
+        var on = m.role !== 'Superadmin';
+        var rb = u.el('div', 'tm-danger');
+        rb.append(u.el('h3', 'tm-h3', on ? 'Make superadmin' : 'Superadmin'));
+        rb.append(u.el('p', 'cm-note', on
+          ? 'A superadmin can remove and restore members. Only you can name or unname superadmins.'
+          : (m.name || 'She') + ' can remove and restore members. Taking the role off stops that right away.'));
+        var rmsg = u.el('p', 'cm-msg'); rmsg.hidden = true;
+        var rgo = u.btn(on ? 'ob-btn' : 'mb-ghost', on ? 'Make ' + (m.name || 'her') + ' a superadmin' : 'Take the superadmin role off', function () {
+          if (!confirm(on ? 'Let ' + (m.name || m.email) + ' remove and restore members?' : 'Take the superadmin role off ' + (m.name || m.email) + '?')) return;
+          rgo.disabled = true;
+          u.api('/api/team/members', { action: on ? 'designate' : 'undesignate', id: m.id }).then(function (x) {
+            rgo.disabled = false;
+            if (!x.ok) { u.say(rmsg, x.data.error || 'That did not save.', false); return; }
+            s.close(); load(); open(m.id);
+          });
+        });
+        rb.append(rgo, rmsg);
+        s.box.append(rb);
+      }
       if (d.canRemove && (m.status === 'approved' || m.status === 'removed')) {
         var removing = m.status === 'approved';
         var box = u.el('div', 'tm-danger');

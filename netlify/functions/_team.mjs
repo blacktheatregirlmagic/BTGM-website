@@ -6,15 +6,13 @@ import { sb } from "./_members.mjs";
 // A Supabase error that only means "that column or table isn't there yet".
 export const notSetUp = (err) => /schema cache|does not exist|PGRST20[45]|42P01|42703/i.test(String(err?.message || err || ""));
 
-// Who may remove or restore a member. TEAM_REMOVERS is a comma list of emails; when it's empty,
-// anyone on the BTGM team may. Mandi Jo decides who goes on the list.
-export function canRemove(me) {
-  if (!me?.is_team) return false;
-  const list = String(process.env.TEAM_REMOVERS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-  return !list.length || list.includes(String(me.email || "").toLowerCase());
-}
+// Who may remove or restore a member: superadmins only. Mandi Jo is the owner (members.team_role = 'owner',
+// set once in supabase/team-tools.sql), and she designates the other superadmins in the app (team_role = 'superadmin').
+// Only the owner can designate or undesignate. Before the SQL runs nobody has a role, so nobody can remove.
+export const isOwner = (me) => !!me?.is_team && me.team_role === "owner";
+export const canRemove = (me) => !!me?.is_team && (me.team_role === "owner" || me.team_role === "superadmin");
 
-export const EVENT_ACTIONS = ["removed", "restored", "muted", "unmuted", "post_hidden", "post_unhidden", "comment_hidden", "comment_unhidden"];
+export const EVENT_ACTIONS = ["removed", "restored", "muted", "unmuted", "post_hidden", "post_unhidden", "comment_hidden", "comment_unhidden", "superadmin_added", "superadmin_removed"];
 
 // Best effort: a history line that can't be written never blocks the action it records.
 export async function logEvent(memberId, action, actorId, reason = "", detail = {}) {

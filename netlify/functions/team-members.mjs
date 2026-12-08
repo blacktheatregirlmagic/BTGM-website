@@ -13,15 +13,16 @@
 // It never makes up events that weren't recorded. Members never see any of this.
 import { json, sameSite, readBody, listMembers, updateMember, memberLabel } from "./_members.mjs";
 import { q, who, isUuid, clean, profileFor, signedUrls, plainMentions } from "./_community.mjs";
-import { canRemove, logEvent, eventsFor, jobStatus } from "./_team.mjs";
+import { canRemove, isOwner, logEvent, eventsFor, jobStatus } from "./_team.mjs";
 import { syncOn, JOB as IG_JOB } from "./instagram-sync.mjs";
 
-const LIST_COLS = "id,name,email,status,source,is_team,founding_leader,invited_by,created_at,last_seen_at,muted_until,profile";
 const STATUS_WORDS = { approved: "Member", pending: "Asked to join", waiting: "Waiting to confirm", declined: "Declined", removed: "Removed" };
 const ACTION_WORDS = {
   removed: "Removed from the network", restored: "Access restored", muted: "Posting paused", unmuted: "Posting pause lifted",
   post_hidden: "A post was hidden", post_unhidden: "A post was unhidden", comment_hidden: "A comment was hidden", comment_unhidden: "A comment was unhidden",
+  superadmin_added: "Made a superadmin", superadmin_removed: "Superadmin role taken off",
 };
+const ROLE_WORDS = { owner: "Owner", superadmin: "Superadmin" };
 const snip = (s, n = 90) => { const t = plainMentions(s || "").replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 3)}...` : t; };
 
 export default async (req) => {
@@ -37,7 +38,7 @@ export default async (req) => {
     if (req.method === "GET") {
       const id = new URL(req.url).searchParams.get("id");
       if (!id) {
-        const everyone = await listMembers(`select=${LIST_COLS}&order=name.asc&limit=5000`);
+        const everyone = await listMembers(`select=*&order=name.asc&limit=5000`);
         const names = new Map(everyone.map((m) => [m.id, m.name || m.email]));
         const urls = await signedUrls(everyone.map((m) => (m.profile?.photo?.v)).filter(Boolean)).catch(() => ({}));
         const items = everyone.map((m) => ({
@@ -46,13 +47,14 @@ export default async (req) => {
           invitedBy: m.invited_by ? names.get(m.invited_by) || "a member" : "",
           region: m.profile?.home_region?.v || "", added: m.created_at, lastSeen: m.last_seen_at || null,
           paused: !!m.muted_until && new Date(m.muted_until) > new Date(), team: !!m.is_team,
+          role: (m.is_team && ROLE_WORDS[m.team_role]) || "",
           photo: urls[m.profile?.photo?.v] || null,
         }));
         // Instagram sync status for the team (never the token itself)
         const j = syncOn() ? await jobStatus(IG_JOB) : null;
         const instagram = { on: syncOn(), started: j?.detail?.since || null, lastOk: j?.last_ok_at || null,
           error: j?.last_error ? { text: j.last_error, at: j.last_error_at } : null, posted: j?.detail?.posted || 0 };
-        return json({ items, canRemove: canRemove(me), instagram }, 200, cookies);
+        return json({ items, canRemove: canRemove(me), isOwner: isOwner(me), instagram }, 200, cookies);
       }
 
       if (!isUuid(id)) return json({ error: "Not found" }, 404, cookies);
@@ -95,7 +97,7 @@ export default async (req) => {
       return json({
         member: {
           id: m.id, name: m.name, email: m.email, status: m.status, statusLabel: STATUS_WORDS[m.status] || m.status, team: !!m.is_team,
-          label: m.is_team ? "BTGM team" : memberLabel(m), lastSeen: m.last_seen_at || null, lastLink: m.last_link_at || null,
+          label: m.is_team ? "BTGM team" : memberLabel(m), role: (m.is_team && ROLE_WORDS[m.team_role]) || "", lastSeen: m.last_seen_at || null, lastLink: m.last_link_at || null,
           pausedUntil: m.muted_until && new Date(m.muted_until) > new Date() ? m.muted_until : null,
         },
         profile,
@@ -104,13 +106,28 @@ export default async (req) => {
         history: lines,
         historyReady: events !== null,
         canRemove: canRemove(me) && !m.is_team && m.id !== me.id,
+        canDesignate: isOwner(me) && !!m.is_team && m.id !== me.id && m.team_role !== "owner" && m.status === "approved",
       }, 200, cookies);
     }
 
     if (req.method !== "POST") return json({ error: "Use GET or POST" }, 405, cookies);
     const f = await readBody(req);
+    if (f.action === "designate" || f.action === "undesignate") {
+      if (!isUuid(f.id)) return json({ error: "Bad request" }, 400, cookies);
+      if (!isOwner(me)) return json({ error: "Only Mandi Jo can name superadmins." }, 403, cookies);
+      const [t] = await listMembers(`id=eq.${f.id}&select=*`);
+      if (!t) return json({ error: "Not found" }, 404, cookies);
+      if (!t.is_team || t.id === me.id || t.team_role === "owner") return json({ error: "Only another BTGM team account can be a superadmin." }, 400, cookies);
+      const on = f.action === "designate";
+      if (on && t.status !== "approved") return json({ error: "Only a current team member can be a superadmin." }, 400, cookies);
+      if ((t.team_role === "superadmin") !== on) {
+        await updateMember(t.id, { team_role: on ? "superadmin" : null });
+        await logEvent(t.id, on ? "superadmin_added" : "superadmin_removed", me.id, clean(f.reason, 500));
+      }
+      return json({ ok: true, role: on ? "Superadmin" : "" }, 200, cookies);
+    }
     if (!["remove", "restore"].includes(f.action) || !isUuid(f.id)) return json({ error: "Bad request" }, 400, cookies);
-    if (!canRemove(me)) return json({ error: "Only the people Mandi Jo named can remove or restore members." }, 403, cookies);
+    if (!canRemove(me)) return json({ error: "Only Mandi Jo and the superadmins she names can remove or restore members." }, 403, cookies);
     const reason = clean(f.reason, 500);
     if (reason.length < 3) return json({ error: "Write the reason. It goes in her team-only history." }, 400, cookies);
     const [m] = await listMembers(`id=eq.${f.id}&select=id,status,is_team`);

@@ -6,6 +6,7 @@
 -- The app keeps working before this runs: edits save without the "Edited" label, the team history
 -- shows only what the member list already records, and the Instagram sync stays off.
 -- To undo: drop table member_events, app_jobs;
+-- alter table members drop column team_role;
 -- alter table community_posts drop column edited_at, drop column source_ref;
 -- alter table community_reports drop column snapshot;
 
@@ -43,3 +44,9 @@ create table if not exists public.app_jobs (
   detail jsonb not null default '{}'::jsonb
 );
 alter table public.app_jobs enable row level security;
+
+-- Superadmins: the people who can remove and restore members. Mandi Jo is the owner; she names the
+-- other superadmins in the app (Team tab, Members, open a team member). Nobody else can name them.
+alter table public.members add column if not exists team_role text check (team_role in ('owner', 'superadmin'));
+-- BEFORE RUNNING: put the email you sign in to the app with between the quotes. It must be a team account.
+update public.members set team_role = 'owner' where email = lower('PUT-YOUR-SIGN-IN-EMAIL-HERE') and is_team;
