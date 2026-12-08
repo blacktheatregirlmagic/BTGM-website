@@ -5,11 +5,14 @@
 // POST /api/community/mod { action: "unmute", member }
 // Hides, mutes and their undo are written to the member's team-only history (member_events).
 // POST /api/community/mod { action: "resolve", report }
+// POST /api/community/mod { action: "report", report, status?: new|reviewing, reviewer?: id|null, next_step? }
+//   Who has a report, where it stands and the next step. Team-only: the reporter sees only
+//   Received, Being reviewed or Closed (see community-report.mjs).
 // POST /api/community/mod { action: "channel", id, name, blurb, kind, region, team_only }   add a channel
 import { json, sameSite, readBody, listMembers, updateMember } from "./_members.mjs";
 import { q, insert, who, isUuid, clean, deliver, followersOf, REGIONS, plainMentions } from "./_community.mjs";
 import { channelAlert } from "./community-feed.mjs";
-import { logEvent } from "./_team.mjs";
+import { logEvent, notSetUp } from "./_team.mjs";
 
 const TABLE = { post: "community_posts", comment: "community_comments" };
 
@@ -30,20 +33,23 @@ export default async (req) => {
       const posts = postIds.length ? await q(`/rest/v1/community_posts?id=in.(${postIds.join(",")})&select=*`) : [];
       const coms = comIds.length ? await q(`/rest/v1/community_comments?id=in.(${comIds.join(",")})&select=id,member_id,body,hidden,target_kind,target_id`) : [];
       const targets = new Map([...posts, ...coms].map((t) => [t.id, t]));
-      const ids = [...reports.map((r) => r.member_id), ...[...targets.values()].map((t) => t.member_id)];
+      const ids = [...reports.map((r) => r.member_id), ...reports.map((r) => r.reviewer_id).filter(Boolean), ...[...targets.values()].map((t) => t.member_id)];
       const people = ids.length ? await listMembers(`id=in.(${[...new Set(ids)].join(",")})&select=id,name,email`) : [];
       const name = (id) => people.find((p) => p.id === id)?.name || "Member";
       const items = reports.map((r) => {
         const t = targets.get(r.target_id);
         return {
           id: r.id, at: r.created_at, kind: r.target_kind, file: r.about_file, reason: r.reason, by: name(r.member_id),
+          status: r.status || "new", reviewer: r.reviewer_id ? { id: r.reviewer_id, name: name(r.reviewer_id) } : null,
+          next_step: r.next_step || "", updated: r.updated_at || null,
           asReported: r.snapshot && (!t || r.snapshot !== [plainMentions(t.body), t.link_url].filter(Boolean).join("\n")) ? r.snapshot : null,
           target: t ? { id: t.id, author: name(t.member_id), authorId: t.member_id, body: t.body, hidden: t.hidden, edited: t.edited_at || null,
             where: r.target_kind === "post" ? `post-${t.id}` : t.target_kind === "post" ? `post-${t.target_id}` : `posting-${String(t.target_id).replace(/-/g, "")}` } : null,
         };
       });
       const muted = await listMembers(`muted_until=gt.${new Date().toISOString()}&select=id,name,muted_until`);
-      return json({ reports: items, muted }, 200, cookies);
+      const team = await listMembers(`is_team=eq.true&status=eq.approved&select=id,name&order=name.asc`);
+      return json({ reports: items, muted, team }, 200, cookies);
     }
 
     if (req.method !== "POST") return json({ error: "Use GET or POST" }, 405, cookies);
@@ -82,7 +88,41 @@ export default async (req) => {
     }
     if (a === "resolve") {
       if (!isUuid(f.report)) return json({ error: "Bad request" }, 400, cookies);
-      await q(`/rest/v1/community_reports?id=eq.${f.report}`, { method: "PATCH", body: { resolved_at: new Date().toISOString(), resolved_by: me.id } });
+      const at = new Date().toISOString();
+      try {
+        await q(`/rest/v1/community_reports?id=eq.${f.report}`, { method: "PATCH", body: { resolved_at: at, resolved_by: me.id, status: "resolved", updated_at: at } });
+      } catch (err) {
+        if (!notSetUp(err)) throw err;
+        await q(`/rest/v1/community_reports?id=eq.${f.report}`, { method: "PATCH", body: { resolved_at: at, resolved_by: me.id } });
+      }
+      return json({ ok: true }, 200, cookies);
+    }
+    if (a === "report") {
+      if (!isUuid(f.report)) return json({ error: "Bad request" }, 400, cookies);
+      const body = { updated_at: new Date().toISOString() };
+      if (f.status !== undefined) {
+        if (!["new", "reviewing"].includes(f.status)) return json({ error: "Bad request" }, 400, cookies);
+        body.status = f.status;
+      }
+      if (f.reviewer !== undefined) {
+        if (f.reviewer === null) body.reviewer_id = null;
+        else {
+          if (!isUuid(f.reviewer)) return json({ error: "Bad request" }, 400, cookies);
+          const [t] = await listMembers(`id=eq.${f.reviewer}&is_team=eq.true&select=id,name`);
+          if (!t) return json({ error: "Reports can only go to someone on the BTGM team." }, 400, cookies);
+          body.reviewer_id = t.id;
+          if (!body.status) body.status = "reviewing";
+          if (t.id !== me.id) await deliver([{ memberId: t.id, category: "team", text: `${(me.name || "The team").split(" ")[0]} handed you a community report.`, url: "/members/home#team" }], null);
+        }
+      }
+      if (f.next_step !== undefined) body.next_step = clean(f.next_step, 300);
+      try {
+        const out = await q(`/rest/v1/community_reports?id=eq.${f.report}&resolved_at=is.null`, { method: "PATCH", body, headers: { Prefer: "return=representation" } });
+        if (!out?.[0]) return json({ error: "That report is already closed." }, 409, cookies);
+      } catch (err) {
+        if (notSetUp(err)) return json({ error: "Report tracking switches on once the database update runs." }, 503, cookies);
+        throw err;
+      }
       return json({ ok: true }, 200, cookies);
     }
     if (a === "channel") {

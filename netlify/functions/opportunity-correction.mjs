@@ -8,6 +8,10 @@
 // the team marks it as being checked, so a stranger cannot put a badge on a posting.
 // A correction sent from the poster's own private link is trusted the same way as a member's.
 //
+// "Link doesn't work?" (kind: "link", signed-in members only) goes into the same corrections review,
+// marked as a broken link, but it does not switch on Details pending: a dead link alone shouldn't
+// change how a posting looks until the team has checked it.
+//
 // Optional setting: BTGM_TEAM_EMAIL. When set, the team gets an email for each correction.
 import { notion, text, select, richText, todayISO } from "./_notion.mjs";
 import { json, readBody, sameSite, isEmail, oneLine, configured, signedIn, sendEmail } from "./_members.mjs";
@@ -34,6 +38,13 @@ export default async (req) => {
     }
   }
   const reply = (data, status = 200) => json(data, status, cookies);
+  const brokenLink = f.kind === "link";
+  if (brokenLink) {
+    if (!member) return reply({ error: "Please sign in to report a broken link." }, 401);
+    f.wrong = `Broken link. ${clip(f.note || f.wrong, 300) || "The application or info link doesn't open."}`;
+    f.right = "Needs checking";
+    f.source = "Member tried the link";
+  }
 
   const c = {
     wrong: clip(f.wrong, 400),
@@ -69,23 +80,23 @@ export default async (req) => {
     }
     const who = member ? "signed-in member" : poster ? "the poster, through their private link" : `not signed in, says ${ROLES[f.role] || ROLES.other}`;
     const when = new Date().toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
-    const entry = [`[${when}] From ${c.name} <${c.email}> (${who})`, `Wrong: ${c.wrong}`, `Right: ${c.right}`, `Source: ${c.source || (poster ? "the poster" : "")}`].join("\n");
+    const entry = [`[${when}]${brokenLink ? " BROKEN LINK." : ""} From ${c.name} <${c.email}> (${who})`, `Wrong: ${c.wrong}`, `Right: ${c.right}`, `Source: ${c.source || (poster ? "the poster" : "")}`].join("\n");
     const notes = [text(p["Correction notes"]).trim(), entry].filter(Boolean).join("\n\n");
     const props = {
       "Open corrections": { number: open + 1 },
       // Notion holds 2,000 characters in one piece of text; keep the newest if it ever runs over
       "Correction notes": { rich_text: richText(notes.length > 1900 ? notes.slice(-1900) : notes, 1900) },
     };
-    if (member || poster) props["Correction pending"] = { checkbox: true };
+    if ((member || poster) && !brokenLink) props["Correction pending"] = { checkbox: true };
     await notion(`pages/${id}`, "PATCH", { properties: props });
 
-    await teamAlert(`Correction sent in: ${oneLine(text(p["Title"]))}`.slice(0, 200), "/members/home#team");
+    await teamAlert(`${brokenLink ? "Broken link reported" : "Correction sent in"}: ${oneLine(text(p["Title"]))}`.slice(0, 200), "/members/home#team");
     const team = (process.env.BTGM_TEAM_EMAIL || "").trim();
     if (team && isEmail(team) && process.env.RESEND_API_KEY && process.env.BTGM_FROM_EMAIL) {
       const title = oneLine(text(p["Title"]));
       await sendEmail(team, `Correction sent in: ${title}`.slice(0, 200), [`A correction was sent in for "${title}".`, "", entry, "", "Check it on the member home page or on the posting in Notion."].join("\n")).catch((err) => console.error(err));
     }
-    return reply({ ok: true, pending: !!(member || poster) });
+    return reply({ ok: true, pending: !!(member || poster) && !brokenLink });
   } catch (err) {
     console.error(err);
     return reply({ error: "We couldn't save your correction just now. Please try again in a minute." }, 503);

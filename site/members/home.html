@@ -442,8 +442,13 @@ async function loadResources() {
     if (blurb) sec.append(el('span', '', blurb));
     box.append(sec); return sec;
   };
+  const tools = (sec, id, title, links) => {
+    const t = window.BTGMCommunity && window.BTGMCommunity.resourceTools ? window.BTGMCommunity.resourceTools(id, title, links) : null;
+    if (t) sec.append(t);
+  };
   for (const ix of d.indexes) {
     const sec = block(ix.id, ix.title, ix.blurb);
+    tools(sec, ix.id, ix.title, ix.entries.filter((e) => e.link).map((e) => ({ url: e.link, label: e.name })));
     if (!ix.entries.length) {
       const p = el('span', 'ob-note', 'No one is listed yet. We list people members recommend, after we let them know. ');
       p.append(link(d.links.refer, 'Recommend someone'), document.createTextNode('.'));
@@ -463,6 +468,7 @@ async function loadResources() {
   box = resBox;
   for (const m of d.more) {
     const sec = block(m.id, m.title, m.blurb);
+    tools(sec, m.id, m.title, m.link && /^(https?:|\/)/.test(m.link.href) ? [{ url: m.link.href, label: m.link.text }] : []);
     if (m.items.length) { const ul = el('ul', ''); ul.style.paddingLeft = '22px'; for (const t of m.items) ul.append(el('li', '', t)); sec.append(ul); }
     if (m.soon) sec.append(el('span', 'ob-note', m.soon));
     else if (!m.items.length && m.empty) sec.append(el('span', 'ob-note', m.empty));

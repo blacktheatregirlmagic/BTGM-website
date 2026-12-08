@@ -9,6 +9,7 @@ import {
   q, insert, who, canPost, clean, isUuid, toUuid, authors, authorCard, signedUrls, cleanMedia, mediaPaths,
   removeFiles, deliver, followersOf, resolveMentions, plainMentions, THREAD_FILE_DAYS, NO_DATE_FILE_DAYS,
 } from "./_community.mjs";
+import { blocksFor, notIn } from "./_extras.mjs";
 
 const KINDS = ["post", "posting"];
 const first = (name) => (String(name || "").trim().split(/\s+/)[0] || "A member");
@@ -57,7 +58,9 @@ export default async (req) => {
       const kind = u.searchParams.get("kind");
       const id = kind === "posting" ? toUuid(u.searchParams.get("id")) : u.searchParams.get("id");
       if (!KINDS.includes(kind) || !isUuid(id)) return json({ error: "Bad request" }, 400, cookies);
-      const rows = await q(`/rest/v1/community_comments?target_kind=eq.${kind}&target_id=eq.${id}${me.is_team ? "" : "&hidden=eq.false"}&select=*&order=created_at.asc&limit=500`);
+      // Comments from members she muted or blocked (or who blocked her) don't show
+      const { hide } = await blocksFor(me);
+      const rows = await q(`/rest/v1/community_comments?target_kind=eq.${kind}&target_id=eq.${id}${me.is_team ? "" : "&hidden=eq.false"}${notIn("member_id", hide)}&select=*&order=created_at.asc&limit=500`);
       const items = await enrichComments(rows, me);
       items.sort((a, b) => (b.pinned - a.pinned) || (b.confirmed - a.confirmed) || (Date.parse(a.at) - Date.parse(b.at)));
       return json({ items }, 200, cookies);
@@ -91,11 +94,15 @@ export default async (req) => {
     let expires = null;
     const priors = await q(`/rest/v1/community_comments?target_kind=eq.${kind}&target_id=eq.${id}&select=id,member_id`);
     if (replyTo && !priors.some((p) => p.id === replyTo)) return json({ error: "That comment is gone." }, 404, cookies);
+    // Across a block, neither can comment on the other's post or reply to the other
+    const { blocked: blockedSet } = await blocksFor(me);
+    if (blockedSet.size && replyTo && blockedSet.has(priors.find((p) => p.id === replyTo).member_id)) return json({ error: "You can't reply to this comment." }, 403, cookies);
     const said = snippet(plainMentions(body) || "a file");
     const key = `thread:${kind}:${id}`;
     if (kind === "post") {
       const [post] = await q(`/rest/v1/community_posts?id=eq.${id}&hidden=eq.false&select=id,member_id,body`);
       if (!post) return json({ error: "That post isn't available." }, 404, cookies);
+      if (blockedSet.has(post.member_id)) return json({ error: "You can't comment on this post." }, 403, cookies);
       const url = `/members/home#post-${id}`;
       const what = post.body ? `"${snippet(plainMentions(post.body))}"` : "a post";
       // Tagged members hear first, even if they muted the thread

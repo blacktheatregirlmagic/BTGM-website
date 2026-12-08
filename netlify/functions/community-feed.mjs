@@ -6,6 +6,9 @@
 // POST /api/community/feed { delete: id }      remove her own post (the team can remove any)
 // POST /api/community/feed { edit: id, body, link, media }   edit her own post (comments and reactions stay)
 // POST /api/community/feed { suggest }         suggest a new channel (emails the team)
+// GET  /api/community/feed?search=<words>      search the posts she can see, newest first
+// A new post can carry a poll { options: [2 to 4 answers], days: 1 | 3 | 7 } and the draft it came from (draft: id).
+// Posts from members she muted or blocked (or who blocked her) don't show, except to the BTGM team.
 import { json, sameSite, readBody, sendEmail, isEmail, oneLine } from "./_members.mjs";
 import {
   q, insert, who, canPost, clean, isUuid, regionsOf, quoteList, authors, authorCard, signedUrls, cleanMedia,
@@ -13,6 +16,7 @@ import {
   resolveMentions, plainMentions, MENTION_RE,
 } from "./_community.mjs";
 import { notSetUp } from "./_team.mjs";
+import { blocksFor, rowsOrNone, notIn } from "./_extras.mjs";
 import { alertMembers } from "./_notify.mjs";
 
 // A new or pinned post in a channel alerts members whose setting for that channel allows it:
@@ -49,9 +53,34 @@ function inScope(regions, national, scope, mine) {
   return true;
 }
 
+// A poll as this member sees it. Votes are anonymous: only counts, and only once she has voted,
+// the poll has closed, or it's her own poll.
+export function pollView(r, votes, me) {
+  const p = r.poll;
+  if (!p || !Array.isArray(p.options) || p.options.length < 2) return null;
+  const mine = votes.find((v) => v.post_id === r.id && v.member_id === me.id);
+  const closed = !!p.closes_at && Date.parse(p.closes_at) <= Date.now();
+  const counts = p.options.map((_, i) => votes.filter((v) => v.post_id === r.id && v.choice === i).length);
+  const show = !!mine || closed || r.member_id === me.id;
+  return {
+    options: p.options.map((t, i) => ({ text: t, count: show ? counts[i] : null })),
+    total: show ? counts.reduce((a, b) => a + b, 0) : null,
+    mine: mine ? mine.choice : null,
+    closed,
+    closes_at: p.closes_at || null,
+  };
+}
+
 export async function enrichPosts(rows, me) {
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
+  const pollIds = rows.filter((r) => r.poll).map((r) => r.id);
+  const [saves, votes, blocks] = await Promise.all([
+    rowsOrNone(`/rest/v1/community_saves?member_id=eq.${me.id}&kind=eq.post&ref=in.(${ids.join(",")})&select=ref`),
+    pollIds.length ? rowsOrNone(`/rest/v1/community_poll_votes?post_id=in.(${pollIds.join(",")})&select=post_id,member_id,choice`) : [],
+    blocksFor(me),
+  ]);
+  const savedSet = new Set(saves.map((x) => x.ref));
   const reshareIds = rows.map((r) => r.reshare_of).filter(isUuid);
   const originals = reshareIds.length
     ? await q(`/rest/v1/community_posts?id=in.(${reshareIds.join(",")})&select=*`)
@@ -80,6 +109,9 @@ export async function enrichPosts(rows, me) {
     region: r.region,
     edited: r.edited_at || null,
     instagram: r.source_ref && r.source_ref.startsWith("ig:") ? true : undefined,
+    poll: pollView(r, votes, me),
+    saved: savedSet.has(r.id),
+    authorMode: blocks.mine.get(r.member_id) || null,
   });
   const byId = new Map(originals.map((o) => [o.id, o]));
   return rows.map((r) => {
@@ -92,7 +124,7 @@ export async function enrichPosts(rows, me) {
     out.comments = comments.filter((c) => c.target_id === r.id).length;
     if (r.reshare_of) {
       const o = byId.get(r.reshare_of);
-      out.reshare = o && (!o.hidden || me.is_team) ? shape(o) : { removed: true };
+      out.reshare = o && (!o.hidden || me.is_team) && !blocks.hide.has(o.member_id) ? shape(o) : { removed: true };
     }
     return out;
   });
@@ -148,6 +180,21 @@ async function cards(scope, mine, before, after) {
     }
   }
   return out;
+}
+
+// Search words: letters, numbers and a few marks only, so nothing in them can change the query.
+export function searchWords(raw) {
+  return [...new Set(String(raw || "").toLowerCase().replace(/[^\p{L}\p{N}'&-]+/gu, " ").split(" ").filter((w) => w.length >= 2))].slice(0, 5);
+}
+
+// A poll: 2 to 4 different answers, open 1, 3 or 7 days (3 if not said).
+export function cleanPoll(p) {
+  if (!p || typeof p !== "object") return null;
+  const seen = new Set();
+  const options = (Array.isArray(p.options) ? p.options : []).map((x) => clean(x, 80).replace(/\n/g, " ")).filter((x) => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase()));
+  if (options.length < 2 || options.length > 4) return null;
+  const days = [1, 3, 7].includes(+p.days) ? +p.days : 3;
+  return { options, closes_at: new Date(Date.now() + days * 86400000).toISOString() };
 }
 
 // Edit her own post. Only she can: the team's moderation (hide, pin, remove) stays separate.
@@ -217,12 +264,20 @@ export default async (req) => {
     if (req.method === "GET") {
       const u = new URL(req.url);
       const channels = await q(`/rest/v1/community_channels?select=id,name,blurb,kind,region,team_only&order=sort.asc`);
-      const hiddenF = me.is_team ? "" : "&hidden=eq.false";
+      const blocks = await blocksFor(me);
+      const hiddenF = (me.is_team ? "" : "&hidden=eq.false") + notIn("member_id", blocks.hide);
       const single = u.searchParams.get("post");
       if (single) {
         if (!isUuid(single)) return json({ error: "Not found" }, 404, cookies);
         const rows = await q(`/rest/v1/community_posts?id=eq.${single}${hiddenF}&select=*`);
         return json({ channels, items: await enrichPosts(rows, me) }, 200, cookies);
+      }
+      if (u.searchParams.has("search")) {
+        const words = searchWords(u.searchParams.get("search"));
+        if (!words.length) return json({ channels, items: [] }, 200, cookies);
+        const filt = words.map((w) => `&body=ilike.${encodeURIComponent(`*${w}*`)}`).join("");
+        const rows = await q(`/rest/v1/community_posts?${filt.slice(1)}${hiddenF}&select=*&order=created_at.desc&limit=30`);
+        return json({ channels, items: await enrichPosts(rows, me), words }, 200, cookies);
       }
       const channel = u.searchParams.get("channel") || "all";
       const scope = u.searchParams.get("scope") || "all";
@@ -290,6 +345,8 @@ export default async (req) => {
     const body = tagged.body;
     const media = cleanMedia(f.media, me.id);
     const reshare = isUuid(f.reshare_of) ? f.reshare_of : null;
+    const poll = cleanPoll(f.poll);
+    if (f.poll && !poll) return json({ error: "A poll needs 2 to 4 different answers." }, 400, cookies);
     if (reshare) {
       const [o] = await q(`/rest/v1/community_posts?id=eq.${reshare}&hidden=eq.false&select=id,reshare_of`);
       if (!o) return json({ error: "That post isn't available to share." }, 404, cookies);
@@ -297,15 +354,25 @@ export default async (req) => {
     }
     const link = !reshare ? firstUrl(f.link) || firstUrl(body) : "";
     if (!body && !media.length && !link && !reshare) return json({ error: "Write something, or add a photo or link." }, 400, cookies);
+    if (poll && !body) return json({ error: "Write the question for your poll." }, 400, cookies);
     const preview = link ? await linkPreview(link) : null;
     const bg = BGS.includes(f.bg) && plainMentions(body).length <= 130 && !media.length && !link && !reshare ? f.bg : null;
     let region = null;
     if (ch.kind === "city") region = ch.region;
     else if (REGIONAL_CHANNELS.includes(ch.id)) region = me.profile?.home_region?.v || null;
-    const row = await insert("community_posts", {
-      channel_id: ch.id, member_id: me.id, body, bg, media, region, reshare_of: reshare,
+    const fields = {
+      channel_id: ch.id, member_id: me.id, body, bg: poll ? null : bg, media, region, reshare_of: reshare,
       link_url: preview ? preview.url : null, link_preview: preview,
-    });
+    };
+    let row;
+    try {
+      row = await insert("community_posts", poll ? { ...fields, poll } : fields);
+    } catch (err) {
+      if (!poll || !notSetUp(err)) throw err;
+      return json({ error: "Polls switch on once the BTGM team finishes setting them up. Post it without the poll for now." }, 400, cookies);
+    }
+    // Posted from a draft: the draft goes (its photos now belong to the post)
+    if (isUuid(f.draft)) await q(`/rest/v1/community_drafts?id=eq.${f.draft}&member_id=eq.${me.id}`, { method: "DELETE" }).catch((err) => { if (!notSetUp(err)) console.error(err); });
     if (tagged.ids.length) {
       const plain = plainMentions(body);
       const said = plain.length > 70 ? `${plain.slice(0, 67)}...` : plain;
