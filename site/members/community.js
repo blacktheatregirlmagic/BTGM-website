@@ -437,7 +437,7 @@
           !p.mine && p.author.id && !p.author.team ? [p.authorMode === 'block' ? 'Unblock ' + p.author.name.split(' ')[0] : p.authorMode === 'mute' ? 'Unmute ' + p.author.name.split(' ')[0] : 'Mute or block ' + p.author.name.split(' ')[0], function () {
             blockSheet({ id: p.author.id, name: p.author.name, mode: p.authorMode }, function () { reloadFeed(); });
           }] : null,
-          p.mine && (!p.hidden || S.me.isTeam) ? ['Edit post', function () { editPost(p, c); }] : null,
+          p.mine && (!p.hidden || S.me.isTeam) ? ['Edit post', function () { if (!S.guidelines) { guidelines(function () { editPost(p, c); }); return; } editPost(p, c); }] : null,
           (p.mine || S.me.isTeam) ? ['Remove post', function () { if (confirm('Remove this post and its comments?')) api('/api/community/feed', { delete: p.id }).then(function (r) { if (r.ok) c.remove(); }); }] : null,
         ];
         if (S.me.isTeam) {
