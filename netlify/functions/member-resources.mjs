@@ -89,11 +89,11 @@ export const MORE = [
     link: { href: "/members/salons", text: "Open salons by city" },
   },
   {
-    id: "whatsapp",
-    title: "City channels in the BTGM WhatsApp community",
-    blurb: "A sister in every city: touring members can find local members.",
+    id: "city-channels",
+    title: "City channels in the Feed",
+    blurb: "A sister in every city: touring members can find local members in the Feed's city channels.",
     items: [],
-    soon: "The city channels are being set up. They'll be listed here.",
+    link: { href: "/members/home#feed", text: "Open the Feed" },
   },
   {
     id: "tour-contracts",

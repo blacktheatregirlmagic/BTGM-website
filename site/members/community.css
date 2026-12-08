@@ -51,10 +51,10 @@
 .cm-body a,.cm-cbody a{word-break:break-all}
 .cm-bg{margin:0 0 10px;min-height:220px;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;font-family:Archivo,Poppins,sans-serif;font-weight:900;font-size:26px;line-height:34px;white-space:pre-wrap}
 .cm-bg-lavender{background:#C0A6CF;color:#120D17}
-.cm-bg-mint{background:#B5E1E4;color:#071415}
+.cm-bg-mint{background:#A7DCDF;color:#071415}
 .cm-bg-gold{background:#ECBF31;color:#140F00}
 .cm-bg-night{background:linear-gradient(135deg,#000 0%,#3A2B4A 100%);color:#ECBF31}
-.cm-sw.lavender{background:#C0A6CF}.cm-sw.mint{background:#B5E1E4}.cm-sw.gold{background:#ECBF31}.cm-sw.night{background:linear-gradient(135deg,#000,#3A2B4A)}
+.cm-sw.lavender{background:#C0A6CF}.cm-sw.mint{background:#A7DCDF}.cm-sw.gold{background:#ECBF31}.cm-sw.night{background:linear-gradient(135deg,#000,#3A2B4A)}
 .cm-sw.none{background:#111;position:relative}.cm-sw.none::after{content:"";position:absolute;left:3px;right:3px;top:50%;border-top:2px solid #888;transform:rotate(-45deg)}
 
 /* Image grid, Facebook group style */
