@@ -2,7 +2,8 @@
 // Any member can report a post, comment or file. The team sees reports in the Team tab and gets an email.
 // The person reported is never told who reported her.
 import { json, sameSite, readBody, sendEmail, isEmail, oneLine } from "./_members.mjs";
-import { q, insert, who, isUuid, clean, teamAlert } from "./_community.mjs";
+import { q, insert, who, isUuid, clean, teamAlert, plainMentions } from "./_community.mjs";
+import { notSetUp } from "./_team.mjs";
 
 export default async (req) => {
   if (req.method !== "POST" || !sameSite(req)) return json({ error: "Bad request" }, 400);
@@ -17,7 +18,16 @@ export default async (req) => {
     if (!kind || !isUuid(f.id)) return json({ error: "Bad request" }, 400, cookies);
     const open = await q(`/rest/v1/community_reports?member_id=eq.${me.id}&target_id=eq.${f.id}&resolved_at=is.null&select=id`);
     if (open.length) return json({ ok: true }, 200, cookies);
-    await insert("community_reports", { member_id: me.id, target_kind: kind, target_id: f.id, about_file: !!f.file, reason: clean(f.reason, 500) });
+    // Keep the words as they are now, so a later edit never changes what the team reviews.
+    const [t] = await q(`/rest/v1/${kind === "post" ? "community_posts" : "community_comments"}?id=eq.${f.id}&select=body${kind === "post" ? ",link_url" : ""}`);
+    const report = { member_id: me.id, target_kind: kind, target_id: f.id, about_file: !!f.file, reason: clean(f.reason, 500) };
+    const snapshot = t ? [plainMentions(t.body), t.link_url].filter(Boolean).join("\n") : "";
+    try {
+      await insert("community_reports", { ...report, snapshot });
+    } catch (err) {
+      if (!notSetUp(err)) throw err;
+      await insert("community_reports", report);
+    }
     const team = (process.env.BTGM_TEAM_EMAIL || "admin@blacktheatregirlmagic.com").trim();
     if (isEmail(team)) {
       await sendEmail(team, "BTGM community report", `${oneLine(me.name) || "A member"} reported a ${f.file ? "file in a " : ""}${kind}.\n\nReason: ${clean(f.reason, 500) || "none given"}\n\nReview it in the Team tab of the member space.`).catch((err) => console.error(err));

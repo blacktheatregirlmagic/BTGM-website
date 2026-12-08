@@ -1,13 +1,15 @@
 // BTGM team only: moderation for the Feed and posting threads.
 // GET  /api/community/mod      open reports (with what was reported) and muted members
 // POST /api/community/mod { action, kind, id }        hide | unhide | pin | unpin | confirm | unconfirm
-// POST /api/community/mod { action: "mute", member, days }   pause posting (days 0 = until lifted)
+// POST /api/community/mod { action: "mute", member, days, reason }   pause posting (days 0 = until lifted)
 // POST /api/community/mod { action: "unmute", member }
+// Hides, mutes and their undo are written to the member's team-only history (member_events).
 // POST /api/community/mod { action: "resolve", report }
 // POST /api/community/mod { action: "channel", id, name, blurb, kind, region, team_only }   add a channel
 import { json, sameSite, readBody, listMembers, updateMember } from "./_members.mjs";
-import { q, insert, who, isUuid, clean, deliver, followersOf, REGIONS } from "./_community.mjs";
+import { q, insert, who, isUuid, clean, deliver, followersOf, REGIONS, plainMentions } from "./_community.mjs";
 import { channelAlert } from "./community-feed.mjs";
+import { logEvent } from "./_team.mjs";
 
 const TABLE = { post: "community_posts", comment: "community_comments" };
 
@@ -25,7 +27,7 @@ export default async (req) => {
       const reports = await q(`/rest/v1/community_reports?resolved_at=is.null&select=*&order=created_at.asc&limit=100`);
       const postIds = reports.filter((r) => r.target_kind === "post").map((r) => r.target_id);
       const comIds = reports.filter((r) => r.target_kind === "comment").map((r) => r.target_id);
-      const posts = postIds.length ? await q(`/rest/v1/community_posts?id=in.(${postIds.join(",")})&select=id,member_id,body,hidden,channel_id`) : [];
+      const posts = postIds.length ? await q(`/rest/v1/community_posts?id=in.(${postIds.join(",")})&select=*`) : [];
       const coms = comIds.length ? await q(`/rest/v1/community_comments?id=in.(${comIds.join(",")})&select=id,member_id,body,hidden,target_kind,target_id`) : [];
       const targets = new Map([...posts, ...coms].map((t) => [t.id, t]));
       const ids = [...reports.map((r) => r.member_id), ...[...targets.values()].map((t) => t.member_id)];
@@ -35,7 +37,8 @@ export default async (req) => {
         const t = targets.get(r.target_id);
         return {
           id: r.id, at: r.created_at, kind: r.target_kind, file: r.about_file, reason: r.reason, by: name(r.member_id),
-          target: t ? { id: t.id, author: name(t.member_id), authorId: t.member_id, body: t.body, hidden: t.hidden,
+          asReported: r.snapshot && (!t || r.snapshot !== [plainMentions(t.body), t.link_url].filter(Boolean).join("\n")) ? r.snapshot : null,
+          target: t ? { id: t.id, author: name(t.member_id), authorId: t.member_id, body: t.body, hidden: t.hidden, edited: t.edited_at || null,
             where: r.target_kind === "post" ? `post-${t.id}` : t.target_kind === "post" ? `post-${t.target_id}` : `posting-${String(t.target_id).replace(/-/g, "")}` } : null,
         };
       });
@@ -66,6 +69,7 @@ export default async (req) => {
         await deliver([{ memberId: row.member_id, category: "account", text: `The BTGM team hid one of your ${where}s. Questions? Email admin@blacktheatregirlmagic.com.`, url: "/members/home#feed" }], me.id);
       }
       if (row && a === "pin" && f.kind === "post" && !row.hidden) await channelAlert(row, me, true);
+      if (row && (a === "hide" || a === "unhide")) await logEvent(row.member_id, `${f.kind}_${a === "hide" ? "hidden" : "unhidden"}`, me.id, clean(f.reason, 500), { id: row.id, at: row.created_at });
       return json({ ok: true }, 200, cookies);
     }
     if (a === "mute" || a === "unmute") {
@@ -73,6 +77,7 @@ export default async (req) => {
       const days = Math.max(0, Math.min(365, +f.days || 0));
       const until = a === "unmute" ? null : new Date(Date.now() + (days || 3650) * 86400000).toISOString();
       await updateMember(f.member, { muted_until: until });
+      await logEvent(f.member, a === "mute" ? "muted" : "unmuted", me.id, clean(f.reason, 500), a === "mute" ? { days: days || null, until } : {});
       return json({ ok: true, until }, 200, cookies);
     }
     if (a === "resolve") {
