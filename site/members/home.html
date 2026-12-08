@@ -235,12 +235,8 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 <section class="ob-form" id="tm" data-tab="team" hidden aria-labelledby="tm-h">
 <p class="ob-tag">BTGM team only</p>
 <h2 class="mb-h2" id="tm-h">Members</h2>
-<p class="ob-note">Tap a name for her profile and history. Only the BTGM team sees this list.</p>
-<input class="cm-sel" id="tm-q" type="search" placeholder="Search by name, email, region or who invited her" aria-label="Search members" autocomplete="off">
-<div class="mb-actions" id="tm-filters" role="group" aria-label="Show"></div>
-<p class="ob-note" id="tm-count" role="status"></p>
-<ul class="mb-list" id="tm-list"></ul>
-<p class="ob-note" id="tm-ig"></p>
+<p class="ob-note">Everyone on the member list, starting with active members. Each name opens her profile and history.</p>
+<a class="ob-btn" href="/members/list">Open the member list</a>
 </section>
 
 <section class="ob-form" id="act" data-tab="team" hidden aria-labelledby="act-h">
@@ -545,7 +541,7 @@ async function load() {
   }
 
   if (d.team) {
-    if (window.BTGMTeam) window.BTGMTeam.load();
+    document.getElementById('tm').hidden = false;
     loadActivity();
     loadBeta();
     loadQuestions();
