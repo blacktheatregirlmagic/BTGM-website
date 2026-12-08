@@ -4,13 +4,15 @@
 // GET  /api/community/feed?post=<id>          one post, for alert links
 // POST /api/community/feed { channel, body, link, media, bg, reshare_of }   new post
 // POST /api/community/feed { delete: id }      remove her own post (the team can remove any)
+// POST /api/community/feed { edit: id, body, link, media }   edit her own post (comments and reactions stay)
 // POST /api/community/feed { suggest }         suggest a new channel (emails the team)
 import { json, sameSite, readBody, sendEmail, isEmail, oneLine } from "./_members.mjs";
 import {
   q, insert, who, canPost, clean, isUuid, regionsOf, quoteList, authors, authorCard, signedUrls, cleanMedia,
   mediaPaths, removeFiles, linkPreview, firstUrl, REACTIONS, BGS, NATIONAL_REGIONS, REGIONS, deliver,
-  resolveMentions, plainMentions,
+  resolveMentions, plainMentions, MENTION_RE,
 } from "./_community.mjs";
+import { notSetUp } from "./_team.mjs";
 import { alertMembers } from "./_notify.mjs";
 
 // A new or pinned post in a channel alerts members whose setting for that channel allows it:
@@ -76,6 +78,8 @@ export async function enrichPosts(rows, me) {
     pinned: r.pinned,
     hidden: r.hidden,
     region: r.region,
+    edited: r.edited_at || null,
+    instagram: r.source_ref && r.source_ref.startsWith("ig:") ? true : undefined,
   });
   const byId = new Map(originals.map((o) => [o.id, o]));
   return rows.map((r) => {
@@ -144,6 +148,61 @@ async function cards(scope, mine, before, after) {
     }
   }
   return out;
+}
+
+// Edit her own post. Only she can: the team's moderation (hide, pin, remove) stays separate.
+// Comments and reactions stay. No alert goes out for an edit, except to someone newly @mentioned.
+// An open report keeps the words as they were when reported (community_reports.snapshot).
+async function editPost(f, me) {
+  if (!isUuid(f.edit)) return [{ error: "Bad request" }, 400];
+  const [row] = await q(`/rest/v1/community_posts?id=eq.${f.edit}&select=*`);
+  if (!row) return [{ error: "That post isn't here anymore." }, 404];
+  if (row.member_id !== me.id) return [{ error: "You can only edit your own posts." }, 403];
+  if (row.hidden && !me.is_team) return [{ error: "The BTGM team hid this post, so it can't be edited." }, 403];
+  const blocked = canPost(me);
+  if (blocked) return [{ error: blocked }, 403];
+  const tagged = await resolveMentions(clean(f.body, 3000), me);
+  const body = tagged.body;
+  const before = (row.media || []).map((m) => m.path);
+  // She can take photos off and add her own new ones; nothing else.
+  const media = Array.isArray(f.media) ? cleanMedia(f.media, me.id) : row.media || [];
+  // A post from Instagram keeps its link to the original.
+  const link = row.reshare_of ? "" : firstUrl(f.link) || firstUrl(body) || (row.source_ref ? row.link_url || "" : "");
+  if (!body && !media.length && !link && !row.reshare_of) return [{ error: "Write something, or add a photo or link." }, 400];
+  const preview = !link ? null : link === row.link_url && row.link_preview ? row.link_preview : await linkPreview(link);
+  const bg = row.bg && plainMentions(body).length <= 130 && !media.length && !link ? row.bg : null;
+
+  const open = await q(`/rest/v1/community_reports?target_kind=eq.post&target_id=eq.${row.id}&resolved_at=is.null&select=id`);
+  if (open.length) {
+    const was = [plainMentions(row.body), row.link_url].filter(Boolean).join("\n");
+    await q(`/rest/v1/community_reports?target_kind=eq.post&target_id=eq.${row.id}&resolved_at=is.null&snapshot=is.null`, { method: "PATCH", body: { snapshot: was } })
+      .catch((err) => { if (!notSetUp(err)) throw err; });
+  }
+
+  const change = { body, media, bg, link_url: preview ? preview.url : null, link_preview: preview, edited_at: new Date().toISOString() };
+  let saved;
+  try {
+    [saved] = await q(`/rest/v1/community_posts?id=eq.${row.id}`, { method: "PATCH", body: change, headers: { Prefer: "return=representation" } });
+  } catch (err) {
+    if (!notSetUp(err)) throw err;
+    delete change.edited_at; // the "Edited" label waits for supabase/team-tools.sql
+    [saved] = await q(`/rest/v1/community_posts?id=eq.${row.id}`, { method: "PATCH", body: change, headers: { Prefer: "return=representation" } });
+  }
+  // Photos she took off are deleted, unless a report is open on the post: the team still needs to see them.
+  const keep = new Set(media.map((m) => m.path));
+  const gone = before.filter((pth) => !keep.has(pth));
+  if (gone.length && !open.length) await removeFiles(gone).catch((err) => console.error(err));
+
+  const had = new Set([...String(row.body || "").matchAll(MENTION_RE)].map((m) => m[2].toLowerCase()));
+  const fresh = tagged.ids.filter((id) => !had.has(id));
+  if (fresh.length && !saved.hidden) {
+    const plain = plainMentions(body);
+    const said = plain.length > 70 ? `${plain.slice(0, 67)}...` : plain;
+    const who1 = (me.name || "A member").split(" ")[0];
+    await deliver(fresh.map((t) => ({ memberId: t, category: "mention", text: `${who1} mentioned you in a post: "${said}"`, url: `/members/home#post-${row.id}`, key: `mention:post:${row.id}` })), me.id);
+  }
+  const [item] = await enrichPosts([saved], me);
+  return [{ ok: true, item }, 200];
 }
 
 export default async (req) => {
@@ -215,6 +274,11 @@ export default async (req) => {
       await q(`/rest/v1/community_comments?target_kind=eq.post&target_id=eq.${row.id}`, { method: "DELETE" });
       await q(`/rest/v1/community_posts?id=eq.${row.id}`, { method: "DELETE" });
       return json({ ok: true }, 200, cookies);
+    }
+
+    if (f.edit) {
+      const [out, status] = await editPost(f, me);
+      return json(out, status, cookies);
     }
 
     const blocked = canPost(me);

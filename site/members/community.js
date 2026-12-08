@@ -106,6 +106,13 @@
       return s;
     };
     t.btgmReset = function () { picked.length = 0; hide(); };
+    // Start from saved text: tagged names show as "@Name" and stay tagged.
+    t.btgmSeed = function (saved) {
+      t.value = String(saved || '').replace(/@\[([^\]\n]{1,80})\]\(member:([0-9a-f-]{36})\)/gi, function (all, name, id) {
+        if (!picked.some(function (p) { return p.id === id; })) picked.push({ id: id, name: name });
+        return '@' + name;
+      });
+    };
     return t;
   }
   function fadeIn(img) { if (img.complete) img.classList.add('in'); else img.addEventListener('load', function () { img.classList.add('in'); }); img.addEventListener('error', function () { img.classList.add('in', 'err'); }); }
@@ -152,8 +159,8 @@
     });
   }
   // A row of picked files with remove buttons. Returns { node, list, pick(accept), busy() }.
-  function attachments(msg) {
-    var list = [], pending = 0, node = el('div', 'cm-thumbs');
+  function attachments(msg, start) {
+    var list = (start || []).map(function (m) { return { path: m.path, type: m.type, name: m.name, w: m.w, h: m.h, preview: m.url }; }), pending = 0, node = el('div', 'cm-thumbs');
     function draw() {
       node.replaceChildren();
       list.forEach(function (m, i) {
@@ -175,6 +182,7 @@
       });
       inp.click();
     }
+    if (list.length) draw();
     return { node: node, list: list, pick: pick, busy: function () { return pending > 0; }, clear: function () { list.length = 0; draw(); } };
   }
 
@@ -265,9 +273,10 @@
   function muteSheet(member) {
     var s = sheet('Pause ' + member.name + '’s posting');
     s.box.append(el('p', 'cm-note', 'She can still read everything. She can’t post, comment or upload until the pause ends.'));
+    var why = el('input', 'cm-sel'); why.placeholder = 'Reason (team only, goes in her history)'; why.maxLength = 500; s.box.append(why);
     [['3', '3 days'], ['7', '7 days'], ['30', '30 days'], ['0', 'Until the team lifts it']].forEach(function (o) {
       s.box.append(btn('cm-ghost', o[1], function () {
-        api('/api/community/mod', { action: 'mute', member: member.id, days: +o[0] }).then(function (r) { if (r.ok) { s.close(); } else alert(r.data.error || 'That did not save.'); });
+        api('/api/community/mod', { action: 'mute', member: member.id, days: +o[0], reason: why.value }).then(function (r) { if (r.ok) { s.close(); } else alert(r.data.error || 'That did not save.'); });
       }));
     });
   }
@@ -378,6 +387,31 @@
   };
 
   // ---- Feed --------------------------------------------------------------------------
+  // Edit her own post: the words, the link and the photos. Comments and reactions stay; nobody is alerted.
+  function editPost(p, card) {
+    var s = sheet('Edit post');
+    var f = el('div', 'cm-form');
+    var t = mentionable(el('textarea')); t.maxLength = 3000; t.setAttribute('aria-label', 'Your post'); t.rows = 6;
+    t.btgmSeed(p.body);
+    var msg = el('p', 'cm-msg'); msg.hidden = true;
+    var files = attachments(msg, p.media || []);
+    var row = el('div', 'cm-row');
+    if (!p.reshare) row.append(btn('cm-link', '+ Photos', function () { files.pick('image/*'); }), btn('cm-link', '+ PDF', function () { files.pick('application/pdf'); }));
+    row.append(el('span', 'cm-spacer'));
+    var save = btn('cm-btn', 'Save', function () {
+      if (files.busy()) { say(msg, 'Wait for the upload to finish.', false); return; }
+      save.disabled = true;
+      api('/api/community/feed', { edit: p.id, body: t.btgmBody(), media: files.list.map(function (m) { return { path: m.path, type: m.type, name: m.name, w: m.w, h: m.h }; }) }).then(function (r) {
+        save.disabled = false;
+        if (!r.ok) { say(msg, r.data.error || 'That did not save.', false); return; }
+        var fresh = postCard(r.data.item); card.replaceWith(fresh); s.close();
+      });
+    });
+    row.append(save);
+    f.append(t, files.node, row, msg, el('p', 'cm-note', 'Comments and reactions stay. The post shows “Edited.” Nobody gets an alert, except anyone you newly @mention.'));
+    s.box.append(f);
+    setTimeout(function () { t.focus(); }, 50);
+  }
   function postCard(p, nested) {
     var c = el('article', nested ? '' : 'cm-card cm-post');
     c.dataset.post = p.id;
@@ -389,7 +423,8 @@
     if (p.author.team) nmRow.append(el('span', 'cm-tag', 'BTGM'));
     if (p.pinned && !nested) nmRow.append(el('span', 'cm-tag', 'Pinned'));
     if (p.hidden) nmRow.append(el('span', 'cm-tag red', 'Hidden'));
-    who.append(nmRow, el('span', 'cm-meta', [chanName(p.channel), ago(p.at)].filter(Boolean).join(' · ')));
+    if (p.instagram) nmRow.append(el('span', 'cm-tag', 'From Instagram'));
+    who.append(nmRow, el('span', 'cm-meta', [chanName(p.channel), ago(p.at), p.edited ? 'Edited' : ''].filter(Boolean).join(' · ')));
     head.append(who);
     if (!nested) {
       var more = btn('cm-icon', '⋯', function (e) {
@@ -397,6 +432,7 @@
         var items = [
           ['Share to another channel', function () { reshare(p); }],
           !p.mine ? ['Report post', function () { report('post', p.id); }] : null,
+          p.mine && (!p.hidden || S.me.isTeam) ? ['Edit post', function () { editPost(p, c); }] : null,
           (p.mine || S.me.isTeam) ? ['Remove post', function () { if (confirm('Remove this post and its comments?')) api('/api/community/feed', { delete: p.id }).then(function (r) { if (r.ok) c.remove(); }); }] : null,
         ];
         if (S.me.isTeam) {
@@ -1232,12 +1268,14 @@
         var c = el('div', 'mb-row');
         c.append(el('b', '', (x.file ? 'File in a ' : '') + x.kind + ' by ' + (x.target ? x.target.author : 'someone') + (x.target && x.target.hidden ? ' (hidden)' : '')));
         if (x.target && x.target.body) c.append(el('span', 'mb-quote', plainText(x.target.body).slice(0, 400)));
+        if (x.asReported != null) { c.append(el('span', 'ob-note', x.target ? 'Edited since it was reported. As reported:' : 'Removed since it was reported. As reported:'), el('span', 'mb-quote', x.asReported.slice(0, 400))); }
         c.append(el('span', 'ob-note', 'Reported by ' + x.by + ', ' + ago(x.at) + (x.reason ? ': ' + x.reason : '')));
         var a = el('div', 'mb-actions');
         if (x.target) {
           var go = el('a', 'mb-ghost', 'See it'); go.href = '#' + x.target.where; a.append(go);
           a.append(btn('mb-ghost', x.target.hidden ? 'Unhide' : 'Hide', function () { mod(x.target.hidden ? 'unhide' : 'hide', x.kind, x.target.id, buildMod); }));
           a.append(btn('mb-ghost', 'Pause the author', function () { muteSheet({ id: x.target.authorId, name: x.target.author }); }));
+          if (window.BTGMTeam) a.append(btn('mb-ghost', 'Her history', function () { window.BTGMTeam.open(x.target.authorId); }));
         }
         a.append(btn('ob-btn', 'Done', function () { api('/api/community/mod', { action: 'resolve', report: x.id }).then(buildMod); }));
         c.append(a); body.append(c);
@@ -1310,5 +1348,6 @@
     },
     thread: thread,
     openProfile: openProfile,
+    ui: { el: el, btn: btn, api: api, sheet: sheet, say: say, ago: ago, profileView: profileView, initials: initials },
   };
 })();
