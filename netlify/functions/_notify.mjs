@@ -6,6 +6,7 @@
 // nothing for her own actions.
 import { createPrivateKey, sign } from "node:crypto";
 import { sb, listMembers } from "./_members.mjs";
+import { silencedBy } from "./_extras.mjs";
 
 export const PUSHES_PER_HOUR = 2;
 export const PRESETS = ["essentials", "balanced", "everything"];
@@ -193,7 +194,12 @@ export const alertMembers = (filter) => listMembers(`status=eq.approved${filter 
 export async function deliver(items, actorId, { members } = {}) {
   try {
     const seen = new Set();
-    const list = items.filter((it) => it.memberId && it.memberId !== actorId && !seen.has(it.memberId) && seen.add(it.memberId));
+    let list = items.filter((it) => it.memberId && it.memberId !== actorId && !seen.has(it.memberId) && seen.add(it.memberId));
+    // A member who muted or blocked the actor gets no alerts from her (team and account notices still arrive)
+    if (actorId && list.length) {
+      const { silenced } = await silencedBy(actorId, list.map((it) => it.memberId));
+      if (silenced.size) list = list.filter((it) => it.category === "account" || it.category === "team" || !silenced.has(it.memberId));
+    }
     if (!list.length) return;
     const ids = list.map((it) => it.memberId);
     const rows = members || await listMembers(`id=in.(${ids.join(",")})&status=eq.approved&select=${MEMBER_COLS}`);

@@ -220,3 +220,18 @@
 .cm-beta-steps li.ok .tick{background:#5DBB6B;border-color:#5DBB6B;color:#000}
 .cm-beta-steps li.ok{color:#C9C2B2}
 .cm-beta-win{display:flex;flex-direction:column;gap:4px;border:1px solid #ECBF31;border-radius:10px;padding:12px 14px;background:#1F1A06}
+
+/* Member extras (Dec 8): feed tools, polls, events, report status */
+.cm-tools{gap:14px;flex-wrap:wrap}
+.cm-poll{display:flex;flex-direction:column;gap:8px;padding:0 16px 12px}
+.cm-poll-opt{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:10px 14px;border:1px solid #3a3a3a;border-radius:12px;background:#121212;color:#EDEAE3;font-size:15px;text-align:left;cursor:pointer}
+.cm-poll-opt[aria-pressed="true"]{border-color:#ECBF31}
+.cm-poll-opt:disabled{cursor:default;opacity:1}
+.cm-poll-opt span,.cm-poll-opt b{position:relative;z-index:1}
+.cm-poll-bar{position:absolute;left:0;top:0;bottom:0;background:#ECBF3126;z-index:0;font-style:normal}
+.cm-pollform{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px dashed #3a3a3a;border-radius:12px}
+.cm-event b{font-size:16px}
+.cm-rstate{flex-wrap:wrap;gap:8px}
+.cm-rstate input{flex:1 1 200px}
+.cm-restools{gap:14px;margin-top:4px}
+.cm-restools .cm-link[aria-pressed="true"]{color:#ECBF31}
