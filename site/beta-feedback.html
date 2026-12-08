@@ -103,6 +103,8 @@ form,fieldset,section,div,li,figure{min-width:0}
 .fb-radio{display:flex;flex-direction:column;gap:2px}
 .ob-form input[type=radio]{width:22px;height:22px;flex:none;padding:0;accent-color:#ECBF31}
 .fb-q{font-weight:600;font-size:15px;color:#FFFFFF}
+.ob-form fieldset.fb-acts{flex-direction:column;flex-wrap:nowrap;gap:14px}
+.fb-act{display:flex;flex-direction:column;gap:8px;border-top:1px solid #2A2A2A;padding-top:12px}
 </style>
 </head>
 <body>
@@ -147,19 +149,45 @@ form,fieldset,section,div,li,figure{min-width:0}
 <label class="ob-check"><input type="radio" name="icon-installed" value="Yes, on my own" required> Yes, on my own</label><label class="ob-check"><input type="radio" name="icon-installed" value="Yes, but I needed help" required> Yes, but I needed help</label><label class="ob-check"><input type="radio" name="icon-installed" value="No" required> No</label>
 <label>If you needed help or it didn't work, what happened?<textarea name="icon-what-happened"></textarea></label>
 </fieldset>
-<fieldset class="fb-radio"><legend>3. Was there anything you couldn't do, or that confused you? Tick all that apply.</legend>
-<label class="ob-check"><input type="checkbox" name="trouble" value="Installing the icon"> Installing the icon</label><label class="ob-check"><input type="checkbox" name="trouble" value="Getting into the Opportunities board"> Getting into the Opportunities board</label><label class="ob-check"><input type="checkbox" name="trouble" value="Reading a posting"> Reading a posting</label><label class="ob-check"><input type="checkbox" name="trouble" value="Using “Submit directly”"> Using “Submit directly”</label><label class="ob-check"><input type="checkbox" name="trouble" value="Posting an opportunity"> Posting an opportunity</label><label class="ob-check"><input type="checkbox" name="trouble" value="Nothing, it all worked"> Nothing, it all worked</label>
-<label>Tell me more<textarea name="trouble-details"></textarea></label>
+<fieldset class="fb-acts"><legend>3. What did you try, and how did it go?</legend>
+<p class="ob-note">Leave anything you didn't get to as “Didn't try”. That's useful too. If something needed help or didn't work, a box opens to tell us what happened. Please don't paste passwords, sign-in links or codes.</p>
+<div class="fb-act"><label>Signing in<select name="try-signin" data-act="signin"><option value="Didn't try" selected>Didn't try</option><option value="Worked on my own">Worked on my own</option><option value="Worked with help">Worked with help</option><option value="Couldn't do it">Couldn't do it</option></select></label>
+<label class="fb-detail" hidden>What were you trying to do, and what happened instead?<textarea name="detail-signin" rows="3"></textarea></label></div>
+<div class="fb-act"><label>Setting up your profile<select name="try-profile" data-act="profile"><option value="Didn't try" selected>Didn't try</option><option value="Worked on my own">Worked on my own</option><option value="Worked with help">Worked with help</option><option value="Couldn't do it">Couldn't do it</option></select></label>
+<label class="fb-detail" hidden>What were you trying to do, and what happened instead?<textarea name="detail-profile" rows="3"></textarea></label></div>
+<div class="fb-act"><label>The Feed (posting, comments, reactions)<select name="try-feed" data-act="feed"><option value="Didn't try" selected>Didn't try</option><option value="Worked on my own">Worked on my own</option><option value="Worked with help">Worked with help</option><option value="Couldn't do it">Couldn't do it</option></select></label>
+<label class="fb-detail" hidden>What were you trying to do, and what happened instead?<textarea name="detail-feed" rows="3"></textarea></label></div>
+<div class="fb-act"><label>Browsing the Opportunities board<select name="try-opportunities" data-act="opportunities"><option value="Didn't try" selected>Didn't try</option><option value="Worked on my own">Worked on my own</option><option value="Worked with help">Worked with help</option><option value="Couldn't do it">Couldn't do it</option></select></label>
+<label class="fb-detail" hidden>What were you trying to do, and what happened instead?<textarea name="detail-opportunities" rows="3"></textarea></label></div>
+<div class="fb-act"><label>Using “Submit directly” on a posting<select name="try-submit" data-act="submit"><option value="Didn't try" selected>Didn't try</option><option value="Worked on my own">Worked on my own</option><option value="Worked with help">Worked with help</option><option value="Couldn't do it">Couldn't do it</option></select></label>
+<label class="fb-detail" hidden>What were you trying to do, and what happened instead?<textarea name="detail-submit" rows="3"></textarea></label></div>
+<div class="fb-act"><label>Turning on notifications<select name="try-notifications" data-act="notifications"><option value="Didn't try" selected>Didn't try</option><option value="Worked on my own">Worked on my own</option><option value="Worked with help">Worked with help</option><option value="Couldn't do it">Couldn't do it</option></select></label>
+<label class="fb-detail" hidden>What were you trying to do, and what happened instead?<textarea name="detail-notifications" rows="3"></textarea></label></div>
+<div class="fb-act"><label>Inviting or referring someone<select name="try-referrals" data-act="referrals"><option value="Didn't try" selected>Didn't try</option><option value="Worked on my own">Worked on my own</option><option value="Worked with help">Worked with help</option><option value="Couldn't do it">Couldn't do it</option></select></label>
+<label class="fb-detail" hidden>What were you trying to do, and what happened instead?<textarea name="detail-referrals" rows="3"></textarea></label></div>
+<div class="fb-act"><label>Sharing into the app from another app<select name="try-share" data-act="share"><option value="Didn't try" selected>Didn't try</option><option value="Worked on my own">Worked on my own</option><option value="Worked with help">Worked with help</option><option value="Couldn't do it">Couldn't do it</option></select></label>
+<label class="fb-detail" hidden>What were you trying to do, and what happened instead?<textarea name="detail-share" rows="3"></textarea></label></div>
+<div class="fb-act"><label>Reporting a post or comment<select name="try-report" data-act="report"><option value="Didn't try" selected>Didn't try</option><option value="Worked on my own">Worked on my own</option><option value="Worked with help">Worked with help</option><option value="Couldn't do it">Couldn't do it</option></select></label>
+<label class="fb-detail" hidden>What were you trying to do, and what happened instead?<textarea name="detail-report" rows="3"></textarea></label></div>
+<label>Anything else that confused you? (optional)<textarea name="trouble-details" rows="3"></textarea></label>
 </fieldset>
-<fieldset class="fb-radio"><legend>4. Did the app notify you too much, too little, or about right?</legend>
+<fieldset class="fb-radio"><legend>4. Notifications: how did they go?</legend>
 <label class="ob-check"><input type="radio" name="notifications" value="Too much"> Too much</label>
 <label class="ob-check"><input type="radio" name="notifications" value="About right"> About right</label>
 <label class="ob-check"><input type="radio" name="notifications" value="Too little"> Too little</label>
-<label class="ob-check"><input type="radio" name="notifications" value="Didn't get any"> I didn't get any</label>
+<label class="ob-check"><input type="radio" name="notifications" value="Turned them on, got none"> I turned them on but never got one</label>
+<label class="ob-check"><input type="radio" name="notifications" value="Didn't turn them on"> I didn't turn them on</label>
 </fieldset>
 <label>5. In one sentence, what is this app for?<input type="text" name="what-is-it-for" required></label>
 <label>6. What's the one thing you'd add or change before we open it to everyone?<textarea name="one-change" required></textarea></label>
+<label>7. What did you love? (optional)<textarea name="loved" rows="3"></textarea></label>
+<fieldset class="fb-radio"><legend>8. Can we follow up with you about this feedback?</legend>
+<p class="ob-note">This form isn't connected to your account. We only know it's from you if you write your name below. Your Phase 3 credit is counted separately, from your signed-in app, and doesn't depend on your answer here.</p>
+<label class="ob-check"><input type="radio" name="follow-up" value="Yes, you can contact me"> Yes, you can contact me</label>
+<label class="ob-check"><input type="radio" name="follow-up" value="No follow-up, please"> No follow-up, please</label>
+</fieldset>
 <label>Your name (optional)<input type="text" name="name" autocomplete="name"></label>
+<label id="fb-contact" hidden>Best email or phone for a follow-up<input type="text" name="contact" autocomplete="email"></label>
 <button class="ob-btn" type="submit">Send feedback</button>
 <p class="ob-msg" id="fb-msg" role="status" hidden></p>
 </form>
@@ -168,8 +196,11 @@ form,fieldset,section,div,li,figure{min-width:0}
 <script>
 (function(){
 var f=document.getElementById('beta-feedback'),m=document.getElementById('fb-msg');
-function done(extra){f.querySelectorAll('fieldset,label,button').forEach(function(e){e.hidden=true});m.hidden=false;m.textContent='Thank you. Your feedback is in, and it helps shape the app before we open the doors.'+(extra||'');}
+function done(extra){f.querySelectorAll('fieldset,label,button,.fb-act,.ob-note').forEach(function(e){e.hidden=true});m.hidden=false;m.textContent='Thank you. Your feedback is in, and it helps shape the app before we open the doors.'+(extra||'');}
 if(location.search.indexOf('sent=1')>-1){done();return;}
+// A detail box opens for each activity that needed help or didn't work; the contact box opens on a yes to follow-up
+f.querySelectorAll('select[data-act]').forEach(function(sel){var box=sel.parentNode.nextElementSibling;function sync(){box.hidden=!/help|Couldn/.test(sel.value);}sel.addEventListener('change',sync);sync();});
+f.querySelectorAll('input[name="follow-up"]').forEach(function(r){r.addEventListener('change',function(){document.getElementById('fb-contact').hidden=!(r.checked&&r.value.indexOf('Yes')===0);});});
 // Beta tester program: the app counts this form for Phase 3 when she sends it signed in
 var member=false;
 fetch('/api/member/beta',{credentials:'same-origin'}).then(function(r){member=r.ok;if(r.status===401)document.getElementById('fb-signin').hidden=false;}).catch(function(){});
