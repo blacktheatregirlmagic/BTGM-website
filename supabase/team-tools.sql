@@ -48,6 +48,11 @@ create table if not exists public.app_jobs (
 );
 alter table public.app_jobs enable row level security;
 
+-- The site's functions (secret key) need to be told they may use these two tables. Without this the
+-- member profile and history page fails with "member events 403". Safe to run again.
+revoke all on public.member_events, public.app_jobs from anon, authenticated;
+grant select, insert, update, delete on public.member_events, public.app_jobs to service_role;
+
 -- ---- Member extras (Dec 8, 2026: Mandi Jo picked all nine of Notion AI's proposed extras) ----
 
 -- Save posts and resources for later. Private to the member. kind: post | resource. ref: the post id or resource id.

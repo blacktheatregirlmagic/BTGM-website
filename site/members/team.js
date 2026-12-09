@@ -1,10 +1,15 @@
-// BTGM team only: the member list in the Team tab, each member's profile and history, and remove and restore.
+// BTGM team only: the member list, each member's profile and history, and remove and restore.
+// The list has its own page, /members/list (site/members/list.html): it opens on active members, and each
+// name links to her profile and history at /members/list?m=<id>. In the member space (home.html) the same
+// profile and history open in a sheet from the Team tab (member activity, reports).
 // The server checks the team on every call (/api/team/members); members never get this list.
 (function () {
   'use strict';
   var ui = function () { return window.BTGMCommunity && window.BTGMCommunity.ui; };
   var S = { items: [], canRemove: false, status: 'approved', q: '' };
-  var FILTERS = [['approved', 'Members'], ['waiting', 'Waiting'], ['pending', 'Asked to join'], ['removed', 'Removed'], ['declined', 'Declined'], ['all', 'Everyone']];
+  var PAGE = '/members/list';
+  var onPage = function () { return !!document.getElementById('tm-page'); };
+  var FILTERS = [['approved', 'Active'], ['waiting', 'Waiting'], ['pending', 'Asked to join'], ['removed', 'Removed'], ['declined', 'Declined'], ['all', 'Everyone']];
   function $(id) { return document.getElementById(id); }
   function day(t) { return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
   function when(t) { return new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
@@ -20,12 +25,13 @@
     $('tm-count').textContent = rows.length + (rows.length === 1 ? ' person' : ' people') + (q ? ' match' : '') + '.';
     rows.slice(0, 300).forEach(function (m) {
       var li = u.el('li', 'mb-row tm-row');
-      var b = u.btn('tm-open', '', function () { open(m.id); }, 'Open ' + (m.name || m.email) + '’s profile and history');
+      var b = u.el('a', 'tm-open'); b.href = PAGE + '?m=' + encodeURIComponent(m.id);
+      b.setAttribute('aria-label', 'Open ' + (m.name || m.email) + '’s profile and history');
       var av = u.el('span', 'cm-av sm');
       if (m.photo) { var i = u.el('img'); i.src = m.photo; i.alt = ''; av.append(i); } else av.textContent = u.initials(m.name || m.email);
       var t = u.el('span', 'tm-txt');
       t.append(u.el('b', '', m.name || m.email));
-      t.append(u.el('span', '', [m.email, m.statusLabel !== 'Member' ? m.statusLabel : '', (m.role || m.label) + (m.invitedBy ? ' by ' + m.invitedBy : ''), m.region, m.paused ? 'Posting paused' : ''].filter(Boolean).join(' · ')));
+      t.append(u.el('span', '', [m.email, S.status === 'all' || m.status !== 'approved' ? (m.status === 'approved' ? 'Active' : m.statusLabel) : '', (m.role || m.label) + (m.invitedBy ? ' by ' + m.invitedBy : ''), m.region, m.paused ? 'Posting paused' : ''].filter(Boolean).join(' · ')));
       t.append(u.el('span', 'ob-note', 'Added ' + day(m.added) + (m.lastSeen ? ' · last visit ' + day(m.lastSeen) : ' · never signed in')));
       b.append(av, t); li.append(b); list.append(li);
     });
@@ -42,10 +48,12 @@
   }
 
   function load() {
-    var u = ui(); if (!u || !$('tm')) return;
+    var u = ui(); if (!u || !onPage()) return;
     u.api('/api/team/members').then(function (r) {
-      if (!r.ok) return;
-      $('tm').hidden = false;
+      if (r.status === 401) { location.replace('/members'); return; }
+      $('tm-load').hidden = true;
+      if (!r.ok) { u.say($('tm-msg'), r.status === 403 ? 'This page is for the BTGM team.' : (r.data.error || 'The member list did not load. Please refresh.'), false); return; }
+      $('tm-listview').hidden = false;
       S.items = r.data.items; S.canRemove = r.data.canRemove;
       igLine(r.data.instagram);
       var f = $('tm-filters'); f.replaceChildren();
@@ -59,15 +67,17 @@
     });
   }
 
-  function open(id) {
-    var u = ui(); if (!u) return;
-    var s = u.sheet('');
+  // Her profile as the team sees it, her history, and the remove, restore and superadmin controls.
+  // Draws into box (a sheet in the member space, the page itself on /members/list). again() redraws after a change.
+  function detail(id, s, again) {
+    var u = ui();
     s.box.append(u.el('p', 'cm-note', 'Loading...'));
     u.api('/api/team/members?id=' + encodeURIComponent(id)).then(function (r) {
+      if (r.status === 401) { location.replace('/members'); return; }
       s.box.lastChild.remove();
-      if (!r.ok) { s.box.append(u.el('p', 'cm-note', r.data.error || 'That did not load.')); return; }
+      if (!r.ok) { s.box.append(u.el('p', 'cm-note', r.status === 403 ? 'This page is for the BTGM team.' : (r.data.error || 'That did not load.'))); return; }
       var d = r.data, m = d.member;
-      s.box.append(u.el('p', 'ob-tag', 'BTGM team only'));
+      if (!onPage()) s.box.append(u.el('p', 'ob-tag', 'BTGM team only'));
       s.box.append(u.profileView(d.profile));
       var facts = u.el('div', 'tm-facts');
       facts.append(u.el('p', '', m.email + ' · ' + m.statusLabel + (m.role ? ' · ' + m.role : '') + (m.pausedUntil ? ' · posting paused until ' + day(m.pausedUntil) : '')));
@@ -85,7 +95,7 @@
       s.box.append(ol);
       if (d.hiddenPosts.length) {
         s.box.append(u.el('p', 'cm-note', 'Hidden posts (the date is when she posted it):'));
-        d.hiddenPosts.forEach(function (p) { var a = u.el('a', 'tm-link', day(p.at) + ': ' + (p.text || 'photo or link')); a.href = '#post-' + p.id; a.addEventListener('click', function () { s.close(); }); s.box.append(a); });
+        d.hiddenPosts.forEach(function (p) { var a = u.el('a', 'tm-link', day(p.at) + ': ' + (p.text || 'photo or link')); a.href = (onPage() ? '/members/home' : '') + '#post-' + p.id; a.addEventListener('click', function () { s.close(); }); s.box.append(a); });
       }
       s.box.append(u.el('p', 'cm-note', d.historyReady
         ? 'Removals, restores, pauses and hides are recorded from the day the history was switched on. Anything earlier shows only if the member list kept it.'
@@ -105,7 +115,7 @@
           u.api('/api/team/members', { action: on ? 'designate' : 'undesignate', id: m.id }).then(function (x) {
             rgo.disabled = false;
             if (!x.ok) { u.say(rmsg, x.data.error || 'That did not save.', false); return; }
-            s.close(); load(); open(m.id);
+            again();
           });
         });
         rb.append(rgo, rmsg);
@@ -127,7 +137,7 @@
           u.api('/api/team/members', { action: removing ? 'remove' : 'restore', id: m.id, reason: why.value }).then(function (x) {
             go.disabled = false;
             if (!x.ok) { u.say(msg, x.data.error || 'That did not save.', false); return; }
-            s.close(); load(); open(m.id);
+            again();
           });
         });
         box.append(why, go, msg);
@@ -136,6 +146,24 @@
     });
   }
 
+  // In the member space: a sheet over the Team tab.
+  function open(id) {
+    var u = ui(); if (!u) return;
+    if (onPage()) { location.href = PAGE + '?m=' + encodeURIComponent(id); return; }
+    var s = u.sheet('');
+    detail(id, s, function () { s.close(); open(id); });
+  }
+
+  // On /members/list: the list, or one member when the address carries ?m=<id>.
+  function start() {
+    var u = ui(); if (!u || !onPage()) return;
+    var id = new URLSearchParams(location.search).get('m');
+    if (!id) { load(); return; }
+    $('tm-load').hidden = true; $('tm-back').hidden = false;
+    var box = $('tm-detail'); box.hidden = false;
+    (function show() { box.replaceChildren(); detail(id, { box: box, close: function () {} }, show); })();
+  }
+
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'tm-q') { S.q = e.target.value; draw(); } });
-  window.BTGMTeam = { load: load, open: open };
+  window.BTGMTeam = { load: load, open: open, start: start };
 })();
