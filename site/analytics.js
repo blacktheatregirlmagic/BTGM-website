@@ -1,4 +1,5 @@
 // BTGM Google Analytics (GA4), loaded in the <head> of every page.
+// blacktheatregirlmagic.com uses G-YQ4EXM4GV2; juneteenthorlando.org uses its own property (JUNETEENTH_ID).
 //
 // What it sends: page views and the conversion events below. Nothing else, and never a name,
 // email or other personal detail. Web addresses are trimmed before they go to Google, so private
@@ -18,9 +19,14 @@
 // Runs only on the real site and on Netlify deploy previews (previews are marked as debug
 // traffic so tests show in Analytics DebugView). Anywhere else, btgmTrack does nothing.
 (function () {
-  var ID = 'G-YQ4EXM4GV2';
+  // Each domain reports to its own Analytics property, so BTGM numbers aren't mixed with
+  // Juneteenth Orlando's. The Juneteenth pages on blacktheatregirlmagic.com count as BTGM.
+  var BTGM_ID = 'G-YQ4EXM4GV2';
+  var JUNETEENTH_ID = 'G-PENDING'; // juneteenthorlando.org; sends nothing until the real ID is set
   var h = location.hostname;
-  var live = /(^|\.)blacktheatregirlmagic\.com$/.test(h) || /(^|\.)juneteenthorlando\.org$/.test(h);
+  var juneteenth = /(^|\.)juneteenthorlando\.org$/.test(h);
+  var ID = juneteenth ? JUNETEENTH_ID : BTGM_ID;
+  var live = /(^|\.)blacktheatregirlmagic\.com$/.test(h) || juneteenth;
   var preview = /--btgm-org\.netlify\.app$/.test(h);
 
   function noop(name, params, done) { if (typeof done === 'function') done(); }
