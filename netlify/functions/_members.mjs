@@ -128,7 +128,7 @@ export async function makeSignInToken(email) {
   const r = await sb(`/auth/v1/admin/generate_link`, { method: "POST", body: { type: "magiclink", email } });
   const token = r.data?.hashed_token || r.data?.properties?.hashed_token;
   const type = r.data?.verification_type || r.data?.properties?.verification_type || "magiclink";
-  // The same request also returns a short code (6 digits by default) that can be typed in instead of tapping the link
+  // The same request also returns a short code (8 digits in the btgm-members project) that can be typed in instead of tapping the link
   const code = r.data?.email_otp || r.data?.properties?.email_otp || "";
   if (!r.ok || !token) throw new Error(`sign-in link ${r.status}: ${r.data?.msg || r.data?.message || ""}`);
   return { token, type, code };
