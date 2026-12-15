@@ -95,9 +95,13 @@ export async function queueTexts(items) {
   return rows.length;
 }
 
-async function sendOne(to, body) {
-  const r = await twilio(`https://api.twilio.com/2010-04-01/Accounts/${env("TWILIO_ACCOUNT_SID")}/Messages.json`,
-    { To: to, MessagingServiceSid: env("TWILIO_MESSAGING_SID"), Body: body });
+// Sends one text through the Messaging Service. Also used by the Midnight Static playtest texts (_ms.mjs).
+// mediaUrl (optional) sends a picture with the text (MMS), such as a rendered telegram.
+export async function sendText(to, body, mediaUrl) { return sendOne(to, body, mediaUrl); }
+async function sendOne(to, body, mediaUrl) {
+  const form = { To: to, MessagingServiceSid: env("TWILIO_MESSAGING_SID"), Body: body };
+  if (mediaUrl) form.MediaUrl = mediaUrl;
+  const r = await twilio(`https://api.twilio.com/2010-04-01/Accounts/${env("TWILIO_ACCOUNT_SID")}/Messages.json`, form);
   if (r.ok) return { ok: true };
   return { ok: false, optedOut: r.data?.code === 21610, error: `${r.status} ${r.data?.code || ""} ${r.data?.message || ""}`.slice(0, 300) };
 }

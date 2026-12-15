@@ -6,14 +6,14 @@
   Cache-Control: public, max-age=31536000, immutable
 /sw.js
   Cache-Control: no-cache
+# Midnight Static: show material stays out of search engines, image search and AI training (Mandi Jo, Dec 15).
+/assets/midnight-static/*
+  X-Robots-Tag: noindex, noimageindex, noai, noimageai
+/midnight-static/*
+  X-Robots-Tag: noindex, noimageindex, noai, noimageai
 
-# Kept out of search results even though the rest of the site is open to search engines.
-# Midnight Static pages and pictures stay private until Mandi Jo says otherwise.
+# Kept out of search results now that the public pages are open to search engines.
 /members/*
   X-Robots-Tag: noindex
-/midnight-static/*
-  X-Robots-Tag: noindex, noimageindex
-/assets/midnight-static/*
-  X-Robots-Tag: noindex, noimageindex
 /api/*
   X-Robots-Tag: noindex
