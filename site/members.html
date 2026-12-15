@@ -121,9 +121,11 @@ form,fieldset,section,div,li,figure{min-width:0}
 <h2 class="mb-h2">Sign in</h2>
 <label>Your email<input type="email" name="email" autocomplete="email" inputmode="email" required></label>
 <label class="ob-hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
-<button class="ob-btn" type="submit">Email me a sign-in link</button>
+<label id="si-code" hidden>The code from your email<input type="text" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="10" placeholder="6-digit code"></label>
+<button class="ob-btn" type="submit">Email me a sign-in code</button>
 <p class="ob-msg" id="signin-msg" role="status" hidden></p>
-<p class="ob-note">Use the email BTGM has for you.</p>
+<p class="ob-note" id="si-note">Use the email BTGM has for you. We'll send a code to type in here, plus a link if you'd rather tap.</p>
+<button class="ob-link" id="si-again" type="button" hidden style="background:none;border:0;padding:0;color:#ECBF31;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;align-self:flex-start">Send a new code</button>
 <button class="ob-link" id="by-text" type="button" hidden style="background:none;border:0;padding:0;color:#ECBF31;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;align-self:flex-start">Text me a code instead</button>
 </form>
 <form class="ob-form" id="signin-text" novalidate hidden>
@@ -179,7 +181,30 @@ function wire(formId, msgId, path, done, onOk) {
     else say(msg, r.data.error || 'Something went wrong. Please try again.', false);
   });
 }
-wire('signin', 'signin-msg', '/api/member/signin', 'If that email is on the member list, a sign-in link is on its way. It can take a minute, and it may land in spam.');
+// Sign in by email: step 1 sends the email (code and link), step 2 takes the code.
+// Typing the code keeps her inside the home-screen app, where a tapped link would open the browser.
+(function () {
+  const form = document.getElementById('signin'), msg = document.getElementById('signin-msg'), btn = form.querySelector('button[type=submit]');
+  const codeBox = document.getElementById('si-code'), again = document.getElementById('si-again'), note = document.getElementById('si-note');
+  const emailIn = form.querySelector('input[name=email]');
+  function reset() { codeBox.hidden = true; again.hidden = true; note.hidden = false; btn.textContent = 'Email me a sign-in code'; codeBox.querySelector('input').value = ''; }
+  again.addEventListener('click', () => { reset(); msg.hidden = true; emailIn.focus(); });
+  emailIn.addEventListener('input', () => { if (!codeBox.hidden) reset(); });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(form));
+    const withCode = !codeBox.hidden;
+    if (!withCode) delete f.code;
+    btn.disabled = true; msg.hidden = true;
+    const r = await api(withCode ? '/api/member/signin-code' : '/api/member/signin', f);
+    btn.disabled = false;
+    if (!r.ok) { say(msg, r.data.error || 'Something went wrong. Please try again.', false); return; }
+    if (withCode) { location.replace('/members/home'); return; }
+    codeBox.hidden = false; again.hidden = false; note.hidden = true; btn.textContent = 'Sign in';
+    say(msg, 'If that email is on the member list, a code is on its way. It can take a minute, and it may land in spam. Type the code here, or tap the link in the email.', true);
+    codeBox.querySelector('input').focus();
+  });
+})();
 // Sign in by text: shown only when the site says it's switched on
 (function () {
   const em = document.getElementById('signin'), tx = document.getElementById('signin-text');
