@@ -72,8 +72,20 @@ def block(draw, x, y, text, f, width, fill, lh=1.45, align="left"):
     return y
 
 
+NOTICE = "\u00a9 Midnight Static, not for reuse"  # Mandi Jo, Dec 15
+
+
 def save(im, name):
     os.makedirs(OUT, exist_ok=True)
+    # Footer strip with the reuse notice, in the picture's own bottom colour
+    w, h = im.size
+    base = im.getpixel((w // 2, h - 4))
+    out = Image.new("RGB", (w, h + 54), base)
+    out.paste(im, (0, 0))
+    lum = 0.3 * base[0] + 0.59 * base[1] + 0.11 * base[2]
+    ImageDraw.Draw(out).text((w // 2, h + 22), NOTICE, font=font("LiberationSerif-Italic.ttf", 24),
+                             fill=(200, 196, 186) if lum < 110 else (90, 80, 66), anchor="mm")
+    im = out
     # A small palette keeps each picture well under the size phones and carriers handle easily for MMS.
     im.quantize(colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(os.path.join(OUT, name), optimize=True)
     print("wrote", os.path.join("site/assets/midnight-static", name), im.size)
