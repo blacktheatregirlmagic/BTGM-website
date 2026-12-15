@@ -1090,6 +1090,7 @@
     root.append(form);
 
     var al = el('div', 'cm-card cm-pad cm-form'); al.id = 'cm-notify'; root.append(al); buildNotify();
+    var tx = el('div', 'cm-card cm-pad cm-form'); tx.id = 'cm-texts'; tx.hidden = true; root.append(tx); if (window.BTGMTexts) window.BTGMTexts.settings(tx);
     buildSafety(root);
 
     // Directory
@@ -1243,6 +1244,7 @@
       }
       box.append(toggle('Updates on postings you follow', P.oppUpdates, function (v) { P.oppUpdates = v; custom(); }, 'Pay confirmed, Confirmed by BTGM answers, corrections, and when a company doesn’t give pay.'));
       box.append(toggle('RSVP reminders', P.rsvp, function (v) { P.rsvp = v; custom(); }, 'The day before an audition you said you’re going to.'));
+      box.append(toggle('Deadline reminders', P.deadlines !== false, function (v) { P.deadlines = v; }, 'The day before a posting you tapped Interested on closes.'));
       // Channels
       box.append(el('h3', 'mb-h2', 'Channels'));
       var joined = (S.profile.mine || {}).channels || [];

@@ -22,7 +22,7 @@ export const WORK_TYPES = {
 const BASE = {
   preset: "balanced",
   replies: true, threads: true, reactions: false,
-  opps: "daily", oppScope: "mine", oppTypes: [], oppUnion: "both", paidOnly: true, oppUpdates: true, rsvp: true,
+  opps: "daily", oppScope: "mine", oppTypes: [], oppUnion: "both", paidOnly: true, oppUpdates: true, rsvp: true, deadlines: true,
   registry: false, channels: {},
   quiet: { on: true, start: 0, end: 9 }, bundleHour: 11, tz: "America/New_York", pausedUntil: null,
   team: { mode: "now", quiet: true },
@@ -58,7 +58,7 @@ export function cleanPrefs(input, regions) {
     oppScope: i.oppScope === "all" ? "all" : "mine",
     oppTypes: (Array.isArray(i.oppTypes) ? i.oppTypes : []).filter((t) => t in WORK_TYPES),
     oppUnion: ["union", "nonunion", "both"].includes(i.oppUnion) ? i.oppUnion : "both",
-    paidOnly: b(i.paidOnly, true), oppUpdates: b(i.oppUpdates, true), rsvp: b(i.rsvp, true), registry: b(i.registry, false),
+    paidOnly: b(i.paidOnly, true), oppUpdates: b(i.oppUpdates, true), rsvp: b(i.rsvp, true), deadlines: b(i.deadlines, true), registry: b(i.registry, false),
     channels: {},
     quiet: { on: b(i.quiet?.on, true), start: hour(i.quiet?.start, 0), end: hour(i.quiet?.end, 9) },
     bundleHour: hour(i.bundleHour, 11),
@@ -90,6 +90,7 @@ function allowed(p, m, it) {
     case "reaction": return p.reactions;
     case "oppUpdate": return p.oppUpdates;
     case "rsvp": return p.rsvp;
+    case "deadline": return p.deadlines;
     case "registry": return p.registry;
     case "opps": return p.opps !== "off";
     case "channel": { const mode = channelMode(p, m, it.channel); return mode === "all" || (mode === "pinned" && !!it.pinned); }
