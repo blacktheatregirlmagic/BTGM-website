@@ -4,7 +4,8 @@
 import { json, sameSite, readBody, signedIn } from "./_members.mjs";
 import { textsOn, cleanPhone, maskPhone } from "./_texts.mjs";
 import { WAVES, INFORMANT, CARRIER_RESULTS, COPY, COPY_LABELS, q, loadCopy, logEvent, pathsOf, finalBody,
-  onPickup, onInformant, onCarrierResult, onClose, flushGame } from "./_msgame.mjs";
+  onPickup, onInformant, onCarrierResult, onClose, flushGame, PICTURES, pictureUrl } from "./_msgame.mjs";
+import { squash } from "./_porter.mjs";
 
 const uuidOk = (s) => /^[0-9a-f-]{36}$/i.test(String(s || ""));
 const one = async (path) => (await q(path))[0] || null;
@@ -31,18 +32,23 @@ function stats(patrons, comms, relays, showId) {
 }
 
 async function view(showId) {
-  const [shows, relays, copy] = await Promise.all([
+  const [shows, relays, copy, dossiers] = await Promise.all([
     q(`/rest/v1/ms_shows?select=id,date,label,status&order=date.desc`),
     q(`/rest/v1/ms_relays?select=*&order=created_at.asc`),
     loadCopy(),
+    q(`/rest/v1/ms_dossiers?select=*&order=created_at.asc`),
   ]);
-  const out = { shows, relays, copy, copyDefaults: COPY, copyLabels: COPY_LABELS, waves: WAVES, informant: INFORMANT, carrierResults: CARRIER_RESULTS, textsOn: textsOn() };
+  const pictures = Object.fromEntries(Object.keys(PICTURES).map((k) => [k, { url: pictureUrl(k, { _edited: new Set() }), used: !!pictureUrl(k, copy) }]));
+  const out = { shows, relays, copy, copyDefaults: COPY, copyLabels: COPY_LABELS, waves: WAVES, informant: INFORMANT, carrierResults: CARRIER_RESULTS,
+    dossiers, pictures, textsOn: textsOn(), inboundOn: !!(process.env.TWILIO_AUTH_TOKEN || "").trim() };
   const show = showId ? await showOf(showId) : null;
   if (!show) return out;
-  const [patrons, comms, events] = await Promise.all([
+  const [patrons, comms, events, porter, texts] = await Promise.all([
     q(`/rest/v1/ms_patrons?show_id=eq.${show.id}&select=*&order=ticket.asc`),
     q(`/rest/v1/ms_comms?show_id=eq.${show.id}&select=id,patron_id,msg,body,media_url,send_at,status,error,sent_at&order=send_at.asc`),
-    q(`/rest/v1/ms_events?show_id=eq.${show.id}&select=kind,data,patron_id,at&order=at.desc&limit=60`),
+    q(`/rest/v1/ms_events?show_id=eq.${show.id}&kind=not.in.(text_in,text_out)&select=kind,data,patron_id,at&order=at.desc&limit=60`),
+    q(`/rest/v1/ms_porter?show_id=eq.${show.id}&select=*&order=updated_at.desc`),
+    q(`/rest/v1/ms_events?show_id=eq.${show.id}&kind=in.(text_in,text_out)&select=kind,data,patron_id,at&order=at.asc&limit=500`),
   ]);
   const ticketOf = new Map(patrons.map((p) => [p.id, p.ticket]));
   return Object.assign(out, {
@@ -50,6 +56,8 @@ async function view(showId) {
     patrons: patrons.map((p) => ({ ...p, phone: maskPhone(p.phone), paths: pathsOf(p), finalPreview: finalBody(p, copy) })),
     comms: comms.map((c) => ({ ...c, ticket: ticketOf.get(c.patron_id) })),
     events: events.map((e) => ({ ...e, ticket: ticketOf.get(e.patron_id) })),
+    porter: porter.map((c) => ({ ...c, ticket: ticketOf.get(c.patron_id),
+      texts: texts.filter((t) => t.patron_id === c.patron_id).map((t) => ({ dir: t.kind === "text_in" ? "in" : "out", text: t.data?.text || "", at: t.at })) })),
     stats: stats(patrons, comms, relays, show.id),
   });
 }
@@ -98,13 +106,36 @@ export default async (req) => {
       const c = await one(`/rest/v1/ms_comms?id=eq.${f.id}&select=*`);
       if (!c) return bad("Unknown message.");
       const patch = { hold: { status: "held" }, release: { status: "waiting" }, skip: { status: "skipped", error: "skipped by gamemaker" },
-        send_now: { status: "waiting", send_at: new Date().toISOString() }, edit: { body: String(f.body || c.body).slice(0, 1200) } }[f.do];
+        send_now: { status: "waiting", send_at: new Date().toISOString() }, edit: { body: String(f.body || c.body).slice(0, 1200), media_url: null } }[f.do];
       if (!patch) return bad("Unknown action.");
       if (c.status === "sent" && f.do !== "edit") return bad("That message already went out.");
       await q(`/rest/v1/ms_comms?id=eq.${c.id}`, { method: "PATCH", body: patch });
       await logEvent(c.show_id, c.patron_id, `comm_${f.do}`, { msg: c.msg }, me.id);
       if (f.do === "send_now") await flushGame({ showId: c.show_id, budgetMs: 6000 }).catch((e) => console.error(e));
       return done(c.show_id);
+    }
+
+    if (f.action === "dossier") {
+      const list = (v) => (Array.isArray(v) ? v : String(v || "").split(/[\n,]/)).map((x) => String(x).trim()).filter(Boolean).slice(0, 12);
+      const body = {};
+      if ("entity" in f) body.entity = String(f.entity || "").slice(0, 120);
+      if ("codename" in f) body.codename = String(f.codename || "").trim().slice(0, 60) || null;
+      if ("detail_q" in f) body.detail_q = String(f.detail_q || "").slice(0, 300);
+      if ("detail_answers" in f) body.detail_answers = list(f.detail_answers).map((x) => x.slice(0, 80));
+      if ("memory_q" in f) body.memory_q = String(f.memory_q || "").slice(0, 300) || "What does memory mean to you?";
+      if ("active" in f) body.active = f.active === true;
+      const cur = uuidOk(f.id) ? await one(`/rest/v1/ms_dossiers?id=eq.${f.id}&select=*`) : null;
+      const next = { ...(cur || {}), ...body };
+      if (!next.entity) return bad("Name the Greenwood entity the dossier is about.");
+      if (next.active && !(next.codename && next.detail_q && next.detail_answers?.length)) return bad("A dossier needs a codename, a document question and at least one answer before it goes live.");
+      if (next.codename) {
+        const others = await q(`/rest/v1/ms_dossiers?select=id,codename`);
+        if (others.some((d) => d.id !== cur?.id && d.codename && squash(d.codename) === squash(next.codename))) return bad("Another dossier already uses that codename.");
+      }
+      if (cur) await q(`/rest/v1/ms_dossiers?id=eq.${cur.id}`, { method: "PATCH", body });
+      else await q(`/rest/v1/ms_dossiers`, { method: "POST", body: next, headers: { Prefer: "return=minimal" } });
+      await logEvent(uuidOk(f.show) ? f.show : null, null, "dossier_changed", { id: cur?.id || "new", entity: next.entity }, me.id);
+      return done(f.show);
     }
 
     // Everything below works on one show
@@ -119,8 +150,10 @@ export default async (req) => {
     }
     if (f.action === "settings") {
       const settings = { ...(show.settings || {}) };
-      if (f.pocket && typeof f.pocket === "object") settings.pocket = Object.fromEntries(Object.keys(WAVES).map((w) => [w, f.pocket[w] in COPY && !String(f.pocket[w]).startsWith("final_") ? f.pocket[w] : null]));
+      if (f.pocket && typeof f.pocket === "object") settings.pocket = Object.fromEntries(Object.keys(WAVES).map((w) => [w, f.pocket[w] in COPY && !/^(final|porter)_/.test(String(f.pocket[w])) ? f.pocket[w] : null]));
       if (f.santosDelayMin != null) settings.santosDelayMin = Math.max(0, Math.min(240, parseInt(f.santosDelayMin, 10) || 0));
+      if (f.memoryMinWords != null) settings.memoryMinWords = Math.max(1, Math.min(60, parseInt(f.memoryMinWords, 10) || 8));
+      if (f.porterHours != null) settings.porterHours = Math.max(1, Math.min(168, parseInt(f.porterHours, 10) || 48));
       await q(`/rest/v1/ms_shows?id=eq.${show.id}`, { method: "PATCH", body: { settings } });
       await logEvent(show.id, null, "settings", settings, me.id);
       return done(show.id);
@@ -176,6 +209,11 @@ export default async (req) => {
       const row = await patchPatron(p.id, { paths: { ...(p.paths || {}), carrier: true, carrierResult: f.result } });
       await logEvent(show.id, p.id, "carrier_result", { result: f.result, by: "console" }, me.id);
       await onCarrierResult(show, row, copy, f.result);
+      return done(show.id);
+    }
+    if (f.action === "porter_reset") {
+      await q(`/rest/v1/ms_porter?patron_id=eq.${p.id}`, { method: "DELETE" });
+      await logEvent(show.id, p.id, "porter_reset", {}, me.id);
       return done(show.id);
     }
     if (f.action === "override") {

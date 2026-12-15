@@ -11,7 +11,7 @@
 // here as the approved drafts; the gamemaker can change any of it in the console (table ms_copy).
 import { sb } from "./_members.mjs";
 import { textsOn, sendText } from "./_texts.mjs";
-import { etTime, addDays } from "./_ms.mjs";
+import { etTime, addDays, siteBase } from "./_ms.mjs";
 import { randomBytes } from "node:crypto";
 
 export const WAVES = {
@@ -53,6 +53,12 @@ export const COPY = {
   final_lee: "You gave Hendricks Lee's name. He did not write it down. He already knew it.",
   final_false: "You gave Hendricks a name that belonged to no one. Marcel noticed.",
   final_nothing: "You left with empty hands, the way most people did. The broadcast went out anyway.",
+  // The porter's side of the text conversation a carrier starts by texting her dossier's codename. DRAFT wording.
+  porter_detail: "Car's on the board. Before I take it: {question}",
+  porter_memory: "One more. She asks it of everybody. {question}",
+  porter_wrong: "No car by that name on this line. Read me the word on your papers.",
+  porter_lost: "Line's closing. Whatever you're holding, keep holding it.",
+  porter_received: "Received. It rides tonight. Don't write this number again.",
   final_close: "La Grande Facade is fiction. Ocoee in 1920 and Greenwood in 1921 are not. Thank you for coming to Midnight Static. Reply STOP to opt out.",
 };
 export const COPY_LABELS = {
@@ -63,9 +69,24 @@ export const COPY_LABELS = {
   harry_clipping: "Harry's clipping (cardholders, next morning 8 AM)",
   final_open: "Final message: opening", final_cardholder: "Final line: carried Harry's envelope",
   final_carrier_success: "Final line: carried a dossier, full success", final_carrier_other: "Final line: carried a dossier, partial or failure",
-  final_crew: "Final line: took down a relay", final_real: "Final line: named someone real", final_lee: "Final line: named Lee",
+  final_crew: "Final line: took down a relay",
+  porter_detail: "Porter: asks the document question ({question}) (DRAFT)", porter_memory: "Porter: asks the memory question ({question}) (DRAFT)",
+  porter_wrong: "Porter: codename not recognized (DRAFT)", porter_lost: "Porter: third wrong codename, line closes (DRAFT)",
+  porter_received: "Porter: last reply, after the memory answer (DRAFT)", final_real: "Final line: named someone real", final_lee: "Final line: named Lee",
   final_false: "Final line: gave a false name", final_nothing: "Final line: walked out with nothing", final_close: "Final message: closing",
 };
+
+// Picture telegrams (rendered by tools/render-telegrams.py into site/assets/midnight-static/). A message carries
+// its picture only while its wording is the approved draft, so the picture and the words never disagree.
+// Conrad's picture leaves out the running count, which stays in the words.
+export const PICTURES = {
+  state_letter: "state-letter.png",
+  marcel_invite: "marcel-invite.png",
+  conrad_letter: "conrad-letter.png",
+  harry_clipping: "harry-clipping.png",
+};
+export const pictureUrl = (key, copy) =>
+  PICTURES[key] && !copy?._edited?.has(key) ? `${siteBase()}/assets/midnight-static/${PICTURES[key]}` : null;
 
 export async function q(path, opts = {}) {
   const r = await sb(path, opts);
@@ -75,7 +96,9 @@ export async function q(path, opts = {}) {
 export async function loadCopy() {
   const rows = await q(`/rest/v1/ms_copy?select=key,body`);
   const c = { ...COPY };
-  for (const r of rows) if (r.key in COPY && r.body.trim()) c[r.key] = r.body;
+  const edited = new Set();
+  for (const r of rows) if (r.key in COPY && r.body.trim()) { c[r.key] = r.body; if (r.body.trim() !== COPY[r.key]) edited.add(r.key); }
+  Object.defineProperty(c, "_edited", { value: edited, enumerable: false });
   return c;
 }
 export const logEvent = (showId, patronId, kind, data = {}, by = null) =>
@@ -109,9 +132,9 @@ export function finalBody(p, copy) {
 
 // ---- queueing --------------------------------------------------------------------------------
 const canText = (p) => !!(p.phone && p.consent && !p.opted_out_at);
-async function queue(show, p, msg, body, sendAt, { replace = false } = {}) {
+async function queue(show, p, msg, body, sendAt, { replace = false, media = null } = {}) {
   if (!canText(p)) return false;
-  const row = { show_id: show.id, patron_id: p.id, msg, body: body.replace(/\s+/g, " ").trim(), send_at: new Date(sendAt).toISOString() };
+  const row = { show_id: show.id, patron_id: p.id, msg, body: body.replace(/\s+/g, " ").trim(), send_at: new Date(sendAt).toISOString(), media_url: media };
   const prefer = replace ? "resolution=merge-duplicates,return=minimal" : "resolution=ignore-duplicates,return=minimal";
   if (replace) Object.assign(row, { status: "waiting", error: null, sent_at: null });
   await q(`/rest/v1/ms_comms?on_conflict=patron_id,msg`, { method: "POST", body: row, headers: { Prefer: prefer } });
@@ -123,23 +146,23 @@ const nextMorning = (show, h) => etTime(addDays(show.date, 1), h);
 export async function onPickup(show, p, copy) {
   const pocket = { button: "state_letter", ...(show.settings?.pocket || {}) };
   const msg = pocket[p.wave];
-  if (msg && copy[msg]) await queue(show, p, msg, copy[msg], Date.now());
+  if (msg && copy[msg]) await queue(show, p, msg, copy[msg], Date.now(), { media: pictureUrl(msg, copy) });
 }
 export async function onInformant(show, p, copy) {
-  if (p.informant === "false") await queue(show, p, "marcel_invite", copy.marcel_invite, nextMorning(show, 9));
+  if (p.informant === "false") await queue(show, p, "marcel_invite", copy.marcel_invite, nextMorning(show, 9), { media: pictureUrl("marcel_invite", copy) });
 }
 export async function onCarrierResult(show, p, copy, result) {
   const delay = (show.settings?.santosDelayMin ?? 90) * 60000;
-  await queue(show, p, "santos", copy[`santos_${result}`], Date.now() + delay, { replace: true });
+  await queue(show, p, "santos", copy[`santos_${result}`], Date.now() + delay, { replace: true, media: pictureUrl(`santos_${result}`, copy) });
 }
 export async function onRelayDown(show, p, copy, count) {
-  await queue(show, p, "conrad_letter", copy.conrad_letter.replace("{count}", String(count)), Date.now());
+  await queue(show, p, "conrad_letter", copy.conrad_letter.replace("{count}", String(count)), Date.now(), { media: pictureUrl("conrad_letter", copy) });
 }
 // Closing the show: Harry's clipping for cardholders (8 AM next day), and everyone's final message (7 PM next day).
 export async function onClose(show, patrons, copy) {
   let n = 0;
   for (const p of patrons) {
-    if (pathsOf(p).cardholder && (await queue(show, p, "harry_clipping", copy.harry_clipping, nextMorning(show, 8)))) n++;
+    if (pathsOf(p).cardholder && (await queue(show, p, "harry_clipping", copy.harry_clipping, nextMorning(show, 8), { media: pictureUrl("harry_clipping", copy) }))) n++;
     if (await queue(show, p, "final", finalBody(p, copy), nextMorning(show, 19), { replace: true })) n++;
   }
   return n;
@@ -170,6 +193,8 @@ export async function flushGame({ budgetMs = 20000, showId } = {}) {
     if (Date.now() - start > budgetMs) break;
     const p = patrons.get(c.patron_id);
     if (!p || !canText(p)) { await mark(c.id, { status: "skipped", error: "no consent or opted out" }); continue; }
+    // A placeholder never goes to a guest: hold it until the real words are in (Wording tab), then Edit or Release.
+    if (/\[DRAFT/.test(c.body)) { await mark(c.id, { status: "held", error: "still a placeholder: add the wording, then edit this message or release it" }); continue; }
     if (!sentToday.has(p.id)) {
       const rows = await q(`/rest/v1/ms_comms?patron_id=eq.${p.id}&status=eq.sent&sent_at=gte.${new Date(Date.now() - 86400000).toISOString()}&select=sent_at`);
       sentToday.set(p.id, rows.filter((r) => orlandoDay(new Date(r.sent_at)) === today).length);

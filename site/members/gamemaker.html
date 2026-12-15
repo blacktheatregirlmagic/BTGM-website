@@ -68,7 +68,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;line-height:20px}th,td{
 <script>
 (function(){
 var S={tab:'live',show:localStorage.getItem('gmShow')||'',d:null},pane=document.getElementById('pane');
-var TABS=[['live','Live'],['guests','Guests'],['messages','Messages'],['copy','Wording'],['relays','Relays'],['stats','Stats']];
+var TABS=[['live','Live'],['guests','Guests'],['messages','Messages'],['copy','Wording'],['porter','Porter'],['relays','Relays'],['stats','Stats']];
 function h(t,a,k){var e=document.createElement(t);if(a)for(var x in a){if(x==='on')for(var ev in a.on)e.addEventListener(ev,a.on[ev]);else if(x==='text')e.textContent=a.text;else e.setAttribute(x,a[x]);}(k||[]).forEach(function(c){if(c!=null)e.appendChild(typeof c==='string'?document.createTextNode(c):c);});return e;}
 function err(m){var e=document.getElementById('err');e.hidden=!m;e.textContent=m||'';}
 function load(){return fetch('/api/gm'+(S.show?'?show='+S.show:''),{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){if(d.error){err(d.error);return;}S.d=d;draw();});}
@@ -83,9 +83,9 @@ function wave(k){return k?(S.d.waves[k]||k):'';}
 function draw(){
 var d=S.d,sel=document.getElementById('show');sel.textContent='';sel.appendChild(h('option',{value:''},['Pick a show']));
 d.shows.forEach(function(s){var o=h('option',{value:s.id},[s.date+' '+s.label+' ('+s.status+')']);if(s.id===S.show)o.selected=true;sel.appendChild(o);});
-document.getElementById('meta').textContent=d.textsOn?'Texts are on.':'Texts are off until carrier registration: messages queue but nothing sends.';
+document.getElementById('meta').textContent=(d.textsOn?'Texts are on.':'Texts are off until carrier registration: messages queue but nothing sends.')+(d.inboundOn?' Porter line is on.':' Porter line is off (no TWILIO_AUTH_TOKEN).');
 tabs();pane.textContent='';
-if(S.tab==='copy')return drawCopy();if(S.tab==='relays')return drawRelays();
+if(S.tab==='copy')return drawCopy();if(S.tab==='relays')return drawRelays();if(S.tab==='porter')return drawPorter();
 if(!d.show){pane.appendChild(h('p',{class:'ms-note',text:'Pick or add a show.'}));return;}
 ({live:drawLive,guests:drawGuests,messages:drawMessages,stats:drawStats})[S.tab]();}
 function drawLive(){var d=S.d,sh=d.show;
@@ -108,7 +108,7 @@ Object.keys(d.informant).forEach(function(k){ir.appendChild(h('button',{class:'q
 pane.appendChild(card('Stage manager: names given to Hendricks',[ir]));
 var ct=h('input',{id:'caT',inputmode:'numeric',class:'gm-big',placeholder:'Ticket'});var cr=h('div',{class:'gm-row'},[ct]);
 d.carrierResults.forEach(function(r){cr.appendChild(h('button',{class:'q',on:{click:function(){act({action:'carrier',ticket:ct.value,result:r});}},text:'Dossier: '+r}));});
-pane.appendChild(card('Porters: dossier results',[h('p',{class:'ms-note',text:'Until the porter text conversation is built, record each dossier here. Santos\'s telegram follows after the delay set in Stats.'}),cr]));
+pane.appendChild(card('Porters: dossier results by hand',[h('p',{class:'ms-note',text:'The porter line records these by itself. Use this only to set or change a result (Santos\'s telegram follows after the delay set in Stats, and a new result replaces one that hasn\'t gone).'}),cr]));
 var ev=h('div',{class:'ms-note'});(d.events||[]).slice(0,15).forEach(function(e){ev.appendChild(h('div',{text:new Date(e.at).toLocaleTimeString()+'  '+(e.ticket?'#'+e.ticket+' ':'')+e.kind+' '+JSON.stringify(e.data)}));});
 pane.appendChild(card('Latest',[ev]));}
 function drawGuests(){var d=S.d,tb=h('table');tb.appendChild(h('tr',{},['Ticket','Name','Phone','Texts','Wave','Names','Paths','Override'].map(function(x){return h('th',{text:x});})));
@@ -122,10 +122,11 @@ pane.appendChild(card('Guests ('+d.patrons.length+')',[h('p',{class:'ms-note',te
 function drawMessages(){var d=S.d,tb=h('table');tb.appendChild(h('tr',{},['Ticket','Message','When','Status','Text',''].map(function(x){return h('th',{text:x});})));
 d.comms.forEach(function(c){var b=function(x,l){return h('button',{class:'q',on:{click:function(){act({action:'comm',id:c.id,do:x});}},text:l});};
 var acts=c.status==='sent'?[]:[c.status==='held'?b('release','Release'):b('hold','Hold'),' ',b('send_now','Send now'),' ',b('skip','Skip')];
-tb.appendChild(h('tr',{},[h('td',{text:'#'+c.ticket}),h('td',{text:c.msg}),h('td',{text:new Date(c.sent_at||c.send_at).toLocaleString()}),h('td',{},[h('span',{class:'gm-pill',text:c.status+(c.error?': '+c.error:'')})]),h('td',{text:c.body}),h('td',{},acts)]));});
+tb.appendChild(h('tr',{},[h('td',{text:'#'+c.ticket}),h('td',{},[c.msg,c.media_url?h('div',{},[h('a',{href:c.media_url,target:'_blank',text:'picture'})]):null]),h('td',{text:new Date(c.sent_at||c.send_at).toLocaleString()}),h('td',{},[h('span',{class:'gm-pill',text:c.status+(c.error?': '+c.error:'')})]),h('td',{text:c.body}),h('td',{},acts)]));});
 pane.appendChild(card('Messages ('+d.comms.length+')',[tb]));}
 function drawCopy(){var d=S.d;Object.keys(d.copyLabels).forEach(function(k){var ta=h('textarea',{});ta.value=d.copy[k];var changed=d.copy[k]!==d.copyDefaults[k];
-pane.appendChild(card(d.copyLabels[k]+(changed?' (changed)':''),[ta,h('div',{class:'gm-row'},[h('button',{on:{click:function(){act({action:'copy',key:k,body:ta.value});}},text:'Save wording'}),changed?h('button',{class:'q',on:{click:function(){act({action:'copy',key:k,body:null});}},text:'Back to the approved draft'}):null])]));});}
+var pic=d.pictures[k];
+pane.appendChild(card(d.copyLabels[k]+(changed?' (changed)':''),[pic?h('p',{class:'ms-note'},[pic.used?'Goes with its picture telegram: ':'Its picture is off while the wording is changed: ',h('a',{href:pic.url,target:'_blank',text:'see picture'})]):null,ta,h('div',{class:'gm-row'},[h('button',{on:{click:function(){act({action:'copy',key:k,body:ta.value});}},text:'Save wording'}),changed?h('button',{class:'q',on:{click:function(){act({action:'copy',key:k,body:null});}},text:'Back to the approved draft'}):null])]));});}
 function drawRelays(){var d=S.d,tb=h('table');tb.appendChild(h('tr',{},['Relay','Where','Radius','Status',''].map(function(x){return h('th',{text:x});})));
 d.relays.forEach(function(r){tb.appendChild(h('tr',{},[h('td',{text:r.label}),h('td',{text:r.lat.toFixed(5)+', '+r.lng.toFixed(5)}),h('td',{text:r.radius_m+' m'}),h('td',{text:r.status+(r.downed_at?' since '+new Date(r.downed_at).toLocaleString():'')}),
 h('td',{},[r.status!=='up'?h('button',{class:'q',on:{click:function(){act({action:'relay',id:r.id,status:'up'});}},text:'Put back up'}):h('button',{class:'q',on:{click:function(){act({action:'relay',id:r.id,status:'retired'});}},text:'Retire'})])]));});
@@ -141,11 +142,32 @@ Object.keys(s.carriers).filter(function(k){return k!=='none';}).forEach(function
 box('Relays down tonight',s.relaysDownTonight);box('Relays down in all',s.relaysDownTotal);box('Relays still up',s.relaysUp);
 Object.keys(s.comms).forEach(function(k){box('Messages '+k,s.comms[k]);});
 var set=d.show.settings||{},pk=set.pocket||{button:'state_letter'},row=h('div',{class:'gm-row'});
-Object.keys(d.waves).forEach(function(w){var full={};Object.keys(d.copyLabels).forEach(function(k){if(k.indexOf('final_')!==0)full[k]=d.copyLabels[k];});var sel=opts(h('select',{'data-w':w}),full,pk[w]||'','No coat-pocket message');row.appendChild(h('label',{},[d.waves[w],sel]));});
+Object.keys(d.waves).forEach(function(w){var full={};Object.keys(d.copyLabels).forEach(function(k){if(k.indexOf('final_')!==0&&k.indexOf('porter_')!==0)full[k]=d.copyLabels[k];});var sel=opts(h('select',{'data-w':w}),full,pk[w]||'','No coat-pocket message');row.appendChild(h('label',{},[d.waves[w],sel]));});
 var dl=h('input',{id:'sDelay',value:String(set.santosDelayMin==null?90:set.santosDelayMin),size:'4'});
 row.appendChild(h('label',{},['Santos delay (minutes)',dl]));
-row.appendChild(h('button',{on:{click:function(){var p={};row.querySelectorAll('select[data-w]').forEach(function(x){p[x.getAttribute('data-w')]=x.value||null;});act({action:'settings',pocket:p,santosDelayMin:dl.value});}},text:'Save settings'}));
-pane.appendChild(card('Tonight',[g]));pane.appendChild(card('Coat-pocket messages and timing',[row]));}
+var mw=h('input',{value:String(set.memoryMinWords||8),size:'4'}),ph=h('input',{value:String(set.porterHours||48),size:'4'});
+row.appendChild(h('label',{},['Memory answer counts at (words)',mw]));row.appendChild(h('label',{},['Porter line open after close (hours)',ph]));
+row.appendChild(h('button',{on:{click:function(){var p={};row.querySelectorAll('select[data-w]').forEach(function(x){p[x.getAttribute('data-w')]=x.value||null;});act({action:'settings',pocket:p,santosDelayMin:dl.value,memoryMinWords:mw.value,porterHours:ph.value});}},text:'Save settings'}));
+pane.appendChild(card('Tonight',[g]));pane.appendChild(card('Coat-pocket messages, timing and the porter',[row]));}
+function drawPorter(){var d=S.d;
+if(d.show){var convs=d.porter||[];var list=h('div',{class:'gm-card'},[h('h2',{text:'Porter conversations tonight ('+convs.length+')'})]);
+if(!convs.length)list.appendChild(h('p',{class:'ms-note',text:'Nobody has texted the porter yet.'}));
+convs.forEach(function(c){var ds=(d.dossiers||[]).filter(function(x){return x.id===c.dossier_id;})[0];
+var head='#'+c.ticket+'  '+(ds?ds.entity:'no codename yet')+'  step: '+c.step+(c.result?'  result: '+c.result:'')+'  document: '+(c.detail_ok==null?'-':c.detail_ok?'right':'wrong')+'  memory: '+(c.memory_ok==null?'-':c.memory_ok?'counts':'too short');
+var tx=h('div',{class:'ms-note'});c.texts.forEach(function(t){tx.appendChild(h('div',{text:(t.dir==='in'?'Guest: ':'Porter: ')+t.text}));});
+var row=h('div',{class:'gm-row'});d.carrierResults.forEach(function(r){row.appendChild(h('button',{class:c.result===r?'on':'q',on:{click:function(){act({action:'carrier',ticket:c.ticket,result:r});}},text:'Make it '+r}));});
+row.appendChild(h('button',{class:'q',on:{click:function(){if(confirm('Start this guest\'s porter conversation over?'))act({action:'porter_reset',ticket:c.ticket});}},text:'Start over'}));
+list.appendChild(h('div',{style:'border-top:1px solid #2A2A2A;padding-top:10px'},[h('b',{text:head}),tx,row]));});
+pane.appendChild(list);}
+var dc=h('div',{class:'gm-card'},[h('h2',{text:'Dossiers'}),h('p',{class:'ms-note',text:'What the porter checks. A guest texts the codename on her dossier, answers the document question, then the memory question. Answers count if any listed answer appears in her reply (case, spaces and punctuation ignored). Turn a dossier on once it has a codename, a question and answers.'})]);
+(d.dossiers||[]).forEach(function(x){var f={};function inp(k,l,v,ta){var e=h(ta?'textarea':'input',{});e.value=v||'';f[k]=e;return h('label',{},[l,e]);}
+var on=h('input',{type:'checkbox'});on.checked=!!x.active;
+dc.appendChild(h('div',{style:'border-top:1px solid #2A2A2A;padding-top:10px;display:flex;flex-direction:column;gap:8px'},[
+h('div',{class:'gm-row'},[inp('entity','Entity',x.entity),inp('codename','Codename',x.codename),h('label',{class:'ms-check'},[on,' Live'])]),
+inp('detail_q','Document question',x.detail_q,true),inp('detail_answers','Answers that count (one per line)',(x.detail_answers||[]).join('\n'),true),inp('memory_q','Memory question',x.memory_q),
+h('button',{on:{click:function(){act({action:'dossier',id:x.id,entity:f.entity.value,codename:f.codename.value,detail_q:f.detail_q.value,detail_answers:f.detail_answers.value,memory_q:f.memory_q.value,active:on.checked});}},text:'Save dossier'})]));});
+dc.appendChild(h('button',{class:'q',on:{click:function(){act({action:'dossier',entity:prompt('Which Greenwood entity is the new dossier about?')||''});}},text:'Add a dossier'}));
+pane.appendChild(dc);}
 load();setInterval(function(){if(document.visibilityState==='visible'&&!document.activeElement.matches('input,textarea,select'))load();},8000);
 })();
 </script>

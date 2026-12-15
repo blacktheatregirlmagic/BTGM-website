@@ -3,7 +3,7 @@
 -- "Midnight Static: Post-Show Mechanics" (approved Dec 15).
 -- Run once in the Supabase SQL editor (project btgm-members), after midnight-static.sql.
 -- Additive only. Row Level Security on, no policies: only the site's functions read or write.
--- To undo: drop table ms_tunes, ms_comms, ms_events, ms_patrons, ms_relays, ms_copy, ms_shows;
+-- To undo: drop table ms_porter, ms_dossiers, ms_tunes, ms_comms, ms_events, ms_patrons, ms_relays, ms_copy, ms_shows;
 
 -- One row per performance (or outcomes playtest).
 create table if not exists public.ms_shows (
@@ -106,3 +106,38 @@ create table if not exists public.ms_tunes (
 );
 create unique index if not exists ms_tunes_patron_idx on public.ms_tunes (patron_id);
 alter table public.ms_tunes enable row level security;
+
+-- Santos's dossiers: what the porter checks when a carrier texts in. The gamemaker fills these in the console
+-- (Porter tab) from the dossier renderings. Rows stay inactive until they have a codename and a document question.
+create table if not exists public.ms_dossiers (
+  id uuid primary key default gen_random_uuid(),
+  entity text not null,                            -- the Greenwood entity the dossier is about
+  codename text unique,                            -- what the carrier texts first (matched without case, spaces or punctuation)
+  detail_q text not null default '',               -- the porter's document question
+  detail_answers text[] not null default '{}',     -- answers that count (any one of them, anywhere in the reply)
+  memory_q text not null default 'What does memory mean to you?',
+  active boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.ms_dossiers enable row level security;
+insert into public.ms_dossiers (entity) select e from (values
+  ('Loula and John Williams / Williams Confectionery'), ('J.B. Stradford / The Stradford Hotel'),
+  ('A.J. Smitherman / The Tulsa Star'), ('The Dreamland Theatre'), ('Mt. Zion Baptist Church'),
+  ('Dr. A.C. Jackson / Jackson Medical Practice')) v(e)
+where not exists (select 1 from public.ms_dossiers);
+
+-- One porter conversation per guest: codename, then a document detail, then the memory question.
+create table if not exists public.ms_porter (
+  patron_id uuid primary key references public.ms_patrons (id) on delete cascade,
+  show_id uuid not null references public.ms_shows (id) on delete cascade,
+  dossier_id uuid references public.ms_dossiers (id) on delete set null,
+  step text not null default 'codename',           -- codename | detail | memory | done
+  tries int not null default 0,                    -- wrong codenames so far
+  detail_ok boolean,
+  memory_answer text,
+  memory_ok boolean,
+  result text,                                     -- success | partial | failure
+  updated_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+alter table public.ms_porter enable row level security;
