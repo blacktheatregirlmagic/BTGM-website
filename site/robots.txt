@@ -1,5 +1,0 @@
-# Midnight Static show material and members' pages are not for search engines or AI crawlers.
-User-agent: *
-Disallow: /assets/midnight-static/
-Disallow: /midnight-static/
-Disallow: /members/
