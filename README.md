@@ -70,6 +70,17 @@ With texts on, she can choose RSVP reminders, deadline reminders (the day before
 
 Netlify environment variables: `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` and `TWILIO_VERIFY_SID` switch on codes (adding a number and texted sign-in). `TWILIO_MESSAGING_SID` (the Messaging Service holding the BTGM number) switches on reminders and event texts; add it once US carrier registration is approved. Until then those screens stay hidden.
 
+## Midnight Static playtests (BTGM co-produces)
+
+Added Dec 15, 2026 as an unpublished draft. Run `supabase/midnight-static.sql` once first (after `texts.sql`).
+
+- `/midnight-static/playtest?invite=CODE` is the invite-only sign-up for the closed playtests (Mon Feb 22 and Mon Mar 1, 7 PM at New Gen), 12 seats a night. A guest gives her name, email and mobile number, picks a night and ticks the texts consent box; we text a code (Twilio Verify) and her seat is held once she types it back. Guests are not BTGM members and live in their own table, `ms_guests`.
+- The show then starts on her phone, as the script's 0.1 has it: one number, two voices. The house writes plainly; Marcel sends telegrams and never asks for a reply. Texts: welcome (on sign-up), Marcel's first telegram (a week before), the drink card (Thursday noon), the house note (night before, 6 PM), Marcel (day of, 2 PM), and the survey link (next morning, 10 AM). They go out between 9 AM and 9 PM Orlando time, from `ms-texts-run` every 15 minutes. The copy is in `SCRIPT` in `netlify/functions/_ms.mjs`.
+- `/midnight-static/feedback?t=TOKEN` is the six-question survey; each guest's link is private to her. Questions are `SURVEY` in `_ms.mjs`, each tied to a playtest item on the v5 punch list.
+- `/members/midnight-static` (BTGM team only) lists guests by night, which texts went out and who answered, with CSV downloads of the guest list and the answers.
+
+Netlify environment variables: `MS_PLAYTEST_CODE` (the invite code; not set = sign-up closed), optional `MS_PLAYTEST_CAP` (default 12). Codes need the four Twilio Verify variables; the preshow texts also need `TWILIO_MESSAGING_SID`, which waits on US carrier registration. Until then a guest can still sign up and nothing is texted.
+
 ## Future Members
 
 `/future-members` describes the workshops, mentorship and audition coaching for school-aged students and holds the Netlify form `future-members` (the Future Members mailing list). A parent or guardian signs up for each student; the form collects the guardian's name and email, the student's first name, school level, city and region, interests and disciplines, and the guardian's consent. Student emails are never collected. Linked from the Programs page.

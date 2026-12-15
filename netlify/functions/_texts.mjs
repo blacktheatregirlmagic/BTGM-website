@@ -95,6 +95,8 @@ export async function queueTexts(items) {
   return rows.length;
 }
 
+// Sends one text through the Messaging Service. Also used by the Midnight Static playtest texts (_ms.mjs).
+export async function sendText(to, body) { return sendOne(to, body); }
 async function sendOne(to, body) {
   const r = await twilio(`https://api.twilio.com/2010-04-01/Accounts/${env("TWILIO_ACCOUNT_SID")}/Messages.json`,
     { To: to, MessagingServiceSid: env("TWILIO_MESSAGING_SID"), Body: body });
