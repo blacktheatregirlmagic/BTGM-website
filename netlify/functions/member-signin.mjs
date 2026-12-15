@@ -14,7 +14,7 @@ export default async (req) => {
   try {
     const member = await findMember(email);
     if (member && member.status === "approved" && !linkTooSoon(member)) {
-      await sendSignInLink(req, member, "Your BTGM sign-in link", "Here is your link to sign in to the BTGM member space:");
+      await sendSignInLink(req, member, "Your BTGM sign-in link and code", "Here is your link to sign in to the BTGM member space:");
     }
   } catch (err) {
     console.error(err);

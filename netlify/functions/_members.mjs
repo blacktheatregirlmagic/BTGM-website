@@ -128,8 +128,18 @@ export async function makeSignInToken(email) {
   const r = await sb(`/auth/v1/admin/generate_link`, { method: "POST", body: { type: "magiclink", email } });
   const token = r.data?.hashed_token || r.data?.properties?.hashed_token;
   const type = r.data?.verification_type || r.data?.properties?.verification_type || "magiclink";
+  // The same request also returns a short code (6 digits by default) that can be typed in instead of tapping the link
+  const code = r.data?.email_otp || r.data?.properties?.email_otp || "";
   if (!r.ok || !token) throw new Error(`sign-in link ${r.status}: ${r.data?.msg || r.data?.message || ""}`);
-  return { token, type };
+  return { token, type, code };
+}
+// Trades an emailed sign-in code (typed in by the member) for a session.
+// Using either the code or the link uses up both.
+export async function redeemSignInCode(email, code) {
+  const r = await sb(`/auth/v1/verify`, {
+    method: "POST", key: process.env.SUPABASE_PUBLISHABLE_KEY, body: { type: "email", email, token: code },
+  });
+  return r.ok && r.data?.access_token ? r.data : null;
 }
 export async function redeemSignInToken(token, type) {
   const r = await sb(`/auth/v1/verify`, {
@@ -253,10 +263,20 @@ const FOOT = [
 
 // Emails a one-time sign-in link. `intro` is the opening line or lines.
 export async function sendSignInLink(req, member, subject, intro) {
-  const { token, type } = await makeSignInToken(member.email);
+  const { token, type, code } = await makeSignInToken(member.email);
   const link = `${new URL(req.url).origin}/members/confirm?t=${encodeURIComponent(token)}&k=${encodeURIComponent(type)}`;
   const hello = member.name ? `Hello ${member.name.split(" ")[0]},` : "Hello,";
-  const text = [hello, "", intro, "", link, "", "The link works once and expires in an hour.", FOOT].join("\n");
+  const lines = [hello, "", intro, "", link, ""];
+  if (code) {
+    lines.push(
+      "Using the BTGM app on your home screen? Type this code on its sign-in screen instead:",
+      "", code, "",
+      "The link and the code work once and expire in an hour."
+    );
+  } else {
+    lines.push("The link works once and expires in an hour.");
+  }
+  const text = [...lines, FOOT].join("\n");
   await sendEmail(member.email, subject, text);
   await updateMember(member.id, { last_link_at: new Date().toISOString() });
 }
