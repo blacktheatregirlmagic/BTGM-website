@@ -6,3 +6,8 @@
   Cache-Control: public, max-age=31536000, immutable
 /sw.js
   Cache-Control: no-cache
+# Midnight Static: show material stays out of search engines, image search and AI training (Mandi Jo, Dec 15).
+/assets/midnight-static/*
+  X-Robots-Tag: noindex, noimageindex, noai, noimageai
+/midnight-static/*
+  X-Robots-Tag: noindex, noimageindex, noai, noimageai
