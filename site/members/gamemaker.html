@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/app/icon-192.png">
+<meta name="theme-color" content="#000000">
+<title>Midnight Static Gamemaker | Black Theatre Girl Magic</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Poppins:wght@300;400;600&display=swap">
+<style>
+body{margin:0;background:#000;color:#EDEAE3;font-family:Poppins,"Helvetica Neue",Arial,sans-serif;font-weight:300;font-size:18px;line-height:29px}
+h1,h2,h3,p{margin:0;font-weight:inherit}
+a{color:#ECBF31}a:hover{color:#fff}
+[hidden]{display:none!important}
+.ms-top{padding:12px 24px;border-bottom:1px solid #2A2A2A}.ms-top img{height:42px;width:auto;display:block}
+.ms-wrap{max-width:720px;margin:0 auto;padding:40px 24px 72px;display:flex;flex-direction:column;gap:20px}
+.ms-eyebrow{font-weight:600;font-size:13px;letter-spacing:.25em;color:#ECBF31;text-transform:uppercase}
+.ms-h1{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:40px;line-height:1.1;color:#fff;text-transform:uppercase}
+.ms-note{font-size:15px;line-height:24px;color:#C9C2B2}
+.ms-form{background:#0E0E0E;border:1px solid #3A3A3A;border-top:5px solid #ECBF31;padding:28px;display:flex;flex-direction:column;gap:18px}
+.ms-form label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px;color:#fff}
+.ms-form input,.ms-form select,.ms-form textarea{background:#000;color:#EDEAE3;border:1px solid #8A857A;border-radius:4px;font:inherit;font-weight:300;font-size:16px;padding:10px 12px;box-sizing:border-box;width:100%}
+.ms-form textarea{min-height:96px}
+.ms-form fieldset{border:1px solid #8A857A;border-radius:4px;margin:0;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ms-form legend{font-weight:600;font-size:15px;color:#fff;padding:0 6px}
+.ms-form label.ms-check{flex-direction:row;align-items:flex-start;gap:10px;font-weight:300;font-size:16px;line-height:24px}
+.ms-form input[type=checkbox],.ms-form input[type=radio]{width:22px;height:22px;flex:none;padding:0;margin-top:1px;accent-color:#ECBF31}
+.ms-btn{align-self:flex-start;background:#ECBF31;color:#050505;border:0;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:10px 26px;cursor:pointer}
+.ms-btn:disabled{opacity:.5}
+.ms-msg{font-weight:600}
+.ms-scale{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ms-scale label{flex-direction:row;gap:4px;font-weight:300}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:20px}th,td{border-bottom:1px solid #2A2A2A;padding:6px 8px;text-align:left;vertical-align:top}th{color:#ECBF31;font-weight:600}
+@media (max-width:760px){.ms-h1{font-size:30px}.ms-wrap{padding:28px 18px 56px}.ms-form{padding:22px 18px}}
+</style>
+<style>
+.gm-tabs{display:flex;flex-wrap:wrap;gap:8px}.gm-tabs button{background:transparent;color:#fff;border:1px solid #8A857A;border-radius:999px;font:inherit;font-size:14px;font-weight:600;padding:6px 16px;cursor:pointer}
+.gm-tabs button[aria-pressed=true]{background:#ECBF31;border-color:#ECBF31;color:#050505}
+.gm-card{background:#0E0E0E;border:1px solid #3A3A3A;padding:18px;display:flex;flex-direction:column;gap:12px}
+.gm-card h2{font-weight:600;font-size:18px;color:#ECBF31}
+.gm-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.gm-row label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:#fff}
+.gm input,.gm select,.gm textarea{background:#000;color:#EDEAE3;border:1px solid #8A857A;border-radius:4px;font:inherit;font-size:15px;padding:8px 10px}
+.gm textarea{width:100%;min-height:70px;box-sizing:border-box}
+.gm button{background:#ECBF31;color:#050505;border:0;border-radius:999px;font:inherit;font-weight:600;font-size:14px;padding:8px 16px;cursor:pointer}
+.gm button.q{background:transparent;color:#fff;border:1px solid #8A857A}.gm button.on{background:#5DBB6B}
+.gm-big{font-size:28px!important;width:6em}
+.gm-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.gm-stats div{background:#000;border:1px solid #2A2A2A;padding:10px}.gm-stats b{display:block;font-size:26px;color:#fff;font-weight:600}
+.gm-pill{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid #8A857A;white-space:nowrap}
+.ms-wrap{max-width:1100px}
+</style>
+</head>
+<body>
+<header class="ms-top"><a href="/"><img alt="Black Theatre Girl Magic" src="/assets/btgm-wordmark-white.png"></a></header>
+<main class="ms-wrap gm">
+<p class="ms-eyebrow">BTGM team &middot; Midnight Static</p>
+<h1 class="ms-h1">Gamemaker</h1>
+<p class="ms-msg" id="err" role="alert" hidden></p>
+<div class="gm-row">
+<label>Show<select id="show"></select></label>
+<label>New show date<input type="date" id="newDate"></label><label>Label<input id="newLabel" placeholder="Preview night"></label><button id="mkShow" class="q">Add show</button>
+<span class="ms-note" id="meta"></span>
+</div>
+<nav class="gm-tabs" id="tabs"></nav>
+<section id="pane"></section>
+<script>
+(function(){
+var S={tab:'live',show:localStorage.getItem('gmShow')||'',d:null},pane=document.getElementById('pane');
+var TABS=[['live','Live'],['guests','Guests'],['messages','Messages'],['copy','Wording'],['porter','Porter'],['relays','Relays'],['stats','Stats']];
+function h(t,a,k){var e=document.createElement(t);if(a)for(var x in a){if(x==='on')for(var ev in a.on)e.addEventListener(ev,a.on[ev]);else if(x==='text')e.textContent=a.text;else e.setAttribute(x,a[x]);}(k||[]).forEach(function(c){if(c!=null)e.appendChild(typeof c==='string'?document.createTextNode(c):c);});return e;}
+function err(m){var e=document.getElementById('err');e.hidden=!m;e.textContent=m||'';}
+function load(){return fetch('/api/gm'+(S.show?'?show='+S.show:''),{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){if(d.error){err(d.error);return;}S.d=d;draw();});}
+function act(body){err('');body.show=S.show;return fetch('/api/gm',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();}).then(function(d){if(d.error){err(d.error);return false;}S.d=d;if(d.show)S.show=d.show.id;draw();return true;});}
+function val(id){return document.getElementById(id).value;}
+document.getElementById('mkShow').onclick=function(){act({action:'create_show',date:val('newDate'),label:val('newLabel')}).then(function(ok){if(ok)localStorage.setItem('gmShow',S.show);});};
+document.getElementById('show').onchange=function(e){S.show=e.target.value;localStorage.setItem('gmShow',S.show);load();};
+function tabs(){var n=document.getElementById('tabs');n.textContent='';TABS.forEach(function(t){n.appendChild(h('button',{'aria-pressed':String(S.tab===t[0]),on:{click:function(){S.tab=t[0];draw();}},text:t[1]}));});}
+function card(title,kids){return h('div',{class:'gm-card'},[h('h2',{text:title})].concat(kids));}
+function opts(sel,map,cur,blank){if(blank)sel.appendChild(h('option',{value:''},[blank]));Object.keys(map).forEach(function(k){var o=h('option',{value:k},[map[k]]);if(k===cur)o.selected=true;sel.appendChild(o);});return sel;}
+function wave(k){return k?(S.d.waves[k]||k):'';}
+function draw(){
+var d=S.d,sel=document.getElementById('show');sel.textContent='';sel.appendChild(h('option',{value:''},['Pick a show']));
+d.shows.forEach(function(s){var o=h('option',{value:s.id},[s.date+' '+s.label+' ('+s.status+')']);if(s.id===S.show)o.selected=true;sel.appendChild(o);});
+document.getElementById('meta').textContent=(d.textsOn?'Texts are on.':'Texts are off until carrier registration: messages queue but nothing sends.')+(d.inboundOn?' Porter line is on.':' Porter line is off (no TWILIO_AUTH_TOKEN).');
+tabs();pane.textContent='';
+if(S.tab==='copy')return drawCopy();if(S.tab==='relays')return drawRelays();if(S.tab==='porter')return drawPorter();
+if(!d.show){pane.appendChild(h('p',{class:'ms-note',text:'Pick or add a show.'}));return;}
+({live:drawLive,guests:drawGuests,messages:drawMessages,stats:drawStats})[S.tab]();}
+function drawLive(){var d=S.d,sh=d.show;
+var st=h('div',{class:'gm-row'},[h('span',{text:'Show is '+sh.status+'.'})]);
+if(sh.status!=='closed'){st.appendChild(h('button',{class:'q',on:{click:function(){act({action:'status',status:sh.status==='live'?'setup':'live'});}},text:sh.status==='live'?'Back to setup':'Go live'}));
+st.appendChild(h('button',{on:{click:function(){if(confirm('Close the show and queue Harry\'s clipping and everyone\'s final message?'))act({action:'close'});}},text:'Close the show'}));}
+pane.appendChild(card('Show',[st]));
+var ci=h('div',{class:'gm-row'},[h('label',{},['Claim ticket',h('input',{id:'ciT',inputmode:'numeric',class:'gm-big'})]),h('label',{},['Name',h('input',{id:'ciN'})]),h('label',{},['Mobile',h('input',{id:'ciP',type:'tel'})]),
+h('label',{class:'ms-check'},[h('input',{id:'ciC',type:'checkbox'}),' Agreed to the show\'s texts']),
+h('button',{on:{click:function(){act({action:'checkin',ticket:val('ciT'),name:val('ciN'),phone:val('ciP'),consent:document.getElementById('ciC').checked}).then(function(ok){if(ok)['ciT','ciN','ciP'].forEach(function(i){document.getElementById(i).value='';});});}},text:'Check in coat'})]);
+pane.appendChild(card('Door: check in coats',[ci]));
+['main','storefront'].forEach(function(stn){var cur=(sh.stations||{})[stn]||'';var row=h('div',{class:'gm-row'});
+Object.keys(d.waves).forEach(function(w){row.appendChild(h('button',{class:w===cur?'on':'q',on:{click:function(){act({action:'station',station:stn,wave:w===cur?null:w});}},text:d.waves[w]}));});
+var t=h('input',{id:'pk_'+stn,inputmode:'numeric',class:'gm-big',placeholder:'Ticket'});
+var go=function(){act({action:'pickup',station:stn,ticket:t.value}).then(function(ok){if(ok){var n=document.getElementById('pk_'+stn);n.value='';n.focus();}});};
+t.addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+pane.appendChild(card((stn==='main'?'Main entrance':'Storefront')+' coat check'+(cur?': releasing '+wave(cur):': no wave set'),[row,h('div',{class:'gm-row'},[t,h('button',{on:{click:go},text:'Coat collected'})])]));});
+var it=h('input',{id:'inT',inputmode:'numeric',class:'gm-big',placeholder:'Ticket'});var ir=h('div',{class:'gm-row'},[it]);
+Object.keys(d.informant).forEach(function(k){ir.appendChild(h('button',{class:'q',on:{click:function(){act({action:'informant',ticket:it.value,kind:k}).then(function(ok){if(ok)document.getElementById('inT').value='';});}},text:d.informant[k]}));});
+pane.appendChild(card('Stage manager: names given to Hendricks',[ir]));
+var ct=h('input',{id:'caT',inputmode:'numeric',class:'gm-big',placeholder:'Ticket'});var cr=h('div',{class:'gm-row'},[ct]);
+d.carrierResults.forEach(function(r){cr.appendChild(h('button',{class:'q',on:{click:function(){act({action:'carrier',ticket:ct.value,result:r});}},text:'Dossier: '+r}));});
+pane.appendChild(card('Porters: dossier results by hand',[h('p',{class:'ms-note',text:'The porter line records these by itself. Use this only to set or change a result (Santos\'s telegram follows after the delay set in Stats, and a new result replaces one that hasn\'t gone).'}),cr]));
+var ev=h('div',{class:'ms-note'});(d.events||[]).slice(0,15).forEach(function(e){ev.appendChild(h('div',{text:new Date(e.at).toLocaleTimeString()+'  '+(e.ticket?'#'+e.ticket+' ':'')+e.kind+' '+JSON.stringify(e.data)}));});
+pane.appendChild(card('Latest',[ev]));}
+function drawGuests(){var d=S.d,tb=h('table');tb.appendChild(h('tr',{},['Ticket','Name','Phone','Texts','Wave','Names','Paths','Override'].map(function(x){return h('th',{text:x});})));
+d.patrons.forEach(function(p){var t=p.paths,pl=[t.cardholder?'cardholder':null,t.carrier?'carrier'+(t.carrierResult?' ('+t.carrierResult+')':''):null,t.relayDown?'relay down':(t.crew?'crew':null)].filter(Boolean).join(', ');
+var ws=opts(h('select'),d.waves,p.wave,'No wave');ws.onchange=function(){act({action:'override',ticket:p.ticket,wave:ws.value||null});};
+var is=opts(h('select'),d.informant,p.informant,'No name given');is.onchange=function(){act({action:'override',ticket:p.ticket,informant:is.value||null});};
+var tog=function(k,l){return h('button',{class:t[k]?'on':'q',on:{click:function(){var o={};o[k]=!t[k];act({action:'override',ticket:p.ticket,paths:o});}},text:l});};
+tb.appendChild(h('tr',{},[h('td',{text:'#'+p.ticket}),h('td',{text:p.name}),h('td',{text:p.phone||''}),h('td',{text:p.opted_out_at?'opted out':(p.consent?'yes':'no')}),h('td',{},[ws]),h('td',{},[is]),h('td',{text:pl}),
+h('td',{},[tog('cardholder','Cardholder'),' ',tog('carrier','Carrier'),' ',tog('relayDown','Relay down'),h('div',{class:'ms-note',text:p.finalPreview})])]));});
+pane.appendChild(card('Guests ('+d.patrons.length+')',[h('p',{class:'ms-note',text:'Overrides change what the final message says. Close the show again to rebuild final messages that haven\'t gone out.'}),tb]));}
+function drawMessages(){var d=S.d,tb=h('table');tb.appendChild(h('tr',{},['Ticket','Message','When','Status','Text',''].map(function(x){return h('th',{text:x});})));
+d.comms.forEach(function(c){var b=function(x,l){return h('button',{class:'q',on:{click:function(){act({action:'comm',id:c.id,do:x});}},text:l});};
+var acts=c.status==='sent'?[]:[c.status==='held'?b('release','Release'):b('hold','Hold'),' ',b('send_now','Send now'),' ',b('skip','Skip')];
+tb.appendChild(h('tr',{},[h('td',{text:'#'+c.ticket}),h('td',{},[c.msg,c.media_url?h('div',{},[h('a',{href:c.media_url,target:'_blank',text:'picture'})]):null]),h('td',{text:new Date(c.sent_at||c.send_at).toLocaleString()}),h('td',{},[h('span',{class:'gm-pill',text:c.status+(c.error?': '+c.error:'')})]),h('td',{text:c.body}),h('td',{},acts)]));});
+pane.appendChild(card('Messages ('+d.comms.length+')',[tb]));}
+function drawCopy(){var d=S.d;Object.keys(d.copyLabels).forEach(function(k){var ta=h('textarea',{});ta.value=d.copy[k];var changed=d.copy[k]!==d.copyDefaults[k];
+var pic=d.pictures[k];
+pane.appendChild(card(d.copyLabels[k]+(changed?' (changed)':''),[pic?h('p',{class:'ms-note'},[pic.used?'Goes with its picture telegram: ':'Its picture is off while the wording is changed: ',h('a',{href:pic.url,target:'_blank',text:'see picture'})]):null,ta,h('div',{class:'gm-row'},[h('button',{on:{click:function(){act({action:'copy',key:k,body:ta.value});}},text:'Save wording'}),changed?h('button',{class:'q',on:{click:function(){act({action:'copy',key:k,body:null});}},text:'Back to the approved draft'}):null])]));});}
+function drawRelays(){var d=S.d,tb=h('table');tb.appendChild(h('tr',{},['Relay','Where','Radius','Status',''].map(function(x){return h('th',{text:x});})));
+d.relays.forEach(function(r){tb.appendChild(h('tr',{},[h('td',{text:r.label}),h('td',{text:r.lat.toFixed(5)+', '+r.lng.toFixed(5)}),h('td',{text:r.radius_m+' m'}),h('td',{text:r.status+(r.downed_at?' since '+new Date(r.downed_at).toLocaleString():'')}),
+h('td',{},[r.status!=='up'?h('button',{class:'q',on:{click:function(){act({action:'relay',id:r.id,status:'up'});}},text:'Put back up'}):h('button',{class:'q',on:{click:function(){act({action:'relay',id:r.id,status:'retired'});}},text:'Retire'})])]));});
+var here=h('button',{class:'q',on:{click:function(){navigator.geolocation.getCurrentPosition(function(p){document.getElementById('rLat').value=p.coords.latitude.toFixed(6);document.getElementById('rLng').value=p.coords.longitude.toFixed(6);},function(){err('Location is off on this phone.');},{enableHighAccuracy:true});}},text:'Use where I'+"'"+'m standing'});
+var add=h('div',{class:'gm-row'},[h('label',{},['Name',h('input',{id:'rL'})]),h('label',{},['Latitude',h('input',{id:'rLat'})]),h('label',{},['Longitude',h('input',{id:'rLng'})]),h('label',{},['Radius (m)',h('input',{id:'rR',value:'15',size:'4'})]),here,
+h('button',{on:{click:function(){act({action:'relay',label:val('rL'),lat:val('rLat'),lng:val('rLng'),radius_m:val('rR')});}},text:'Add relay'})]);
+pane.appendChild(card('Relays: '+d.relays.filter(function(r){return r.status==='down';}).length+' down, '+d.relays.filter(function(r){return r.status==='up';}).length+' up',[tb,add]));}
+function drawStats(){var d=S.d,s=d.stats,g=h('div',{class:'gm-stats'});
+function box(l,v){g.appendChild(h('div',{},[h('b',{text:String(v)}),l]));}
+box('Coats checked in',s.checkedIn);box('Coats collected',s.pickedUp);box('Can get texts',s.textable);box('Cardholders',s.cardholders);
+Object.keys(d.waves).forEach(function(w){box(d.waves[w],s.waves[w]||0);});Object.keys(d.informant).forEach(function(k){box(d.informant[k],s.informants[k]||0);});
+Object.keys(s.carriers).filter(function(k){return k!=='none';}).forEach(function(k){box('Dossiers: '+k,s.carriers[k]);});
+box('Relays down tonight',s.relaysDownTonight);box('Relays down in all',s.relaysDownTotal);box('Relays still up',s.relaysUp);
+Object.keys(s.comms).forEach(function(k){box('Messages '+k,s.comms[k]);});
+var set=d.show.settings||{},pk=set.pocket||{button:'state_letter'},row=h('div',{class:'gm-row'});
+Object.keys(d.waves).forEach(function(w){var full={};Object.keys(d.copyLabels).forEach(function(k){if(k.indexOf('final_')!==0&&k.indexOf('porter_')!==0)full[k]=d.copyLabels[k];});var sel=opts(h('select',{'data-w':w}),full,pk[w]||'','No coat-pocket message');row.appendChild(h('label',{},[d.waves[w],sel]));});
+var dl=h('input',{id:'sDelay',value:String(set.santosDelayMin==null?90:set.santosDelayMin),size:'4'});
+row.appendChild(h('label',{},['Santos delay (minutes)',dl]));
+var mw=h('input',{value:String(set.memoryMinWords||8),size:'4'}),ph=h('input',{value:String(set.porterHours||48),size:'4'});
+row.appendChild(h('label',{},['Memory answer counts at (words)',mw]));row.appendChild(h('label',{},['Porter line open after close (hours)',ph]));
+row.appendChild(h('button',{on:{click:function(){var p={};row.querySelectorAll('select[data-w]').forEach(function(x){p[x.getAttribute('data-w')]=x.value||null;});act({action:'settings',pocket:p,santosDelayMin:dl.value,memoryMinWords:mw.value,porterHours:ph.value});}},text:'Save settings'}));
+pane.appendChild(card('Tonight',[g]));pane.appendChild(card('Coat-pocket messages, timing and the porter',[row]));}
+function drawPorter(){var d=S.d;
+if(d.show){var convs=d.porter||[];var list=h('div',{class:'gm-card'},[h('h2',{text:'Porter conversations tonight ('+convs.length+')'})]);
+if(!convs.length)list.appendChild(h('p',{class:'ms-note',text:'Nobody has texted the porter yet.'}));
+convs.forEach(function(c){var ds=(d.dossiers||[]).filter(function(x){return x.id===c.dossier_id;})[0];
+var head='#'+c.ticket+'  '+(ds?ds.entity:'no codename yet')+'  step: '+c.step+(c.result?'  result: '+c.result:'')+'  document: '+(c.detail_ok==null?'-':c.detail_ok?'right':'wrong')+'  memory: '+(c.memory_ok==null?'-':c.memory_ok?'counts':'too short');
+var tx=h('div',{class:'ms-note'});c.texts.forEach(function(t){tx.appendChild(h('div',{text:(t.dir==='in'?'Guest: ':'Porter: ')+t.text}));});
+var row=h('div',{class:'gm-row'});d.carrierResults.forEach(function(r){row.appendChild(h('button',{class:c.result===r?'on':'q',on:{click:function(){act({action:'carrier',ticket:c.ticket,result:r});}},text:'Make it '+r}));});
+row.appendChild(h('button',{class:'q',on:{click:function(){if(confirm('Start this guest\'s porter conversation over?'))act({action:'porter_reset',ticket:c.ticket});}},text:'Start over'}));
+list.appendChild(h('div',{style:'border-top:1px solid #2A2A2A;padding-top:10px'},[h('b',{text:head}),tx,row]));});
+pane.appendChild(list);}
+var dc=h('div',{class:'gm-card'},[h('h2',{text:'Dossiers'}),h('p',{class:'ms-note',text:'What the porter checks. A guest texts the codename on her dossier, answers the document question, then the memory question. Answers count if any listed answer appears in her reply (case, spaces and punctuation ignored). Turn a dossier on once it has a codename, a question and answers.'})]);
+(d.dossiers||[]).forEach(function(x){var f={};function inp(k,l,v,ta){var e=h(ta?'textarea':'input',{});e.value=v||'';f[k]=e;return h('label',{},[l,e]);}
+var on=h('input',{type:'checkbox'});on.checked=!!x.active;
+dc.appendChild(h('div',{style:'border-top:1px solid #2A2A2A;padding-top:10px;display:flex;flex-direction:column;gap:8px'},[
+h('div',{class:'gm-row'},[inp('entity','Entity',x.entity),inp('codename','Codename',x.codename),h('label',{class:'ms-check'},[on,' Live'])]),
+inp('detail_q','Document question',x.detail_q,true),inp('detail_answers','Answers that count (one per line)',(x.detail_answers||[]).join('\n'),true),inp('memory_q','Memory question',x.memory_q),
+h('button',{on:{click:function(){act({action:'dossier',id:x.id,entity:f.entity.value,codename:f.codename.value,detail_q:f.detail_q.value,detail_answers:f.detail_answers.value,memory_q:f.memory_q.value,active:on.checked});}},text:'Save dossier'})]));});
+dc.appendChild(h('button',{class:'q',on:{click:function(){act({action:'dossier',entity:prompt('Which Greenwood entity is the new dossier about?')||''});}},text:'Add a dossier'}));
+pane.appendChild(dc);}
+load();setInterval(function(){if(document.visibilityState==='visible'&&!document.activeElement.matches('input,textarea,select'))load();},8000);
+})();
+</script>
+</main>
+</body>
+</html>
