@@ -1,0 +1,8 @@
+# Black Theatre Girl Magic (blacktheatregirlmagic.com and juneteenthorlando.org)
+# Public pages are open to search engines. The member space, private links and the
+# site's back end are kept out.
+User-agent: *
+Disallow: /api/
+Disallow: /members/
+Disallow: /opportunities/posting
+Allow: /
