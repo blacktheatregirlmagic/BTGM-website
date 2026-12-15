@@ -120,10 +120,17 @@ create table if not exists public.ms_dossiers (
   created_at timestamptz not null default now()
 );
 alter table public.ms_dossiers enable row level security;
-insert into public.ms_dossiers (entity) select e from (values
-  ('Loula and John Williams / Williams Confectionery'), ('J.B. Stradford / The Stradford Hotel'),
-  ('A.J. Smitherman / The Tulsa Star'), ('The Dreamland Theatre'), ('Mt. Zion Baptist Church'),
-  ('Dr. A.C. Jackson / Jackson Medical Practice')) v(e)
+-- FILLER codenames, questions and answers (Dec 15, at Mandi Jo's "Create filler ones for now"). Replace them in the
+-- console's Porter tab once the dossier renderings are final. Historical details still need checking against the record.
+insert into public.ms_dossiers (entity, codename, detail_q, detail_answers, active)
+select * from (values
+  ('Loula and John Williams / Williams Confectionery', 'SWEET SHOP', 'What year does the business license say?', array['1909'], true),
+  ('J.B. Stradford / The Stradford Hotel', 'NORTH STAR', 'How many rooms does the hotel deed list?', array['54', 'fifty-four', 'fifty four'], true),
+  ('A.J. Smitherman / The Tulsa Star', 'INKWELL', 'What year did the paper first print?', array['1913'], true),
+  ('The Dreamland Theatre', 'PICTURE HOUSE', 'What year does the theatre license say it opened?', array['1914'], true),
+  ('Mt. Zion Baptist Church', 'CORNERSTONE', 'What month was the church dedicated?', array['April', 'Apr'], true),
+  ('Dr. A.C. Jackson / Jackson Medical Practice', 'BLACK BAG', 'What kind of doctor does the license name him?', array['surgeon', 'surgery'], true)
+) v(entity, codename, detail_q, detail_answers, active)
 where not exists (select 1 from public.ms_dossiers);
 
 -- One porter conversation per guest: codename, then a document detail, then the memory question.

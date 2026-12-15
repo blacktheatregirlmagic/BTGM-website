@@ -36,10 +36,14 @@ export const COPY = {
   conrad_letter:
     "You found it. Bearing, strength, hold. That is all it ever was. A signal is a thing with a place, and a place can be walked to. " +
     "They will put up another one. You will know it when you hear it. Relays down since we started: {count}. You don't need me for the next one. C.",
-  // Santos's three telegrams are drafted in the Act Four files. Paste them in the console. Until then these stand in.
-  santos_success: "TELEGRAM. [DRAFT: paste Santos's full-success telegram from Act Four here.]",
-  santos_partial: "TELEGRAM. [DRAFT: paste Santos's partial telegram from Act Four here.]",
-  santos_failure: "TELEGRAM. [DRAFT: paste Santos's failure telegram from Act Four here.]",
+  // Santos's three telegrams: FILLER (Dec 15, at Mandi Jo's "Create filler ones for now") until her drafted ones are pasted in.
+  santos_success:
+    "TELEGRAM. The porters carried it the whole way. Loula Williams's deed, her license, her daughter's birth certificate, every Greenwood paper " +
+    "you held is on a desk at the Defender tonight. They will print the names. You held her. S.",
+  santos_partial:
+    "TELEGRAM. Some of it reached the porters. Some of it did not. What arrived goes to the Defender. What is missing I will find again. I have done it before. S.",
+  santos_failure:
+    "TELEGRAM. Nothing reached the porters. The papers are in someone else's hands now, somewhere in this city. I have copies of most of it. Not all. Keep the memory. They cannot take that one. S.",
   harry_clipping:
     "Your envelope reached the paper. This is what it printed. OFFICER SUSPENDED IN JAIL DEATH. Photographs delivered to this newspaper " +
     "show a young man held overnight at the county jail and found dead in his cell the following morning. The Sheriff's Department has " +
@@ -65,7 +69,7 @@ export const COPY_LABELS = {
   state_letter: "State letter to informants (coat pocket, at pickup)",
   marcel_invite: "Marcel's invitation (false names, next morning)",
   conrad_letter: "Conrad's letter (after the relay goes down; {count} = relays down)",
-  santos_success: "Santos's telegram: full success", santos_partial: "Santos's telegram: partial", santos_failure: "Santos's telegram: failure",
+  santos_success: "Santos's telegram: full success (FILLER)", santos_partial: "Santos's telegram: partial (FILLER)", santos_failure: "Santos's telegram: failure (FILLER)",
   harry_clipping: "Harry's clipping (cardholders, next morning 8 AM)",
   final_open: "Final message: opening", final_cardholder: "Final line: carried Harry's envelope",
   final_carrier_success: "Final line: carried a dossier, full success", final_carrier_other: "Final line: carried a dossier, partial or failure",
@@ -84,6 +88,9 @@ export const PICTURES = {
   marcel_invite: "marcel-invite.png",
   conrad_letter: "conrad-letter.png",
   harry_clipping: "harry-clipping.png",
+  santos_success: "santos-success.png",
+  santos_partial: "santos-partial.png",
+  santos_failure: "santos-failure.png",
 };
 export const pictureUrl = (key, copy) =>
   PICTURES[key] && !copy?._edited?.has(key) ? `${siteBase()}/assets/midnight-static/${PICTURES[key]}` : null;

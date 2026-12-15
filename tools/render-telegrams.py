@@ -210,7 +210,7 @@ if __name__ == "__main__":
     conrad_letter(c)
     harry_clipping(c)
     for k in ("santos_success", "santos_partial", "santos_failure"):
-        if "[DRAFT" in c[k]:
+        if "[DRAFT" in c[k]:  # placeholders never get a picture
             print(f"skipped {k}: its words aren't in yet")
         else:
             telegram(c[k], k.replace("_", "-") + ".png", seed=4)
