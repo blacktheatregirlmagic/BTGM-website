@@ -62,6 +62,14 @@ Member activity (team only, on `/members/home`, from `/api/member/activity`): ho
 
 Netlify environment variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, plus `RESEND_API_KEY` and `BTGM_FROM_EMAIL` for the emails.
 
+### Texts (Twilio)
+
+Added Dec 15, 2026. Run `supabase/texts.sql` once first. A member adds her US mobile number in the Texts card on her Profile tab: we text a code (Twilio Verify), she types it back and ticks the consent box, and the number is saved (`members.phone`, `phone_verified_at`, and her settings and consent record in `members.sms`). A checked number lets her sign in on `/members` with a texted code ("Text me a code instead"), which gives the same session as an emailed link.
+
+With texts on, she can choose RSVP reminders, deadline reminders (the day before a posting she tapped Interested or RSVP'd to closes) and BTGM event news. The alert job (`community-alerts-run`) queues reminders at her daily alert time and sends waiting texts every 15 minutes. Texts wait out her quiet hours and pause, nobody gets more than 3 a day, anything that waited over 2 days is dropped, and a STOP reply turns her texts off. Superadmins send event texts from Text members on the Team tab, up to 2 a day; each send records who sent it in `text_blasts`, and every text is a row in `member_texts`.
+
+Netlify environment variables: `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` and `TWILIO_VERIFY_SID` switch on codes (adding a number and texted sign-in). `TWILIO_MESSAGING_SID` (the Messaging Service holding the BTGM number) switches on reminders and event texts; add it once US carrier registration is approved. Until then those screens stay hidden.
+
 ## Future Members
 
 `/future-members` describes the workshops, mentorship and audition coaching for school-aged students and holds the Netlify form `future-members` (the Future Members mailing list). A parent or guardian signs up for each student; the form collects the guardian's name and email, the student's first name, school level, city and region, interests and disciplines, and the guardian's consent. Student emails are never collected. Linked from the Programs page.

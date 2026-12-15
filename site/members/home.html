@@ -239,6 +239,12 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 <a class="ob-btn" href="/members/list">Open the member list</a>
 </section>
 
+<section class="ob-form" id="txt" data-tab="team" hidden aria-labelledby="txt-h">
+<p class="ob-tag">BTGM team only</p>
+<h2 class="mb-h2" id="txt-h">Text members</h2>
+<div id="txt-body" style="display:flex;flex-direction:column;gap:14px"></div>
+</section>
+
 <section class="ob-form" id="act" data-tab="team" hidden aria-labelledby="act-h">
 <p class="ob-tag">BTGM team only</p>
 <h2 class="mb-h2" id="act-h">Member activity</h2>
@@ -542,6 +548,7 @@ async function load() {
 
   if (d.team) {
     document.getElementById('tm').hidden = false;
+    if (window.BTGMTexts) window.BTGMTexts.team();
     loadActivity();
     loadBeta();
     loadQuestions();
@@ -806,6 +813,7 @@ document.getElementById('ob-fmore').addEventListener('click', () => setTimeout((
 </script>
 <script src="/members/community.js"></script>
 <script src="/members/team.js"></script>
+<script src="/members/texts.js"></script>
 <script src="/opportunities/board.js"></script>
 <footer style="background: #000000; border-top: 1px solid #2A2A2A">
 <div class="r102837" style="max-width: 1160px; margin: 0 auto; padding: 18px 32px 0; display: flex; flex-direction: column; gap: 4px">

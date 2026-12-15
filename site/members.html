@@ -124,6 +124,17 @@ form,fieldset,section,div,li,figure{min-width:0}
 <button class="ob-btn" type="submit">Email me a sign-in link</button>
 <p class="ob-msg" id="signin-msg" role="status" hidden></p>
 <p class="ob-note">Use the email BTGM has for you.</p>
+<button class="ob-link" id="by-text" type="button" hidden style="background:none;border:0;padding:0;color:#ECBF31;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;align-self:flex-start">Text me a code instead</button>
+</form>
+<form class="ob-form" id="signin-text" novalidate hidden>
+<h2 class="mb-h2">Sign in by text</h2>
+<p class="ob-note">Works once you've added your mobile number in your member profile.</p>
+<label>Your mobile number<input type="tel" name="phone" autocomplete="tel-national" inputmode="tel" placeholder="407 555 0123" required></label>
+<label id="st-code" hidden>The code we texted you<input type="text" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="10"></label>
+<label class="ob-hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+<button class="ob-btn" type="submit">Text me a code</button>
+<p class="ob-msg" id="st-msg" role="status" hidden></p>
+<button id="by-email" type="button" style="background:none;border:0;padding:0;color:#ECBF31;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;align-self:flex-start">Use my email instead</button>
 </form>
 <form class="ob-form" id="join" novalidate>
 <h2 class="mb-h2">Ask to join</h2>
@@ -169,6 +180,29 @@ function wire(formId, msgId, path, done, onOk) {
   });
 }
 wire('signin', 'signin-msg', '/api/member/signin', 'If that email is on the member list, a sign-in link is on its way. It can take a minute, and it may land in spam.');
+// Sign in by text: shown only when the site says it's switched on
+(function () {
+  const em = document.getElementById('signin'), tx = document.getElementById('signin-text');
+  const codeBox = document.getElementById('st-code'), msg = document.getElementById('st-msg'), btn = tx.querySelector('button[type=submit]');
+  api('/api/member/signin-text').then((r) => { if (r.ok && r.data.on) document.getElementById('by-text').hidden = false; });
+  document.getElementById('by-text').addEventListener('click', () => { em.hidden = true; tx.hidden = false; tx.querySelector('input[name=phone]').focus(); });
+  document.getElementById('by-email').addEventListener('click', () => { tx.hidden = true; em.hidden = false; codeBox.hidden = true; msg.hidden = true; btn.textContent = 'Text me a code'; });
+  tx.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(tx));
+    const withCode = !codeBox.hidden;
+    if (!withCode) delete f.code;
+    btn.disabled = true; msg.hidden = true;
+    const r = await api('/api/member/signin-text', f);
+    btn.disabled = false;
+    if (!r.ok) { say(msg, r.data.error || 'Something went wrong. Please try again.', false); return; }
+    if (withCode) { location.replace('/members/home'); return; }
+    codeBox.hidden = false; btn.textContent = 'Sign in';
+    say(msg, 'If that number is on a member account, a code is on its way. It expires in 10 minutes.', true);
+    codeBox.querySelector('input').focus();
+  });
+})();
+
 // A saved join request counts as a conversion, then opens the thank-you page.
 wire('join', 'join-msg', '/api/member/join', 'Thank you. Your request is with the BTGM team. A person will read it within 48 hours. Keep an eye on your email, and on your message requests in case we reach out to confirm it is you.',
   () => window.btgmTrack('join_request', {}, () => location.assign('/membership/requested')));
