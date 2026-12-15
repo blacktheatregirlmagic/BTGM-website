@@ -1,7 +1,8 @@
-# Black Theatre Girl Magic. Public pages are open to search engines (Dec 2026).
-# Member, team and Midnight Static pages carry a noindex tag instead of a Disallow line here,
-# so search engines can read the tag and keep them out of results.
+# Black Theatre Girl Magic (blacktheatregirlmagic.com and juneteenthorlando.org)
+# Public pages are open to search engines. The member space, private links and the
+# site's back end are kept out.
 User-agent: *
 Disallow: /api/
-
-Sitemap: https://blacktheatregirlmagic.com/sitemap.xml
+Disallow: /members/
+Disallow: /opportunities/posting
+Allow: /
