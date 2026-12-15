@@ -81,6 +81,16 @@ Added Dec 15, 2026 as an unpublished draft. Run `supabase/midnight-static.sql` o
 
 Netlify environment variables: `MS_PLAYTEST_CODE` (the invite code; not set = sign-up closed), optional `MS_PLAYTEST_CAP` (default 12). Codes need the four Twilio Verify variables; the preshow texts also need `TWILIO_MESSAGING_SID`, which waits on US carrier registration. Until then a guest can still sign up and nothing is texted.
 
+## Midnight Static post-show games and the gamemaker console
+
+Added Dec 15, 2026 as an unpublished draft. Run `supabase/midnight-static-game.sql` once (after `midnight-static.sql`). Design: the Notion page "Midnight Static: Post-Show Mechanics".
+
+- Every guest checks her phone (her "coat") at the door under a numbered claim ticket. She collects it in a wave, and the wave records her path: VIP release (Harry's cardholders), button wearers (gave Hendricks a name), storefront (Santos's carriers), last call. Logging the pickup sends that wave's "coat pocket" message, so it arrives while the phone is in her hand.
+- `/members/gamemaker` (BTGM team): shows, door check-in, each coat check's current wave and pickups, the stage manager's Real / Lee / False tap, dossier results, guest overrides, the message queue (hold, release, send now, skip), message wording (edits saved in `ms_copy`; "Back to the approved draft" resets), relays (add one where you stand), and stats. Closing a show queues Harry's clipping (8 AM next day) and everyone's final message (7 PM next day); closing again rebuilds final messages that haven't gone out.
+- `/midnight-static/receiver?s=SHOW_ID` is Conrad's receiver (the punch card's QR). The guest enters her claim ticket, then walks by bearing and signal strength (no map) to a relay, and holds for 8 seconds in range to bring it down. Relays stay down across shows; Conrad's letter carries the running count. The relay's position never leaves the server.
+- Texts follow the same rules as the rest: only to guests who agreed to the show's texts, never after STOP, 9 AM to 11:30 PM Orlando time, at most 4 a day (`gm-run` every 5 minutes). Copy and timing live in `netlify/functions/_msgame.mjs`.
+- Not built yet: the porter text conversation (record dossier results in the console until then) and picture telegrams (`ms_comms.media_url` and `sendText`'s media argument are ready for them).
+
 ## Future Members
 
 `/future-members` describes the workshops, mentorship and audition coaching for school-aged students and holds the Netlify form `future-members` (the Future Members mailing list). A parent or guardian signs up for each student; the form collects the guardian's name and email, the student's first name, school level, city and region, interests and disciplines, and the guardian's consent. Student emails are never collected. Linked from the Programs page.
