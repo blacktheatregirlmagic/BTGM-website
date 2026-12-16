@@ -164,6 +164,17 @@ Also from the Dec 7 brief, Notion AI's list. All of them need `supabase/team-too
 - **Polls** (on a new post): 2 to 4 answers, open 1, 3 or 7 days (3 if not set). Anonymous to everyone, the team included. Counts show once she votes, when the poll closes, or to its author. She can change or take back her vote until it closes (`/api/community/poll`).
 - **Member spotlight** (`/api/community/spotlight`): only members who tick "Member spotlight" on their profile (off by default). The team drafts, sends it to her, and she approves, asks for changes or says no. Any edit sends it back to her. Publishing posts her approved words in Announcements with her name tagged, and stops if she has since turned the setting off.
 
+## Scheduled Feed posts (BTGM team only, Dec 16, 2026)
+
+Run `supabase/scheduled-posts.sql` once first (one new table, `community_scheduled_posts`). Until then the Scheduled screen says it switches on soon and nothing else changes.
+
+- **Who:** only team accounts (`is_team`). Members never see the Schedule button, the Scheduled list or the table; `/api/community/scheduled` answers 403 to anyone else.
+- **Schedule:** in the Feed composer, tap Schedule, pick a day and time in Eastern time (it starts on the next weekday at 10 AM) and tap Schedule post. Channel, words, @mentions, photos, PDFs, links, background and polls all work. Scheduling from a draft clears the draft.
+- **Scheduled** (above the Feed, team only) lists what's waiting, what didn't post and why, and what went up in the last 14 days. Any team member can Edit, Post now or Delete a waiting post. Up to 200 can wait, up to 180 days ahead.
+- **Going up:** `community-scheduled-run` checks every 5 minutes, so a 10:00 post appears between 10:00 and 10:05. It posts from the team account that scheduled it, as if posted then: @mentions are checked again, a poll opens for its 1, 3 or 7 days from then, and the usual channel and mention alerts go out. Each post is claimed before it's posted, so it can never go up twice.
+- **If one fails** (the account left the team, the channel was deleted, an error), it shows "Didn't post" with the reason and the team gets an alert. Fix it and save, or tap Post now. Status is also in `app_jobs` as `scheduled-posts`.
+- Scheduled functions run only on the published site. On a deploy preview, use Post now to see a post go up (previews share the live member database, so it really posts).
+
 ## Volunteer sign-ups, vendor interest, Eventbrite RSVPs and search (Dec 15, 2026)
 
 - **Volunteer sign-up** (`/volunteer`, `netlify/functions/volunteer-signup.mjs`): one form for the website and the app. Signed in, it fills in her answers and uses her account email. It asks name, email, optional mobile, region, June 19 Lunch and Learn roles and shifts (same choices as the team's Notion roster), Year Ten year-round roles, availability, experience, optional access needs, an "I am 18 or older" box (required) and an optional, unticked box for texts about shifts (consent words kept with her row). Saved in Supabase `volunteers` (one row per email). June 19 sign-ups are copied to the Notion "Volunteers" table (an existing email is set to Interested; access needs stay out of Notion). She gets a thank-you email; admin@ gets an alert with no names.
