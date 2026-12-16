@@ -11,3 +11,9 @@
   X-Robots-Tag: noindex, noimageindex, noai, noimageai
 /midnight-static/*
   X-Robots-Tag: noindex, noimageindex, noai, noimageai
+
+# Kept out of search results now that the public pages are open to search engines.
+/members/*
+  X-Robots-Tag: noindex
+/api/*
+  X-Robots-Tag: noindex

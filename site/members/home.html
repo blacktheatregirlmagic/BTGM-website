@@ -245,6 +245,13 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 <div id="txt-body" style="display:flex;flex-direction:column;gap:14px"></div>
 </section>
 
+<section class="ob-form" id="sgn" data-tab="team" hidden aria-labelledby="sgn-h">
+<p class="ob-tag">Superadmins only</p>
+<h2 class="mb-h2" id="sgn-h">Volunteers and vendors</h2>
+<div id="sgn-body" style="display:flex;flex-direction:column;gap:14px"></div>
+<p class="ob-note">Sign-ups from the website and the app. These lists hold people's contact details, so they stay with the team.</p>
+</section>
+
 <section class="ob-form" id="act" data-tab="team" hidden aria-labelledby="act-h">
 <p class="ob-tag">BTGM team only</p>
 <h2 class="mb-h2" id="act-h">Member activity</h2>
@@ -415,6 +422,11 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 <p class="ob-msg" id="inv-msg" role="status" hidden></p>
 <p class="ob-note">An invite lets her in right away, with no review, because you are vouching for her. Your name stays on record with her invite, so invite people you know and trust.</p>
 </section>
+
+<section class="ob-form" id="vol-card" data-tab="profile" hidden aria-labelledby="vol-h">
+<h2 class="mb-h2" id="vol-h">Volunteer with BTGM</h2>
+<div id="vol-card-body" style="display:flex;flex-direction:column;gap:14px"></div>
+</section>
 </div>
 
 </div>
@@ -549,6 +561,7 @@ async function load() {
   if (d.team) {
     document.getElementById('tm').hidden = false;
     if (window.BTGMTexts) window.BTGMTexts.team();
+    if (window.BTGMSignups) window.BTGMSignups.team();
     loadActivity();
     loadBeta();
     loadQuestions();
@@ -814,6 +827,7 @@ document.getElementById('ob-fmore').addEventListener('click', () => setTimeout((
 <script src="/members/community.js"></script>
 <script src="/members/team.js"></script>
 <script src="/members/texts.js"></script>
+<script src="/members/signups.js"></script>
 <script src="/opportunities/board.js"></script>
 <footer style="background: #000000; border-top: 1px solid #2A2A2A">
 <div class="r102837" style="max-width: 1160px; margin: 0 auto; padding: 18px 32px 0; display: flex; flex-direction: column; gap: 4px">
