@@ -556,6 +556,7 @@
     if (!S.myRegions.length) row.append(btn('cm-link', 'Set your regions', function () { location.hash = 'profile'; }));
     var tools = el('div', 'cm-row cm-tools');
     tools.append(btn('cm-link', 'Search', searchSheet), btn('cm-link', 'Saved', savedSheet), btn('cm-link', 'Events', eventsSheet), btn('cm-link', 'Drafts', draftsSheet));
+    if (S.me.isTeam) tools.append(btn('cm-link', 'Scheduled', scheduledSheet));
     bar.append(chips, row, tools);
     root.append(bar);
     var clip = el('div', 'cm-clip'); clip.id = 'cm-clip'; clip.hidden = true; root.append(clip);
@@ -620,7 +621,9 @@
     S.channels.filter(function (c) { return (!c.team_only || S.me.isTeam) && (c.kind === 'national' || joined.indexOf(c.id) > -1); }).forEach(function (c) {
       var o = el('option', '', c.name); o.value = c.id; ch.append(o);
     });
-    var dr = pre.draft || null, draftId = dr ? dr.id : null;
+    // pre.scheduled: changing a post on the BTGM team's schedule. It fills the form the same way a draft does.
+    var sched = pre.scheduled || null;
+    var dr = pre.draft || sched, draftId = pre.draft ? pre.draft.id : null;
     var want = pre.channel || (dr && dr.channel_id) || '';
     ch.value = want && [].some.call(ch.options, function (o) { return o.value === want; }) ? want : (S.feed.channel !== 'all' && [].some.call(ch.options, function (o) { return o.value === S.feed.channel; }) ? S.feed.channel : 'booked-it');
     var t = el('textarea'); t.placeholder = 'Share a win, a question, a show or a link. Type @ to mention a member.'; t.maxLength = 3000; t.setAttribute('aria-label', 'Your post');
@@ -664,6 +667,27 @@
     }), btn('cm-link', '+ Poll', function () { pollBox.hidden = false; update(); pollIns[0].focus(); }));
     var right = el('div', 'cm-row');
     right.append(btn('cm-ghost', 'Cancel', composerClosed));
+    // Schedule (BTGM team only): pick a day and time in Eastern time; the post goes up by itself.
+    var when = el('input', 'cm-sel'); when.type = 'datetime-local'; when.setAttribute('aria-label', 'Day and time it goes up (Eastern time)');
+    when.value = sched ? sched.when : nextWeekday10();
+    var whenBox = el('div', 'cm-pollform'); whenBox.hidden = !sched;
+    whenBox.append(el('span', 'cm-note', 'Goes up on (Eastern time)'), when, el('span', 'cm-note', 'It posts from your account within 5 minutes of this time, and members get the usual alerts. Find it under Scheduled above the Feed.'));
+    if (!sched) whenBox.append(btn('cm-link', 'Post now instead', function () { whenBox.hidden = true; go.textContent = 'Post'; schedBtn.hidden = false; keep.hidden = false; }));
+    var schedBtn = btn('cm-ghost', 'Schedule', function () { whenBox.hidden = false; go.textContent = 'Schedule post'; schedBtn.hidden = true; keep.hidden = true; when.focus(); });
+    schedBtn.hidden = !S.me.isTeam || !!sched;
+    function schedule() {
+      var poll = pollValue();
+      if (poll && poll.options.length < 2) { say(msg, 'A poll needs at least 2 answers.', false); return; }
+      if (!when.value) { say(msg, 'Pick the day and time it should go up.', false); return; }
+      go.disabled = true;
+      api('/api/community/scheduled', { id: sched ? sched.id : null, channel: ch.value, body: t.btgmBody(), bg: sw.hidden ? null : bg, media: mediaOut(), poll: poll, when: when.value, draft: draftId }).then(function (r) {
+        go.disabled = false;
+        if (!r.ok) { say(msg, r.data.error || 'That didn’t schedule.', false); return; }
+        composerClosed();
+        var c = $('cm-composer'), note = el('p', 'cm-note', 'Scheduled for ' + etWhen(r.data.item.publish_at) + '. ');
+        note.append(btn('cm-link', 'See what’s scheduled', scheduledSheet)); c.append(note);
+      });
+    }
     function mediaOut() { return files.list.map(function (m) { return { path: m.path, type: m.type, name: m.name, w: m.w, h: m.h }; }); }
     var keep = btn('cm-ghost', 'Save draft', function () {
       if (files.busy()) { say(msg, 'Wait for your photos to finish uploading.', false); return; }
@@ -674,9 +698,11 @@
         draftId = r.data.item && r.data.item.id; say(msg, 'Draft saved. Find it under Drafts above the Feed.', true);
       });
     });
-    right.append(keep);
-    var go = btn('cm-btn', 'Post', function () {
+    keep.hidden = !!sched;
+    right.append(keep, schedBtn);
+    var go = btn('cm-btn', sched ? 'Save changes' : 'Post', function () {
       if (files.busy()) { say(msg, 'Wait for your photos to finish uploading.', false); return; }
+      if (!whenBox.hidden) { schedule(); return; }
       var poll = pollValue();
       if (poll && poll.options.length < 2) { say(msg, 'A poll needs at least 2 answers.', false); return; }
       go.disabled = true;
@@ -690,7 +716,7 @@
       });
     });
     right.append(go); row.append(left, right);
-    f.append(ch, t, sw, pollBox, prev, files.node, row, msg, el('p', 'cm-note', 'Video plays by link: paste a YouTube, Instagram or TikTok link.'));
+    f.append(ch, t, sw, pollBox, prev, files.node, whenBox, row, msg, el('p', 'cm-note', 'Video plays by link: paste a YouTube, Instagram or TikTok link.'));
     comp.append(f); update(); t.focus();
   }
   function reshare(p) {
@@ -1527,6 +1553,58 @@
         row.append(a); out.append(row);
       });
     });
+  }
+
+  // ---- scheduled posts (BTGM team only) ----
+  var ET = 'America/New_York';
+  function etWhen(t) { return new Date(t).toLocaleString('en-US', { timeZone: ET, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET'; }
+  // The next weekday at 10 AM Eastern, as the form wants it ("2026-12-18T10:00")
+  function nextWeekday10() {
+    var d = new Date(new Date().toLocaleDateString('en-CA', { timeZone: ET }) + 'T12:00:00Z');
+    do { d.setUTCDate(d.getUTCDate() + 1); } while (d.getUTCDay() === 0 || d.getUTCDay() === 6);
+    return d.toISOString().slice(0, 10) + 'T10:00';
+  }
+  function scheduledSheet() {
+    var s = sheet('Scheduled posts');
+    var out = list0(); s.box.append(el('p', 'cm-note', 'Only the BTGM team sees this. Each post goes up by itself at its time (Eastern), from the account that scheduled it.'), out);
+    function draw() {
+      out.replaceChildren(el('p', 'cm-note', 'Loading...'));
+      api('/api/community/scheduled').then(function (r) {
+        out.replaceChildren();
+        if (!r.ok) { out.append(el('p', 'cm-note', r.data.error || 'The schedule didn’t load.')); return; }
+        var open = r.data.items.filter(function (x) { return x.status !== 'posted'; });
+        var done = r.data.items.filter(function (x) { return x.status === 'posted'; }).reverse();
+        if (!open.length) out.append(el('p', 'cm-note', 'Nothing waiting. Write a post and tap Schedule to add one.'));
+        open.forEach(function (x) { out.append(rowFor(x)); });
+        if (done.length) { out.append(el('h3', '', 'Posted in the last 14 days')); done.forEach(function (x) { out.append(rowFor(x)); }); }
+      });
+    }
+    function rowFor(x) {
+      var row = el('div', 'mb-row');
+      var top = el('div', 'cm-row');
+      top.append(el('span', 'cm-tag' + (x.status === 'failed' ? ' red' : ''), x.status === 'failed' ? 'Didn’t post' : x.status === 'posted' ? 'Posted' : x.status === 'posting' ? 'Going up now' : 'Waiting'));
+      row.append(top);
+      var words = plainText(x.body).trim();
+      row.append(el('b', '', words ? (words.length > 120 ? words.slice(0, 117) + '...' : words) : (x.media.length ? x.media.length + ' photo or file' + (x.media.length === 1 ? '' : 's') : 'Post')));
+      row.append(el('span', 'cm-meta', [etWhen(x.status === 'posted' && x.posted_at ? x.posted_at : x.publish_at), chanName(x.channel_id), x.author ? 'From ' + x.author : '', x.changed_by ? 'Changed by ' + x.changed_by : '', x.poll ? 'Has a poll' : '', x.media.length ? x.media.length + ' attached' : ''].filter(Boolean).join(' · ')));
+      if (x.error) row.append(el('span', 'cm-note', x.error));
+      var a = el('div', 'mb-actions');
+      if (x.status === 'scheduled' || x.status === 'failed') {
+        a.append(btn('ob-btn', 'Edit', function () { s.close(); location.hash = 'feed'; composer({ scheduled: x }); window.scrollTo({ top: $('cm-feed').offsetTop - 10, behavior: 'smooth' }); }));
+        a.append(btn('mb-ghost', 'Post now', function () {
+          if (!confirm('Put this post on the Feed now? Members get the usual alerts.')) return;
+          api('/api/community/scheduled', { post_now: x.id }).then(function (r) { if (!r.ok) { row.append(el('span', 'cm-msg', r.data.error || 'That didn’t post.')); return; } draw(); reloadFeed(); });
+        }));
+        a.append(btn('mb-ghost', 'Delete', function () {
+          if (!confirm('Take this post off the schedule and delete it?')) return;
+          api('/api/community/scheduled', { delete: x.id }).then(function (r) { if (!r.ok) { row.append(el('span', 'cm-msg', r.data.error || 'That didn’t delete.')); return; } draw(); });
+        }));
+      }
+      if (x.status === 'posted' && x.post_id) a.append(btn('mb-ghost', 'See the post', function () { s.close(); location.hash = 'post-' + x.post_id; }));
+      row.append(a);
+      return row;
+    }
+    draw();
   }
 
   // ---- events calendar ----
