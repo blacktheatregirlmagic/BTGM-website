@@ -92,6 +92,8 @@ function drawLive(){var d=S.d,sh=d.show;
 var st=h('div',{class:'gm-row'},[h('span',{text:'Show is '+sh.status+'.'})]);
 if(sh.status!=='closed'){st.appendChild(h('button',{class:'q',on:{click:function(){act({action:'status',status:sh.status==='live'?'setup':'live'});}},text:sh.status==='live'?'Back to setup':'Go live'}));
 st.appendChild(h('button',{on:{click:function(){if(confirm('Close the show and queue Harry\'s clipping and everyone\'s final message?'))act({action:'close'});}},text:'Close the show'}));}
+var rl=location.origin+'/midnight-static/receiver?s='+sh.id;
+st.appendChild(h('span',{class:'ms-note'},['Receiver link for tonight\'s punch cards: ',h('a',{href:rl,target:'_blank',text:rl})]));
 pane.appendChild(card('Show',[st]));
 var ci=h('div',{class:'gm-row'},[h('label',{},['Claim ticket',h('input',{id:'ciT',inputmode:'numeric',class:'gm-big'})]),h('label',{},['Name',h('input',{id:'ciN'})]),h('label',{},['Mobile',h('input',{id:'ciP',type:'tel'})]),
 h('label',{class:'ms-check'},[h('input',{id:'ciC',type:'checkbox'}),' Agreed to the show\'s texts']),
@@ -150,7 +152,10 @@ row.appendChild(h('label',{},['Memory answer counts at (words)',mw]));row.append
 row.appendChild(h('button',{on:{click:function(){var p={};row.querySelectorAll('select[data-w]').forEach(function(x){p[x.getAttribute('data-w')]=x.value||null;});act({action:'settings',pocket:p,santosDelayMin:dl.value,memoryMinWords:mw.value,porterHours:ph.value});}},text:'Save settings'}));
 pane.appendChild(card('Tonight',[g]));pane.appendChild(card('Coat-pocket messages, timing and the porter',[row]));}
 function drawPorter(){var d=S.d;
-if(d.show){var convs=d.porter||[];var list=h('div',{class:'gm-card'},[h('h2',{text:'Porter conversations tonight ('+convs.length+')'})]);
+if(d.show){var tt=h('input',{inputmode:'numeric',class:'gm-big',placeholder:'Ticket'}),tx0=h('input',{placeholder:'What the guest texts',size:'40'});
+var send0=function(){act({action:'porter_try',ticket:tt.value,text:tx0.value}).then(function(ok){if(ok){tx0.value='';}});};tx0.addEventListener('keydown',function(e){if(e.key==='Enter')send0();});
+pane.appendChild(card('Try the porter',[h('p',{class:'ms-note',text:'Text as a checked-in guest would. Nothing is sent to a phone, and any telegram it queues is held. The conversation shows below.'}),h('div',{class:'gm-row'},[tt,tx0,h('button',{on:{click:send0},text:'Send as guest'})])]));
+var convs=d.porter||[];var list=h('div',{class:'gm-card'},[h('h2',{text:'Porter conversations tonight ('+convs.length+')'})]);
 if(!convs.length)list.appendChild(h('p',{class:'ms-note',text:'Nobody has texted the porter yet.'}));
 convs.forEach(function(c){var ds=(d.dossiers||[]).filter(function(x){return x.id===c.dossier_id;})[0];
 var head='#'+c.ticket+'  '+(ds?ds.entity:'no codename yet')+'  step: '+c.step+(c.result?'  result: '+c.result:'')+'  document: '+(c.detail_ok==null?'-':c.detail_ok?'right':'wrong')+'  memory: '+(c.memory_ok==null?'-':c.memory_ok?'counts':'too short');

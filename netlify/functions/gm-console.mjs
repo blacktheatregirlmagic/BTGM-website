@@ -5,7 +5,7 @@ import { json, sameSite, readBody, signedIn } from "./_members.mjs";
 import { textsOn, cleanPhone, maskPhone } from "./_texts.mjs";
 import { WAVES, INFORMANT, CARRIER_RESULTS, COPY, COPY_LABELS, q, loadCopy, logEvent, pathsOf, finalBody,
   onPickup, onInformant, onCarrierResult, onClose, flushGame, PICTURES, pictureUrl } from "./_msgame.mjs";
-import { squash } from "./_porter.mjs";
+import { squash, porterTurn } from "./_porter.mjs";
 
 const uuidOk = (s) => /^[0-9a-f-]{36}$/i.test(String(s || ""));
 const one = async (path) => (await q(path))[0] || null;
@@ -209,6 +209,17 @@ export default async (req) => {
       const row = await patchPatron(p.id, { paths: { ...(p.paths || {}), carrier: true, carrierResult: f.result } });
       await logEvent(show.id, p.id, "carrier_result", { result: f.result, by: "console" }, me.id);
       await onCarrierResult(show, row, copy, f.result);
+      return done(show.id);
+    }
+    // Try the porter from the console, as if the guest had texted. Nothing is sent, and any message it queues
+    // (Santos's telegram) is held so a test never reaches a phone.
+    if (f.action === "porter_try") {
+      const text = String(f.text || "").slice(0, 500);
+      if (!text.trim()) return bad("Type what the guest would text.");
+      await logEvent(show.id, p.id, "text_in", { text, test: true }, me.id);
+      const reply = await porterTurn(show, p, copy, text);
+      await logEvent(show.id, p.id, "text_out", { text: reply || "(no reply)", test: true }, me.id);
+      await q(`/rest/v1/ms_comms?patron_id=eq.${p.id}&status=eq.waiting`, { method: "PATCH", body: { status: "held", error: "from a porter test: release only if you mean it" } });
       return done(show.id);
     }
     if (f.action === "porter_reset") {
