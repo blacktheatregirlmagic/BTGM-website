@@ -6,7 +6,7 @@
 // POST /api/community/scheduled { post_now: id }      put a waiting (or didn't-post) post on the Feed now
 // The post goes up from the team account that scheduled it. See _scheduled.mjs for how it's published.
 import { json, sameSite, readBody, listMembers } from "./_members.mjs";
-import { q, who, clean, isUuid, cleanMedia, signedUrls, mediaPaths, removeFiles, resolveMentions, BGS } from "./_community.mjs";
+import { q, who, clean, isUuid, cleanMedia, signedUrls, mediaPaths, removeFiles, resolveMentions, BGS, MAX_MEDIA } from "./_community.mjs";
 import { notSetUp } from "./_team.mjs";
 import { SETUP_NOTE } from "./_extras.mjs";
 import { TABLE, MAX_QUEUED, MAX_DAYS_AHEAD, easternToIso, isoToEastern, publishOne } from "./_scheduled.mjs";
@@ -113,7 +113,7 @@ export default async (req) => {
       const author = row ? row.member_id : me.id;
       const seen = new Set();
       const media = [...cleanMedia(f.media, author), ...(author === me.id ? [] : cleanMedia(f.media, me.id))]
-        .filter((m) => !seen.has(m.path) && seen.add(m.path)).slice(0, 6);
+        .filter((m) => !seen.has(m.path) && seen.add(m.path)).slice(0, MAX_MEDIA);
       if (!body && !media.length) return json({ error: "Write something, or add a photo or link." }, 400, cookies);
       const now = new Date().toISOString();
       const fields = { channel_id: ch.id, body, bg: BGS.includes(f.bg) ? f.bg : null, media, poll, publish_at: at, status: "scheduled", error: null, updated_by: me.id, updated_at: now };

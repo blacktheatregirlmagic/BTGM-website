@@ -9,6 +9,10 @@
   var VIS_LABEL = { team: 'Only me and the BTGM team', regions: 'Members in my regions', all: 'All members' };
   var REACT = [['applause', '👏', 'Applause'], ['crown', '👑', 'Crown'], ['heart', '❤️', 'Heart']];
   var BGS = ['lavender', 'mint', 'gold', 'night'];
+  var MAX_MEDIA = 20; // photos and files on one post or comment (the server keeps the same limit)
+  var PICK_ALL = 'image/*,video/*,audio/*,application/pdf';
+  function isAV(type) { return /^(video|audio)\//.test(type || ''); }
+  function fileLabel(m) { return /^video/.test(m.type) ? 'Video' : /^audio/.test(m.type) ? 'Audio' : 'PDF'; }
 
   // ---- small helpers -------------------------------------------------------------
   function $(id) { return document.getElementById(id); }
@@ -163,7 +167,7 @@
   }
   function upload(file, profilePhoto) {
     return resize(file).then(function (r) {
-      if (r.blob.size > 10 * 1024 * 1024) throw new Error(file.name + ' is over 10 MB.');
+      if (isAV(r.type) ? r.blob.size > 50 * 1024 * 1024 : r.blob.size > 10 * 1024 * 1024) throw new Error(file.name + ' is over ' + (isAV(r.type) ? '50' : '10') + ' MB.');
       return api('/api/community/upload', { type: r.type, size: r.blob.size, profilePhoto: !!profilePhoto }).then(function (x) {
         if (!x.ok) throw new Error(x.data.error || 'That file did not upload.');
         return fetch(x.data.url, { method: 'PUT', body: r.blob, headers: { 'Content-Type': r.type, 'x-upsert': 'false', apikey: x.data.apikey } }).then(function (up) {
@@ -174,48 +178,94 @@
     });
   }
   // A row of picked files with remove buttons. Returns { node, list, pick(accept), busy() }.
+  // Files keep the order she picked them in, even though they upload side by side.
   function attachments(msg, start) {
-    var list = (start || []).map(function (m) { return { path: m.path, type: m.type, name: m.name, w: m.w, h: m.h, preview: m.url }; }), pending = 0, node = el('div', 'cm-thumbs');
+    var items = (start || []).map(function (m) { return { m: { path: m.path, type: m.type, name: m.name, w: m.w, h: m.h, preview: m.url } }; });
+    var list = [], node = el('div', 'cm-thumbs');
+    function sync() { list.length = 0; items.forEach(function (it) { if (it.m) list.push(it.m); }); }
+    function pending() { return items.filter(function (it) { return !it.m; }).length; }
     function draw() {
-      node.replaceChildren();
-      list.forEach(function (m, i) {
+      sync(); node.replaceChildren();
+      items.forEach(function (it) {
         var t = el('div', 'cm-thumb');
-        if (/^image/.test(m.type)) { var im = el('img'); im.src = m.preview; im.alt = ''; t.append(im); } else t.append(el('span', '', 'PDF\n' + m.name));
-        t.append(btn('', '×', function () { list.splice(i, 1); draw(); }, 'Remove ' + m.name));
+        if (!it.m) { t.textContent = 'Uploading...'; node.append(t); return; }
+        var m = it.m;
+        if (/^image/.test(m.type)) { var im = el('img'); im.src = m.preview; im.alt = ''; t.append(im); }
+        else t.append(el('span', '', fileLabel(m) + '\n' + (m.name || '')));
+        t.append(btn('', '×', function () { items.splice(items.indexOf(it), 1); draw(); }, 'Remove ' + (m.name || 'file')));
         node.append(t);
       });
-      for (var p = 0; p < pending; p++) node.append(el('div', 'cm-thumb', 'Uploading...'));
     }
     function pick(accept) {
-      var inp = el('input'); inp.type = 'file'; inp.accept = accept || 'image/*,application/pdf'; inp.multiple = true;
+      var inp = el('input'); inp.type = 'file'; inp.accept = accept || PICK_ALL; inp.multiple = true;
       inp.addEventListener('change', function () {
-        var files = [].slice.call(inp.files, 0, 6 - list.length);
+        var room = Math.max(0, MAX_MEDIA - items.length), chosen = [].slice.call(inp.files);
+        var files = chosen.slice(0, room);
+        if (chosen.length > files.length) say(msg, 'One post can hold up to ' + MAX_MEDIA + ' photos and files. ' + (files.length ? 'I added the first ' + files.length + '.' : 'Remove one to add another.'), false);
         files.forEach(function (f) {
-          pending++; draw();
-          upload(f).then(function (m) { list.push(m); }).catch(function (e) { say(msg, e.message, false); }).then(function () { pending--; draw(); });
+          var it = { m: null }; items.push(it);
+          upload(f).then(function (m) { it.m = m; }).catch(function (e) { items.splice(items.indexOf(it), 1); say(msg, e.message, false); }).then(draw);
         });
+        draw();
       });
       inp.click();
     }
-    if (list.length) draw();
-    return { node: node, list: list, pick: pick, busy: function () { return pending > 0; }, clear: function () { list.length = 0; draw(); } };
+    if (items.length) draw();
+    return { node: node, list: list, pick: pick, busy: function () { return pending() > 0; }, clear: function () { items.length = 0; draw(); } };
   }
 
   // ---- gallery ------------------------------------------------------------------------
+  // Full-screen photo viewer: swipe on a phone, arrows or the arrow keys on a computer, Esc or × to close.
   function gallery(imgs, start) {
-    var g = el('div', 'cm-gal'), top = el('div', 'cm-gal-top'), count = el('span', '', (start + 1) + ' of ' + imgs.length);
-    var close = function () { g.remove(); document.body.style.overflow = ''; };
-    top.append(count, btn('cm-x', '×', close, 'Close photos'));
+    var idx = Math.max(0, Math.min(start || 0, imgs.length - 1));
+    var g = el('div', 'cm-gal'), top = el('div', 'cm-gal-top'), count = el('span', 'cm-gal-count');
+    g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-label', 'Photos');
     var track = el('div', 'cm-gal-track');
-    imgs.forEach(function (m) { var f = el('figure'), i = el('img'); i.src = m.url; i.alt = m.name || 'Photo'; f.append(i); track.append(f); });
-    track.addEventListener('scroll', function () { count.textContent = (Math.round(track.scrollLeft / track.clientWidth) + 1) + ' of ' + imgs.length; });
-    g.append(top, track); watermark(g); document.body.append(g); document.body.style.overflow = 'hidden';
-    requestAnimationFrame(function () { track.scrollLeft = start * track.clientWidth; });
-    document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc); } });
+    imgs.forEach(function (m, i) {
+      var f = el('figure'), im = el('img');
+      im.alt = m.name || ('Photo ' + (i + 1)); im.decoding = 'async'; im.draggable = false;
+      if (Math.abs(i - idx) > 1) im.loading = 'lazy';
+      im.src = m.url; f.append(im); track.append(f);
+    });
+    var prev = btn('cm-gal-nav prev', '‹', function () { go(idx - 1); }, 'Previous photo');
+    var next = btn('cm-gal-nav next', '›', function () { go(idx + 1); }, 'Next photo');
+    function show() {
+      count.textContent = imgs.length > 1 ? (idx + 1) + ' of ' + imgs.length : '';
+      prev.hidden = imgs.length < 2 || idx === 0; next.hidden = imgs.length < 2 || idx === imgs.length - 1;
+    }
+    function go(i, instant) {
+      idx = Math.max(0, Math.min(i, imgs.length - 1));
+      track.scrollTo({ left: idx * track.clientWidth, behavior: instant ? 'auto' : 'smooth' });
+      show();
+    }
+    var t = 0;
+    track.addEventListener('scroll', function () {
+      clearTimeout(t);
+      t = setTimeout(function () { var i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); if (i !== idx) { idx = i; show(); } }, 60);
+    });
+    function onKey(e) {
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowRight') { e.preventDefault(); go(idx + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); }
+    }
+    function onResize() { go(idx, true); }
+    function close() {
+      g.remove(); document.body.style.overflow = '';
+      document.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize);
+    }
+    var x = btn('cm-x', '×', close, 'Close photos');
+    top.append(count, x);
+    g.append(top, track, prev, next); watermark(g); document.body.append(g); document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKey); window.addEventListener('resize', onResize);
+    show();
+    requestAnimationFrame(function () { go(idx, true); x.focus({ preventScroll: true }); });
+    return { close: close, go: go };
   }
   function mediaBlock(media, onReportFile, mini) {
     var frag = document.createDocumentFragment();
     var imgs = media.filter(function (m) { return /^image/.test(m.type) && m.url; });
+    var vids = media.filter(function (m) { return /^video/.test(m.type); });
+    var auds = media.filter(function (m) { return /^audio/.test(m.type); });
     var docs = media.filter(function (m) { return m.type === 'application/pdf'; });
     if (imgs.length) {
       var n = Math.min(imgs.length, 3), grid = el('div', mini ? 'cm-mini' : 'cm-grid cm-g' + n);
@@ -227,6 +277,27 @@
         grid.append(b);
       });
       frag.append(grid);
+    }
+    vids.forEach(function (v) {
+      var w = el('div', mini ? 'cm-video mini' : 'cm-video');
+      if (v.url) {
+        var vd = el('video'); vd.controls = true; vd.preload = 'metadata'; vd.playsInline = true; vd.setAttribute('playsinline', '');
+        vd.setAttribute('controlsList', 'nodownload'); vd.src = v.url; vd.setAttribute('aria-label', v.name || 'Video');
+        w.append(vd);
+      } else w.append(el('p', 'cm-note', 'This video isn’t available anymore.'));
+      frag.append(w);
+    });
+    if (auds.length) {
+      var abox = el('div', 'cm-files');
+      auds.forEach(function (a) {
+        var row = el('div', 'cm-file cm-audio');
+        var head = el('div', 'cm-audio-head'); head.append(el('span', 'pdf aud', 'Audio'), el('span', 'cm-audio-name', a.name || 'Audio'));
+        if (onReportFile) head.append(btn('cm-link', 'Report file', onReportFile));
+        row.append(head);
+        if (a.url) { var au = el('audio'); au.controls = true; au.preload = 'none'; au.src = a.url; au.setAttribute('controlsList', 'nodownload'); au.setAttribute('aria-label', a.name || 'Audio'); row.append(au); }
+        abox.append(row);
+      });
+      frag.append(abox);
     }
     if (docs.length) {
       var box = el('div', 'cm-files');
@@ -317,7 +388,7 @@
     t.addEventListener('input', function () { t.style.height = 'auto'; t.style.height = Math.min(220, t.scrollHeight + 2) + 'px'; });
     var files = attachments(msg);
     var row = el('div', 'cm-row');
-    var attach = btn('cm-link', '+ Photo or PDF', function () { files.pick(); });
+    var attach = btn('cm-link', '+ Photo, video or file', function () { files.pick(); });
     var send = btn('cm-btn', 'Post', function () {
       if (files.busy()) { say(msg, 'Wait for your files to finish uploading.', false); return; }
       if (!t.value.trim() && !files.list.length) return;
@@ -412,7 +483,7 @@
     var msg = el('p', 'cm-msg'); msg.hidden = true;
     var files = attachments(msg, p.media || []);
     var row = el('div', 'cm-row');
-    if (!p.reshare) row.append(btn('cm-link', '+ Photos', function () { files.pick('image/*'); }), btn('cm-link', '+ PDF', function () { files.pick('application/pdf'); }));
+    if (!p.reshare) row.append(btn('cm-link', '+ Photos or video', function () { files.pick('image/*,video/*'); }), btn('cm-link', '+ Audio or PDF', function () { files.pick('audio/*,application/pdf'); }));
     row.append(el('span', 'cm-spacer'));
     var save = btn('cm-btn', 'Save', function () {
       if (files.busy()) { say(msg, 'Wait for the upload to finish.', false); return; }
@@ -661,7 +732,7 @@
     t.addEventListener('input', update);
     var row = el('div', 'cm-row'); row.style.justifyContent = 'space-between';
     var left = el('div', 'cm-row');
-    left.append(btn('cm-link', '+ Photos', function () { files.pick('image/*'); }), btn('cm-link', '+ PDF', function () { files.pick('application/pdf'); }), btn('cm-link', 'Paste link', function () {
+    left.append(btn('cm-link', '+ Photos or video', function () { files.pick('image/*,video/*'); }), btn('cm-link', '+ Audio or PDF', function () { files.pick('audio/*,application/pdf'); }), btn('cm-link', 'Paste link', function () {
       if (!navigator.clipboard || !navigator.clipboard.readText) { t.focus(); say(msg, 'Long-press in the box and choose Paste.', true); return; }
       navigator.clipboard.readText().then(function (s) { if (s) { t.value = (t.value ? t.value + '\n' : '') + s.trim(); update(); } }).catch(function () { t.focus(); say(msg, 'Long-press in the box and choose Paste.', true); });
     }), btn('cm-link', '+ Poll', function () { pollBox.hidden = false; update(); pollIns[0].focus(); }));

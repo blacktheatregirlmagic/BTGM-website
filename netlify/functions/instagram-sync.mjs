@@ -47,7 +47,7 @@ async function copyImage(url, memberId) {
   if (!/^https:\/\//.test(url || "")) return null;
   const r = await fetch(url);
   const type = (r.headers.get("content-type") || "").split(";")[0].trim();
-  if (!r.ok || !FILE_TYPES[type] || type === "application/pdf") return null;
+  if (!r.ok || !FILE_TYPES[type] || !/^image\//.test(type)) return null;
   const buf = Buffer.from(await r.arrayBuffer());
   if (!buf.length || buf.length > MAX_FILE) return null;
   const path = newPath(memberId, type);

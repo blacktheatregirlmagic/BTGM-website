@@ -17,8 +17,16 @@ export { REGIONS, FIELDS };
 export const REACTIONS = ["applause", "crown", "heart"];
 export const BGS = ["lavender", "mint", "gold", "night"];
 export const BUCKET = "community";
-export const MAX_FILE = 10 * 1024 * 1024;
-export const FILE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "application/pdf": "pdf" };
+export const MAX_FILE = 10 * 1024 * 1024; // photos and PDFs
+export const MAX_AV_FILE = 50 * 1024 * 1024; // videos and audio (Supabase's own per-file ceiling on this plan)
+export const MAX_MEDIA = 20; // photos and files on one post, draft, scheduled post or comment
+export const FILE_TYPES = {
+  "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "application/pdf": "pdf",
+  "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm",
+  "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac", "audio/wav": "wav", "audio/x-wav": "wav",
+};
+export const isAV = (type) => /^(video|audio)\//.test(String(type || ""));
+export const maxFor = (type) => (isAV(type) ? MAX_AV_FILE : MAX_FILE);
 // Postings open to everyone wherever they live
 export const NATIONAL_REGIONS = ["National tour", "Remote"];
 export const THREAD_FILE_DAYS = 7; // files in a posting thread clear 7 days after the audition
@@ -173,7 +181,7 @@ export async function removeFiles(paths) {
 // A member may only attach files she uploaded herself.
 export function cleanMedia(list, memberId) {
   if (!Array.isArray(list)) return [];
-  return list.slice(0, 6).map((x) => ({
+  return list.slice(0, MAX_MEDIA).map((x) => ({
     path: String(x?.path || ""),
     type: String(x?.type || ""),
     name: clean(x?.name, 120),

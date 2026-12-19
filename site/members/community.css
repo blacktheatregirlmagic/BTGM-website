@@ -245,3 +245,24 @@
 .cm-rstate input{flex:1 1 200px}
 .cm-restools{gap:14px;margin-top:4px}
 .cm-restools .cm-link[aria-pressed="true"]{color:#ECBF31}
+/* Photo viewer: the watermark class sets position:relative, which pulled the viewer out of full screen
+   (it opened below the Feed with the page locked). Keep it fixed and above everything. */
+.cm-gal.cm-wm{position:fixed;inset:0;z-index:120}
+.cm-gal-track{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.cm-gal-track figure{height:100%;min-width:100%}
+.cm-gal-track img{-webkit-user-select:none;user-select:none}
+.cm-gal-count{font-variant-numeric:tabular-nums}
+.cm-gal-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:#0009;color:#fff;font-size:30px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.cm-gal-nav.prev{left:10px}.cm-gal-nav.next{right:10px}
+.cm-gal-nav[hidden]{display:none}
+@media (hover:none){.cm-gal-nav{display:none}}
+/* Videos and audio play right in the post */
+.cm-video{background:#000;margin:0 0 10px}
+.cm-video video{display:block;width:100%;max-height:70vh;background:#000}
+.cm-video.mini{border-radius:8px;overflow:hidden;margin:6px 0}
+.cm-audio{flex-direction:column;align-items:stretch}
+.cm-audio-head{display:flex;gap:10px;align-items:center}
+.cm-audio-name{flex:1 1 auto;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-file .pdf.aud{background:#7B5EA7}
+.cm-audio audio{width:100%;height:36px}
+.cm-thumb span{white-space:pre-line;overflow:hidden;word-break:break-word;max-height:100%}
