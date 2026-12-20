@@ -38,6 +38,10 @@ create table if not exists public.table_applications (
   city text not null default '',
   tickets text not null default '',
   ticket_link text,
+  -- screening (Mandi Jo, Dec 20): a link to the script or a summary, and the cast and creative list.
+  -- The panel judges mission fit (centers women of color; treats Black pain with care, never as spectacle).
+  script_url text,
+  cast_list text not null default '',
   about text not null,
   mission text not null,
   team_pay text not null,

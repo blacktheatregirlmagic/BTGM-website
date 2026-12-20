@@ -4,7 +4,7 @@ import { oneLine, isEmail, cleanEmail } from "./_members.mjs";
 import { clean, isUuid } from "./_community.mjs";
 
 export const CRITERIA = [
-  { key: "mission", label: "Mission: centers women and femmes of color in the arts" },
+  { key: "mission", label: "Mission fit: centers women and femmes of color in the arts, and treats Black pain with care, never as spectacle" },
   { key: "leadership", label: "Member leadership: the member drives the work" },
   { key: "readiness", label: "Readiness: date, venue, team and ticketing in place" },
   { key: "fair_pay", label: "Fair treatment of artists: everyone paid or credited as agreed in writing" },
@@ -61,6 +61,8 @@ export function cleanApplication(f, now = Date.now()) {
     city: oneLine(t("city", 120)),
     tickets: oneLine(t("tickets", 200)),
     ticket_link: https(f.ticket_link) || null,
+    script_url: https(f.script_url) || null,
+    cast_list: t("cast_list", 2000),
     about: t("about", 1500),
     mission: t("mission", 1500),
     team_pay: t("team_pay", 1500),
@@ -106,6 +108,8 @@ export function cleanApplication(f, now = Date.now()) {
     if (row.script_stage.length < 10) return [null, "Say where the script is and what a reading would help with."];
     row.starts_on = null; row.ends_on = null; row.ticket_link = null; row.tickets = "";
   }
+  if (!row.script_url) return [null, "Add a link to the script or a summary of the work (starts with https://)."];
+  if (row.cast_list.length < 5) return [null, "Add the cast and creative team list (names and roles; \"TBD\" is fine for open roles)."];
   if (f.ticket_link && track === "production" && !row.ticket_link) return [null, "The ticket link needs to start with https://"];
   const needs = track === "reading"
     ? [["about", "Describe the script"], ["mission", "Say how it centers women and femmes of color"], ["team_pay", "Say how readers would be paid or credited"], ["audience", "Say who you want to hear it"]]
