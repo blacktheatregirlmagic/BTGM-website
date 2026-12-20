@@ -138,3 +138,31 @@ begin
     execute format('grant select, insert, update, delete on public.%I to service_role', t);
   end loop;
 end $$;
+
+-- Nominations (added Dec 20, 2026, at Mandi Jo's ask): a member tells BTGM she's been nominated for an award
+-- with public voting. The team writes a member-first congratulations post with the vote link for BTGM's own
+-- free channels only (no Google ad grant). status: new -> posted | declined. Run this block too if the file ran earlier.
+create table if not exists public.table_nominations (
+  id uuid primary key default gen_random_uuid(),
+  member_id uuid references public.members (id) on delete set null,
+  name text not null,
+  phone text not null default '',
+  contact_email text not null,
+  headshot_url text not null,
+  headshot_ok boolean not null default false,
+  award text not null,
+  category text not null default '',
+  work text not null default '',
+  vote_url text not null,
+  vote_site text not null default '',
+  voting_ends_at timestamptz not null,
+  note text not null default '',
+  status text not null default 'new' check (status in ('new', 'posted', 'declined')),
+  team_note text not null default '',
+  reviewed_by uuid references public.members (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists table_nominations_status_idx on public.table_nominations (status, voting_ends_at);
+alter table public.table_nominations enable row level security;
+revoke all on public.table_nominations from anon, authenticated;
+grant select, insert, update, delete on public.table_nominations to service_role;
