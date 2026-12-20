@@ -70,11 +70,16 @@ legend{font-weight:600;padding:0 6px}
 <p class="msg" id="msg" role="status">Loading&hellip;</p>
 <form class="card" id="form" hidden novalidate>
 <h2>Tell us about it</h2>
+<fieldset>
+<legend>Who's nominated?</legend>
+<label class="check"><input type="radio" name="who" value="me" checked> <span>I am</span></label>
+<label class="check"><input type="radio" name="who" value="other"> <span>Someone else. BTGM checks with her before posting, since it uses her name and headshot.</span></label>
+</fieldset>
 <div class="grid2">
-<label>Your name <small>As it should appear in the post.</small><input name="name" maxlength="200" required></label>
-<label>Email <input type="email" name="contact_email" maxlength="200" required></label>
-<label>Phone (optional) <input name="phone" maxlength="40" inputmode="tel"></label>
-<label>Headshot link <small>Starts with https://</small><input name="headshot_url" maxlength="500" inputmode="url" required></label>
+<label><span data-l="name">Your name</span> <small>As it should appear in the post.</small><input name="name" maxlength="200" required></label>
+<label><span data-l="email">Email</span> <input type="email" name="contact_email" maxlength="200"></label>
+<label><span data-l="phone">Phone (optional)</span> <input name="phone" maxlength="40" inputmode="tel"></label>
+<label><span data-l="shot">Headshot link</span> <small>Starts with https://</small><input name="headshot_url" maxlength="500" inputmode="url"></label>
 <label>Award <small>For example "BroadwayWorld Orlando Awards".</small><input name="award" maxlength="200" required></label>
 <label>Category <input name="category" maxlength="200"></label>
 <label>For which work (optional) <input name="work" maxlength="200"></label>
@@ -82,7 +87,7 @@ legend{font-weight:600;padding:0 6px}
 <label>Voting ends <small>Eastern time.</small><input type="datetime-local" name="voting_ends_at" required></label>
 </div>
 <label>Anything else we should know <textarea name="note" maxlength="600"></textarea></label>
-<label class="check"><input type="checkbox" name="headshot_ok"> <span>BTGM may use my name and headshot in a congratulations post with the voting link.</span></label>
+<label class="check" id="okbox"><input type="checkbox" name="headshot_ok"> <span>BTGM may use my name and headshot in a congratulations post with the voting link.</span></label>
 <div class="row"><button class="btn" type="submit" id="send">Send</button><span id="formmsg" role="status"></span></div>
 </form>
 <section class="card" id="mine-sec" hidden><h2>Your nominations</h2><div id="mine" style="display:flex;flex-direction:column;gap:8px"></div></section>
@@ -107,6 +112,14 @@ function easternIso(v) {
   const utc = new Date(guess.toLocaleString('en-US', { timeZone: 'UTC' }));
   return new Date(guess.getTime() + (utc - et)).toISOString();
 }
+const other = () => $('form').querySelector('input[name=who]:checked').value === 'other';
+function relabel() {
+  const o = other();
+  const L = { name: o ? 'Nominee\u2019s name' : 'Your name', email: o ? 'Nominee\u2019s email, if you have it' : 'Email', phone: o ? 'Nominee\u2019s phone, if you have it' : 'Phone (optional)', shot: o ? 'Her headshot link, if you have it' : 'Headshot link' };
+  $('form').querySelectorAll('[data-l]').forEach((n) => { n.textContent = L[n.dataset.l]; });
+  $('okbox').hidden = o;
+}
+$('form').querySelectorAll('input[name=who]').forEach((r) => r.addEventListener('change', relabel));
 async function load() {
   const res = await fetch('/api/table/nominate', { credentials: 'same-origin' }).catch(() => null);
   if (!res) { $('msg').textContent = "This page didn't load. Check your connection and try again."; return; }
@@ -120,10 +133,17 @@ async function load() {
   $('queue').replaceChildren(...d.queue.map((n) => {
     const c = el('div', '', null); c.style.cssText = 'display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:12px';
     const top = el('div', 'row'); top.append(el('b', '', n.name), el('span', 'pill' + (n.status === 'posted' ? ' gold' : ''), ST[n.status]), el('span', 'sub', 'Voting ends ' + ends(n.voting_ends_at) + ' on ' + n.vote_site));
-    const links = el('div', 'row'); const h = el('a', '', 'Headshot'); h.href = n.headshot_url; h.target = '_blank'; h.rel = 'noopener'; const v = el('a', '', 'Voting page'); v.href = n.vote_url; v.target = '_blank'; v.rel = 'noopener'; links.append(h, v, el('span', 'sub', n.contact_email + (n.phone ? ' \u00b7 ' + n.phone : '')));
+    const links = el('div', 'row'); const h = el('a', '', 'Headshot'); h.href = n.headshot_url || '#'; h.hidden = !n.headshot_url; h.target = '_blank'; h.rel = 'noopener'; const v = el('a', '', 'Voting page'); v.href = n.vote_url; v.target = '_blank'; v.rel = 'noopener'; links.append(h, v, el('span', 'sub', [n.contact_email, n.phone].filter(Boolean).join(' \u00b7 ')));
+    if (n.for_other) {
+      c.append(el('p', n.nominee_ok ? 'ok' : 'err', n.nominee_ok ? 'Sent in by ' + n.submitter_name + '. Her OK is recorded.' : 'Sent in by ' + n.submitter_name + ' (' + n.submitter_email + '). Check with her before posting.'));
+      const g = el('div', 'row'); const hs = el('input'); hs.placeholder = 'Her headshot link (https)'; hs.value = n.headshot_url || ''; hs.style.maxWidth = '360px';
+      const okb = el('button', 'btn ghost', n.nominee_ok ? 'Undo her OK' : 'She said yes'); okb.type = 'button';
+      okb.onclick = async () => { const r = await post({ review: n.id, nominee_ok: !n.nominee_ok, headshot_url: hs.value }); if (r.ok) load(); else alert(r.error); };
+      g.append(hs, okb); c.append(g);
+    }
     const p = el('p', 'post', n.post);
     const copy = el('button', 'btn ghost', 'Copy the post'); copy.type = 'button'; copy.onclick = () => navigator.clipboard.writeText(n.post).then(() => { copy.textContent = 'Copied'; });
-    const done = el('button', 'btn', 'Mark posted'); done.type = 'button'; done.onclick = async () => { const r = await post({ review: n.id, status: 'posted' }); if (r.ok) load(); else alert(r.error); };
+    const done = el('button', 'btn', 'Mark posted'); done.type = 'button'; done.disabled = n.for_other && (!n.nominee_ok || !n.headshot_url); done.onclick = async () => { const r = await post({ review: n.id, status: 'posted' }); if (r.ok) load(); else alert(r.error); };
     const skip = el('button', 'btn ghost', 'Don\u2019t post'); skip.type = 'button'; skip.onclick = async () => { const r = await post({ review: n.id, status: 'declined' }); if (r.ok) load(); else alert(r.error); };
     const row = el('div', 'row'); row.append(copy, done, skip);
     c.append(top, links); if (n.note) c.append(el('p', 'sub', n.note)); c.append(p, row);
@@ -134,15 +154,18 @@ async function load() {
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(e.target));
-  data.headshot_ok = e.target.elements.headshot_ok.checked;
+  data.for_other = other(); delete data.who;
+  data.headshot_ok = !data.for_other && e.target.elements.headshot_ok.checked;
   data.voting_ends_at = easternIso(data.voting_ends_at);
   $('send').disabled = true; $('formmsg').className = ''; $('formmsg').textContent = 'Sending\u2026';
   const r = await post(data);
   $('send').disabled = false;
   if (!r.ok) { $('formmsg').className = 'err'; $('formmsg').textContent = r.error; return; }
-  e.target.reset(); $('formmsg').className = 'ok'; $('formmsg').textContent = 'Sent. Congratulations! The team will post it before voting closes.';
+  const wasOther = data.for_other;
+  e.target.reset(); relabel(); $('formmsg').className = 'ok'; $('formmsg').textContent = wasOther ? 'Sent. Thank you for lifting her up! The team checks with her, then posts it.' : 'Sent. Congratulations! The team will post it before voting closes.';
   load();
 });
+relabel();
 load();
 </script>
 </body>

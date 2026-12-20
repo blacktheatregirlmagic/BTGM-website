@@ -142,13 +142,19 @@ end $$;
 -- Nominations (added Dec 20, 2026, at Mandi Jo's ask): a member tells BTGM she's been nominated for an award
 -- with public voting. The team writes a member-first congratulations post with the vote link for BTGM's own
 -- free channels only (no Google ad grant). status: new -> posted | declined. Run this block too if the file ran earlier.
+-- for_other: a member sent it in for someone else. The post waits until the nominee's OK is recorded (nominee_ok),
+-- since it uses her name and headshot. headshot_url can be empty for these until the nominee sends one.
 create table if not exists public.table_nominations (
   id uuid primary key default gen_random_uuid(),
   member_id uuid references public.members (id) on delete set null,
+  for_other boolean not null default false,
+  submitter_name text not null default '',
+  submitter_email text not null default '',
+  nominee_ok boolean not null default false,
   name text not null,
   phone text not null default '',
-  contact_email text not null,
-  headshot_url text not null,
+  contact_email text not null default '',
+  headshot_url text not null default '',
   headshot_ok boolean not null default false,
   award text not null,
   category text not null default '',
