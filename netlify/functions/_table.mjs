@@ -11,6 +11,8 @@ export const CRITERIA = [
   { key: "reach", label: "Community reach: who it serves, ticket price, accessibility" },
 ];
 export const TRACKS = ["production", "reading"];
+// The member must have a direct creative imprint on the work. Cast or ensemble alone doesn't qualify.
+export const ROLE_KINDS = { writer: "Writer", producer: "Producer or co-producer", director: "Director", music_director: "Music director", stage_manager: "Stage manager", choreographer: "Choreographer", other_creative: "Another creative leadership role" };
 export const READING_FORMATS = ["virtual", "in_person", "either"];
 export const READINGS_PER_CYCLE = 2; // proposed in the guide; the panel keeps to it, the app doesn't enforce it
 export const THEATER_BUDGET_CAP = 250000; // a theater qualifies when a member directs and its yearly budget is under this
@@ -50,6 +52,7 @@ export function cleanApplication(f, now = Date.now()) {
     reading_format: track === "reading" && READING_FORMATS.includes(f.reading_format) ? f.reading_format : "",
     script_stage: track === "reading" ? t("script_stage", 1000) : "",
     title: oneLine(t("title", 140)),
+    role_kind: track === "reading" ? "writer" : (f.role_kind in ROLE_KINDS ? f.role_kind : ""),
     role: oneLine(t("role", 140)),
     leads: t("leads", 1000),
     starts_on: dateOnly(f.starts_on) || null,
@@ -78,7 +81,11 @@ export function cleanApplication(f, now = Date.now()) {
   };
   const label = track === "reading" ? "script" : "production";
   if (row.title.length < 2) return [null, `Add the ${label}'s title.`];
-  if (!row.role) return [null, "Say what your role is on it."];
+  if (track === "reading" && !row.role) row.role = "Writer";
+  if (!row.role_kind) return [null, "Pick your creative role. Being in the cast or ensemble alone doesn't qualify."];
+  if (row.role_kind === "other_creative" && row.role.length < 3) return [null, "Name your creative role (for example, choreographer or lighting designer)."];
+  if (!row.role) row.role = ROLE_KINDS[row.role_kind];
+  if (/^(cast|ensemble|actor|actress|performer|chorus|swing|understudy)\b/i.test(row.role) && row.role_kind === "other_creative") return [null, "Being in the cast or ensemble alone doesn't qualify. The member needs a creative role, such as writer, producer, director, music director or stage manager."];
   if (track === "production") {
     if (!row.starts_on) return [null, "Add the opening date."];
     const start = Date.parse(row.starts_on + "T12:00:00Z");
@@ -90,7 +97,7 @@ export function cleanApplication(f, now = Date.now()) {
       const n = Math.round(Number(String(f.theater_budget || "").replace(/[$,\s]/g, "")));
       if (!Number.isFinite(n) || n <= 0) return [null, "Add the theater's yearly budget."];
       if (n >= THEATER_BUDGET_CAP) return [null, "Theaters qualify when their yearly budget is under $250,000."];
-      if (!/direct/i.test(row.role)) return [null, "For a theater's production, a BTGM member directs it. Put \"Director\" in your role."];
+      if (row.role_kind !== "director") return [null, "For a theater's production, the BTGM member applying directs it. Pick Director as your role."];
       row.theater_budget = n;
     }
     if (row.budget.length < 10) return [null, "Add the show's basic budget: the main costs and where the money comes from."];

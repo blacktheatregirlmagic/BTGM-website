@@ -28,6 +28,8 @@ create table if not exists public.table_applications (
   script_stage text not null default '',
   -- the application (12 questions plus the show page contact)
   title text not null,
+  -- role_kind: the member's creative role. Cast or ensemble alone doesn't qualify (Mandi Jo, Dec 20, 2026).
+  role_kind text not null default '' check (role_kind in ('', 'writer', 'producer', 'director', 'music_director', 'stage_manager', 'choreographer', 'other_creative')),
   role text not null,
   leads text not null default '',
   starts_on date,

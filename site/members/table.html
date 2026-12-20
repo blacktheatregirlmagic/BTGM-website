@@ -85,7 +85,9 @@ legend{font-weight:600;padding:0 6px}
 </fieldset>
 
 <label>1. Title <input name="title" maxlength="140" required></label>
-<label>2. Your role on it <small>Producer, co-producer, writer, director, or another credited role.</small><input name="role" maxlength="140" required></label>
+<label data-track="production">2. Your creative role <small>You need a direct hand in creating the show. Being in the cast or ensemble alone doesn't qualify.</small>
+<select name="role_kind"><option value="">Choose one</option><option value="writer">Writer</option><option value="producer">Producer or co-producer</option><option value="director">Director</option><option value="music_director">Music director</option><option value="stage_manager">Stage manager</option><option value="choreographer">Choreographer</option><option value="other_creative">Another creative leadership role</option></select></label>
+<label>Your credit, in your words <small>For example "Writer and director". Required if you chose another creative role.</small><input name="role" maxlength="140"></label>
 <label>3. Who else leads it, and in what roles <small>BTGM uses this to know who steps out of the review.</small><textarea name="leads" maxlength="1000"></textarea></label>
 
 <div data-track="production" class="grid2">
