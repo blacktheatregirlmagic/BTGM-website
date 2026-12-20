@@ -27,3 +27,6 @@ https://juneteenthorlando.org/yara-williams  https://blacktheatregirlmagic.com/y
 # Short links to the app install page
 /install /app 301
 /get-the-app /app 301
+
+# Build Your Own Table show pages (one page reads the show from its address)
+/shows/:slug  /shows/index.html  200

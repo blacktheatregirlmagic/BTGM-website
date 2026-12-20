@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="/analytics.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/app/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/app/icon-180.png">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="BTGM">
+<title>Show | Black Theatre Girl Magic</title>
+
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Poppins:wght@300;400;600&display=swap">
+<style>
+:root{--bg:#000;--card:#0E0E0E;--line:#3A3A3A;--ink:#EDEAE3;--ink-strong:#FFF;--ink-soft:#C9C2B2;--ink-mute:#8A857A;--gold:#ECBF31;--red:#F0544F;--green:#5DBB6B}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Poppins,"Helvetica Neue",Arial,sans-serif;font-weight:300;font-size:17px;line-height:27px;overflow-wrap:break-word}
+h1,h2,h3,p,ul,ol{margin:0;padding:0;font-weight:inherit}
+ul,ol{padding-left:22px}
+a{color:var(--gold)}a:hover{color:#fff}
+.disp{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;text-transform:uppercase;color:var(--ink-strong)}
+.tag{font-weight:600;font-size:12px;letter-spacing:.25em;color:var(--gold);text-transform:uppercase}
+.head{border-bottom:1px solid #2A2A2A}
+.head-in{max-width:1160px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.head img{height:40px;width:auto;display:block}
+.pill-link{color:#fff;text-decoration:none;font-weight:400;font-size:15px;padding:9px 16px;border:1px solid var(--ink-mute);border-radius:999px;white-space:nowrap}
+.wrap{max-width:900px;margin:0 auto;padding:40px 24px 72px;display:flex;flex-direction:column;gap:32px}
+.hero{display:flex;flex-direction:column;gap:14px}
+.hero h1{font-size:44px;line-height:1.05}.hero h1 em{font-style:normal;color:var(--gold)}
+.lede{font-size:18px;line-height:29px;max-width:720px}
+.heads-up{border-left:4px solid var(--gold);padding:6px 0 6px 16px;font-size:16px;line-height:26px;max-width:760px}
+.card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.card h2,.card h3{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;line-height:1.2;color:#fff;text-transform:uppercase}
+.card h2{font-size:22px}.card h3{font-size:17px}
+.sub{font-size:15px;line-height:23px;color:var(--ink-soft)}
+.msg{font-weight:600}.err{color:var(--red);font-weight:600}.ok{color:var(--green);font-weight:600}
+.btn{background:var(--gold);color:#050505;border:0;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:10px 24px;text-decoration:none;cursor:pointer;display:inline-block}
+.btn.ghost{background:transparent;color:#fff;border:1px solid var(--ink-mute)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px}
+label small{font-weight:300;color:var(--ink-soft);font-size:14px;line-height:20px}
+input,textarea,select{font:inherit;font-weight:300;font-size:16px;background:#111;color:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+textarea{min-height:96px;resize:vertical}
+.check{flex-direction:row;align-items:flex-start;gap:10px;font-weight:300}.check input{width:auto;margin-top:6px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pill{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--ink-mute);border-radius:999px;padding:2px 10px}
+.pill.gold{border-color:var(--gold);color:var(--gold)}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;margin:0}
+legend{font-weight:600;padding:0 6px}
+.poster{width:100%;max-height:480px;object-fit:cover;border:1px solid var(--line)}
+.facts{display:flex;flex-direction:column;gap:4px;font-size:17px}.facts b{color:#fff}
+.credits{white-space:pre-wrap}
+.member{display:flex;gap:20px;align-items:center}.member img{width:140px;height:140px;object-fit:cover;border-radius:50%;border:3px solid var(--gold)}
+.member h1{font-size:40px;line-height:1.05}.mrole{font-size:18px;color:var(--gold);font-weight:600}
+.show-title{font-size:26px;line-height:1.15}
+@media (max-width:600px){.member{flex-direction:column;align-items:flex-start}}
+@media (max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.hero h1{font-size:32px}.wrap{padding:28px 18px 56px}}
+</style>
+</head>
+<body>
+<header class="head"><div class="head-in">
+<a href="/" style="display:flex"><img alt="Black Theatre Girl Magic" src="/assets/btgm-wordmark-white.png"></a>
+<a class="pill-link" href="/programs/build-your-own-table">Build Your Own Table</a>
+</div></header>
+<main class="wrap" id="main">
+<p class="msg" id="msg" role="status">Loading&hellip;</p>
+<article id="show" hidden style="display:flex;flex-direction:column;gap:24px">
+<div class="hero">
+<p class="tag" id="kind">Build Your Own Table &middot; #SupportBlackArtists</p>
+<div class="member" id="member" hidden><img id="headshot" alt=""><div><h1 class="disp" id="mname"></h1><p class="mrole" id="mrole"></p></div></div>
+<h2 class="disp show-title" id="title"></h2>
+<p id="mbio" class="lede" hidden></p>
+<div class="facts"><span id="when"></span><span id="where"></span></div>
+<div class="row" id="cta"></div>
+</div>
+<img class="poster" id="img" alt="" hidden>
+<section class="card" id="about-sec" hidden><h2>About the show</h2><p id="blurb" class="credits"></p></section>
+<section class="card" id="credits-sec" hidden><h2>Cast and creative team</h2><p id="credits" class="credits"></p></section>
+<form class="card" id="contact" hidden novalidate>
+<h2>Contact the show</h2>
+<p class="sub">Your message goes straight to <span id="cname"></span>, who will reply to your email. BTGM doesn't keep your message.</p>
+<div class="grid2">
+<label>Your name <input name="name" maxlength="100" required autocomplete="name"></label>
+<label>Your email <input type="email" name="email" maxlength="200" required autocomplete="email"></label>
+</div>
+<label>Message <textarea name="message" maxlength="2000" required></textarea></label>
+<label style="position:absolute;left:-9999px" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label>
+<div class="row"><button class="btn" type="submit" id="send">Send</button><span id="cmsg" role="status"></span></div>
+</form>
+<p class="sub">Supported by Black Theatre Girl Magic's <a href="/programs/build-your-own-table">Build Your Own Table</a> program. BTGM promotes this show; the production is its own, and BTGM doesn't sell its tickets.</p>
+</article>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const slug = new URLSearchParams(location.search).get('s') || (location.pathname.match(/^\/shows\/([a-z0-9-]+)/) || [])[1] || '';
+const fmt = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' });
+async function load() {
+  const res = await fetch('/api/table/show?s=' + encodeURIComponent(slug)).catch(() => null);
+  const d = res ? await res.json().catch(() => ({})) : {};
+  if (!res || !res.ok) { $('msg').textContent = d.error || "This page didn't load. Check your connection and try again."; return; }
+  const s = d.show;
+  document.title = s.title + ' | Black Theatre Girl Magic';
+  $('msg').hidden = true; $('show').hidden = false;
+  $('kind').textContent = 'Build Your Own Table \u00b7 ' + (s.capstone ? 'Capstone \u00b7 ' : '') + '#SupportBlackArtists' + (s.status === 'archived' ? ' \u00b7 Past show' : '');
+  document.title = (s.featured_name ? s.featured_name + ': ' : '') + s.title + ' | Black Theatre Girl Magic';
+  $('title').textContent = s.title;
+  if (s.featured_name) {
+    $('mname').textContent = s.featured_name;
+    $('mrole').textContent = [s.featured_role, 'BTGM member'].filter(Boolean).join(' \u00b7 ');
+    if (s.headshot_url) { $('headshot').src = s.headshot_url; $('headshot').alt = s.featured_name; } else $('headshot').remove();
+    $('member').hidden = false;
+    $('title').textContent = (s.track === 'reading' ? 'A reading of ' : '') + s.title;
+  }
+  if (s.featured_bio) { $('mbio').textContent = s.featured_bio; $('mbio').hidden = false; }
+  if (s.starts_on) $('when').replaceChildren(el('b', '', 'When: '), document.createTextNode(fmt(s.starts_on) + (s.ends_on && s.ends_on !== s.starts_on ? ' to ' + fmt(s.ends_on) : '')));
+  const place = [s.venue, s.city].filter(Boolean).join(', ');
+  if (place) $('where').replaceChildren(el('b', '', 'Where: '), document.createTextNode(place));
+  if (s.ticket_link) { const a = el('a', 'btn', s.track === 'reading' ? 'Watch or RSVP' : 'Get tickets'); a.href = s.ticket_link; a.rel = 'noopener'; a.target = '_blank'; $('cta').append(a); }
+  if (s.image_url) { $('img').src = s.image_url; $('img').alt = s.title; $('img').hidden = false; }
+  if (s.blurb) { $('blurb').textContent = s.blurb; $('about-sec').hidden = false; }
+  if (s.credits) { $('credits').textContent = s.credits; $('credits-sec').hidden = false; }
+  if (s.status === 'live') { $('cname').textContent = s.contact_name || 'the show\u2019s contact'; $('contact').hidden = false; }
+}
+$('contact').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target)); data.s = slug;
+  $('send').disabled = true; $('cmsg').className = ''; $('cmsg').textContent = 'Sending\u2026';
+  const res = await fetch('/api/table/show', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).catch(() => null);
+  const d = res ? await res.json().catch(() => ({})) : {};
+  $('send').disabled = false;
+  if (!res || !res.ok) { $('cmsg').className = 'err'; $('cmsg').textContent = d.error || 'That didn\u2019t go through. Please try again.'; return; }
+  e.target.reset(); $('cmsg').className = 'ok'; $('cmsg').textContent = 'Sent. They\u2019ll reply to your email.';
+});
+load();
+</script>
+</body>
+</html>

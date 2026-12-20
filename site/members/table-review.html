@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="/analytics.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/app/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/app/icon-180.png">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="BTGM">
+<title>Build Your Own Table: Review | Black Theatre Girl Magic</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Poppins:wght@300;400;600&display=swap">
+<style>
+:root{--bg:#000;--card:#0E0E0E;--line:#3A3A3A;--ink:#EDEAE3;--ink-strong:#FFF;--ink-soft:#C9C2B2;--ink-mute:#8A857A;--gold:#ECBF31;--red:#F0544F;--green:#5DBB6B}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Poppins,"Helvetica Neue",Arial,sans-serif;font-weight:300;font-size:17px;line-height:27px;overflow-wrap:break-word}
+h1,h2,h3,p,ul,ol{margin:0;padding:0;font-weight:inherit}
+ul,ol{padding-left:22px}
+a{color:var(--gold)}a:hover{color:#fff}
+.disp{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;text-transform:uppercase;color:var(--ink-strong)}
+.tag{font-weight:600;font-size:12px;letter-spacing:.25em;color:var(--gold);text-transform:uppercase}
+.head{border-bottom:1px solid #2A2A2A}
+.head-in{max-width:1160px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.head img{height:40px;width:auto;display:block}
+.pill-link{color:#fff;text-decoration:none;font-weight:400;font-size:15px;padding:9px 16px;border:1px solid var(--ink-mute);border-radius:999px;white-space:nowrap}
+.wrap{max-width:900px;margin:0 auto;padding:40px 24px 72px;display:flex;flex-direction:column;gap:32px}
+.hero{display:flex;flex-direction:column;gap:14px}
+.hero h1{font-size:44px;line-height:1.05}.hero h1 em{font-style:normal;color:var(--gold)}
+.lede{font-size:18px;line-height:29px;max-width:720px}
+.heads-up{border-left:4px solid var(--gold);padding:6px 0 6px 16px;font-size:16px;line-height:26px;max-width:760px}
+.card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.card h2,.card h3{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;line-height:1.2;color:#fff;text-transform:uppercase}
+.card h2{font-size:22px}.card h3{font-size:17px}
+.sub{font-size:15px;line-height:23px;color:var(--ink-soft)}
+.msg{font-weight:600}.err{color:var(--red);font-weight:600}.ok{color:var(--green);font-weight:600}
+.btn{background:var(--gold);color:#050505;border:0;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:10px 24px;text-decoration:none;cursor:pointer;display:inline-block}
+.btn.ghost{background:transparent;color:#fff;border:1px solid var(--ink-mute)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px}
+label small{font-weight:300;color:var(--ink-soft);font-size:14px;line-height:20px}
+input,textarea,select{font:inherit;font-weight:300;font-size:16px;background:#111;color:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+textarea{min-height:96px;resize:vertical}
+.check{flex-direction:row;align-items:flex-start;gap:10px;font-weight:300}.check input{width:auto;margin-top:6px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pill{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--ink-mute);border-radius:999px;padding:2px 10px}
+.pill.gold{border-color:var(--gold);color:var(--gold)}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;margin:0}
+legend{font-weight:600;padding:0 6px}
+details{border-top:1px solid var(--line);padding-top:8px}summary{cursor:pointer;font-weight:600}
+dl{display:grid;grid-template-columns:200px 1fr;gap:6px 14px;margin:10px 0 0}dt{color:var(--ink-soft);font-size:14px}dd{margin:0;white-space:pre-wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:#1b1b1b;border:1px solid var(--line);border-radius:999px;padding:2px 6px 2px 12px;font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.chip button{background:none;border:0;color:var(--ink-soft);cursor:pointer;font-size:16px}
+.results{display:flex;flex-direction:column;gap:4px}.results button{text-align:left;background:#111;border:1px solid var(--line);color:#fff;border-radius:6px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+@media (max-width:760px){dl{grid-template-columns:1fr}}
+@media (max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.hero h1{font-size:32px}.wrap{padding:28px 18px 56px}}
+</style>
+</head>
+<body>
+<header class="head"><div class="head-in">
+<a href="/" style="display:flex"><img alt="Black Theatre Girl Magic" src="/assets/btgm-wordmark-white.png"></a>
+<a class="pill-link" href="/members/home">&larr; Member space</a>
+</div></header>
+<main class="wrap" id="main">
+<div class="hero">
+<p class="tag">BTGM team and panel</p>
+<h1 class="disp">Build Your Own Table <em>Review</em></h1>
+<p class="heads-up">Three directors with no tie to a show score it. Anyone tied to a show steps out, and the Executive Director never names a panel or scores. Scores stay private until the third vote is in; the decision is the majority of the three.</p>
+<p class="sub" id="caps"></p>
+<p class="row" id="tools" hidden><a class="btn ghost" href="/api/table/review?csv=awards">Download award records (CSV)</a></p>
+</div>
+<p class="msg" id="msg" role="status">Loading&hellip;</p>
+<div id="list" style="display:flex;flex-direction:column;gap:18px"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const STATUS = { submitted: 'Waiting for a panel', in_review: 'With the panel', awarded: 'Awarded', declined: 'Declined', withdrawn: 'Withdrawn' };
+const FIELDS = [['featured_name', 'Member(s) at the center'], ['featured_role', 'Their role'], ['featured_bio', 'Bio'], ['headshot_url', 'Headshot link'], ['headshot_ok', 'OK to use name and headshot'], ['role', 'Applicant\u2019s role'], ['leads', 'Others leading it'], ['theater', 'Theater (member directs)'], ['theater_budget', 'Theater yearly budget ($)'], ['festival', 'Fringe festival'], ['budget', 'Basic budget'], ['reading_format', 'Reading format'], ['script_stage', 'Script and what a reading helps'], ['tickets', 'Tickets'], ['ticket_link', 'Ticket link'], ['about', 'About'], ['mission', 'Mission'], ['team_pay', 'Pay and credit'], ['audience', 'Audience'], ['confirmed', 'Confirmed now'], ['ads_plan', 'Ad plan'], ['ties', 'Ties to BTGM directors or staff'], ['contact_name', 'Page contact'], ['contact_email', 'Page contact email']];
+let D = null;
+const fmt = (d) => d ? new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+async function api(body) {
+  const res = await fetch('/api/table/review', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+  if (!res) return { ok: false, error: 'Check your connection and try again.' };
+  const d = await res.json().catch(() => ({}));
+  return res.ok ? { ok: true, ...d } : { ok: false, error: d.error || 'That didn\u2019t go through.' };
+}
+async function act(body, note) {
+  const r = await api(body);
+  if (!r.ok) { alert(r.error); return r; }
+  if (note) note.textContent = 'Saved.';
+  await load();
+  return r;
+}
+
+// A member picker: search by name or email, keep up to `max` picks
+function picker(start, max, label) {
+  const picks = new Map(start.map((p) => [p.id, p.name]));
+  const wrap = el('div', '', null); wrap.style.cssText = 'display:flex;flex-direction:column;gap:8px';
+  const chips = el('div', 'chips'); const input = el('input'); input.placeholder = label; const results = el('div', 'results');
+  const draw = () => { chips.replaceChildren(...[...picks].map(([id, name]) => { const c = el('span', 'chip', name); const x = el('button', '', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + name); x.onclick = () => { picks.delete(id); draw(); }; c.append(x); return c; })); };
+  let t = null;
+  input.oninput = () => { clearTimeout(t); t = setTimeout(async () => {
+    const v = input.value.trim(); results.replaceChildren(); if (v.length < 2) return;
+    const res = await fetch('/api/table/review?find=' + encodeURIComponent(v), { credentials: 'same-origin' }).catch(() => null);
+    const d = res && res.ok ? await res.json() : { items: [] };
+    for (const m of d.items) { const b = el('button', '', (m.name || 'Member') + ' \u00b7 ' + m.email); b.type = 'button'; b.onclick = () => { if (picks.size < max) picks.set(m.id, m.name || m.email); input.value = ''; results.replaceChildren(); draw(); }; results.append(b); }
+  }, 250); };
+  draw(); wrap.append(chips, input, results);
+  return { node: wrap, ids: () => [...picks.keys()] };
+}
+
+function scoreForm(a) {
+  const f = el('form', '', null); f.style.cssText = 'display:flex;flex-direction:column;gap:10px';
+  f.append(el('h3', '', a.my_score ? 'Your score (you can change it until the third vote)' : 'Score this application'));
+  for (const c of D.criteria) {
+    const l = el('label', '', c.label); const s = el('select'); s.name = c.key;
+    s.append(new Option('Choose 1 to 5', ''), ...[1, 2, 3, 4, 5].map((n) => new Option(String(n), String(n))));
+    if (a.my_score) s.value = String(a.my_score[c.key]);
+    l.append(s); f.append(l);
+  }
+  const v = el('label', '', 'Your vote'); const vs = el('select'); vs.name = 'vote';
+  vs.append(new Option('Choose', ''), new Option('Award', 'award'), new Option('Decline', 'decline'));
+  if (a.my_score) vs.value = a.my_score.vote; v.append(vs); f.append(v);
+  const nl = el('label', '', 'Note for the record (optional)'); const ta = el('textarea'); ta.name = 'note'; ta.value = a.my_score?.note || ''; nl.append(ta); f.append(nl);
+  const b = el('button', 'btn', 'Save my score'); b.type = 'submit'; const m = el('span', '', ''); const r = el('div', 'row'); r.append(b, m); f.append(r);
+  f.onsubmit = async (e) => { e.preventDefault(); const data = Object.fromEntries(new FormData(f)); for (const c of D.criteria) data[c.key] = Number(data[c.key]); data.score = a.id; await act(data, m); };
+  return f;
+}
+
+function teamTools(a) {
+  const box = el('div', '', null); box.style.cssText = 'display:flex;flex-direction:column;gap:14px';
+  const open = ['submitted', 'in_review'].includes(a.status) && a.votes_in === 0;
+  if (open && (!a.i_step_out || D.owner)) {
+    const fs = el('fieldset'); fs.append(el('legend', '', 'Who steps out'), el('p', 'sub', 'Anyone named on the application, family, business partners, cast or crew with a BTGM role.'));
+    const p = picker(a.recused, 30, 'Find a member by name or email'); const b = el('button', 'btn ghost', 'Save who steps out'); b.type = 'button'; const m = el('span', '', '');
+    b.onclick = () => act({ recused: a.id, ids: p.ids() }, m); const r = el('div', 'row'); r.append(b, m); fs.append(p.node, r); box.append(fs);
+  }
+  if (open && !D.owner && !a.i_step_out) {
+    const fs = el('fieldset'); fs.append(el('legend', '', 'Panel (named by the board chair)'), el('p', 'sub', `Pick ${D.panelSize} directors with no tie to this show. It can't change once scoring starts.`));
+    const p = picker(a.panel, D.panelSize, 'Find a director by name or email'); const b = el('button', 'btn', 'Save the panel'); b.type = 'button'; const m = el('span', '', '');
+    b.onclick = () => act({ panel: a.id, ids: p.ids() }, m); const r = el('div', 'row'); r.append(b, m); fs.append(p.node, r); box.append(fs);
+  }
+  if (a.status === 'awarded') {
+    if (a.track === 'production' && !D.owner && !a.i_step_out) {
+      const fs = el('fieldset'); fs.append(el('legend', '', 'Capstone (board vote only)'));
+      const c = el('label', 'check', null); const cb = el('input'); cb.type = 'checkbox'; cb.checked = a.capstone; c.append(cb, el('span', '', 'The board voted to make this a capstone show'));
+      const dl = el('label', '', 'Date of the board vote'); const di = el('input'); di.type = 'date'; di.value = a.capstone_vote_on || ''; dl.append(di);
+      const b = el('button', 'btn ghost', 'Save'); b.type = 'button'; const m = el('span', '', ''); b.onclick = () => act({ capstone: a.id, on: cb.checked, vote_on: di.value }, m);
+      const r = el('div', 'row'); r.append(b, m); fs.append(c, dl, r); box.append(fs);
+    }
+    const fs = el('fieldset'); fs.append(el('legend', '', 'Award record'));
+    const g = el('div', 'grid2');
+    const ad = el('label', '', 'Google ad grant spend ($)'); const adi = el('input'); adi.type = 'number'; adi.min = '0'; adi.step = '0.01'; adi.value = (a.ad_spend_cents / 100).toFixed(2); ad.append(adi);
+    const ik = el('label', '', 'Value of page and promotion ($)'); const iki = el('input'); iki.type = 'number'; iki.min = '0'; iki.step = '0.01'; iki.value = (a.inkind_value_cents / 100).toFixed(2); ik.append(iki);
+    g.append(ad, ik);
+    const nl = el('label', '', 'Team note'); const nt = el('textarea'); nt.value = a.team_note || ''; nl.append(nt);
+    const b = el('button', 'btn ghost', 'Save'); b.type = 'button'; const m = el('span', '', ''); b.onclick = () => act({ money: a.id, ad_spend: adi.value, inkind: iki.value, team_note: nt.value }, m);
+    const r = el('div', 'row'); r.append(b, m); fs.append(g, nl, r); box.append(fs);
+    box.append(showTools(a));
+  }
+  return box;
+}
+
+function showTools(a) {
+  const fs = el('fieldset'); fs.append(el('legend', '', 'Show page'));
+  if (!a.show) {
+    const b = el('button', 'btn', 'Make the show page'); b.type = 'button'; const m = el('span', '', '');
+    b.onclick = () => act({ publish: a.id }, m); const r = el('div', 'row'); r.append(b, m); fs.append(r); return fs;
+  }
+  const s = a.show; const link = el('a', '', '/shows/' + s.slug); link.href = '/shows/' + s.slug; link.target = '_blank'; fs.append(link);
+  const fields = [['featured_name', 'Member(s) at the center', 'input'], ['featured_role', 'Their role', 'input'], ['featured_bio', 'Bio', 'textarea'], ['headshot_url', 'Headshot link (https)', 'input'], ['contact_name', 'Contact name', 'input'], ['contact_email', 'Contact email (never shown)', 'input'], ['cc_email', 'Send a copy to (optional)', 'input'], ['ticket_link', 'Ticket link', 'input'], ['image_url', 'Image link (https)', 'input'], ['blurb', 'About the show', 'textarea'], ['credits', 'Cast and credits', 'textarea']];
+  const vals = {};
+  for (const [k, label, tag] of fields) { const l = el('label', '', label); const i = el(tag); i.value = s[k] || ''; vals[k] = i; l.append(i); fs.append(l); }
+  const sl = el('label', '', 'Status'); const ss = el('select'); ss.append(new Option('Live, contact form on', 'live'), new Option('Archived, credits only', 'archived'), new Option('Hidden', 'hidden')); ss.value = s.status; sl.append(ss); fs.append(sl);
+  const b = el('button', 'btn ghost', 'Save the page'); b.type = 'button'; const m = el('span', '', '');
+  b.onclick = () => { const body = { show: s.slug, status: ss.value }; for (const k in vals) body[k] = vals[k].value; act(body, m); };
+  const r = el('div', 'row'); r.append(b, m); fs.append(r);
+  if (s.promo) {
+    const det = el('details'); det.append(el('summary', '', 'Promotion copy (member first)'));
+    const p = s.promo; const dl = el('dl');
+    dl.append(el('dt', '', 'Social post'), el('dd', '', p.social), el('dt', '', 'Email subject'), el('dd', '', p.email_subject), el('dt', '', 'Ad headlines (30 max)'), el('dd', '', p.headlines.join('\n')), el('dt', '', 'Ad descriptions (90 max)'), el('dd', '', p.descriptions.join('\n')));
+    det.append(dl); fs.append(det);
+  }
+  return fs;
+}
+
+function card(a) {
+  const c = el('article', 'card');
+  const top = el('div', 'row'); top.append(el('h2', '', a.title), el('span', 'pill' + (a.status === 'awarded' ? ' gold' : ''), STATUS[a.status] || a.status), el('span', 'pill', a.track === 'reading' ? 'Reading' : 'Production'));
+  if (a.capstone) top.append(el('span', 'pill gold', 'Capstone'));
+  if (a.nominate_capstone && !a.capstone) top.append(el('span', 'pill', 'Capstone nominee'));
+  c.append(top);
+  const where = [a.applicant ? 'From ' + a.applicant.name : '', a.starts_on ? fmt(a.starts_on) + (a.ends_on && a.ends_on !== a.starts_on ? ' to ' + fmt(a.ends_on) : '') : '', [a.venue, a.city].filter(Boolean).join(', ')].filter(Boolean).join(' \u00b7 ');
+  c.append(el('p', 'sub', where));
+  if (a.i_step_out) c.append(el('p', 'err', 'You\u2019re tied to this application, so you step out of the review.'));
+  c.append(el('p', 'sub', 'Steps out: ' + (a.recused.map((r) => r.name).join(', ') || 'nobody named yet')));
+  c.append(el('p', 'sub', 'Panel: ' + (a.panel.map((p) => p.name + (p.voted ? ' (voted)' : '')).join(', ') || 'not named yet') + ` \u00b7 ${a.votes_in} of ${D.panelSize} votes in`));
+  const det = el('details'); det.append(el('summary', '', 'Read the application'));
+  const dl = el('dl'); for (const [k, label] of FIELDS) { if (!a[k]) continue; dl.append(el('dt', '', label), el('dd', '', String(a[k]))); } det.append(dl); c.append(det);
+  if (a.totals) {
+    const t = el('table'); const hr = el('tr'); ['Panelist', ...D.criteria.map((x) => x.key.replace('_', ' ')), 'Vote'].forEach((h) => hr.append(el('th', '', h))); t.append(hr);
+    for (const s of a.scores) { const tr = el('tr'); [s.name, ...D.criteria.map((x) => s[x.key]), s.vote].forEach((v) => tr.append(el('td', '', String(v)))); t.append(tr); }
+    c.append(el('h3', '', `Scores: ${a.totals.all} of ${15 * D.panelSize}`), t);
+  }
+  if (a.i_score && a.status === 'in_review') c.append(scoreForm(a));
+  if (D.team) c.append(teamTools(a));
+  return c;
+}
+
+async function load() {
+  const res = await fetch('/api/table/review', { credentials: 'same-origin' }).catch(() => null);
+  if (!res) { $('msg').textContent = "This page didn't load. Check your connection and try again."; return; }
+  if (res.status === 401) { $('msg').replaceChildren(Object.assign(el('a', '', 'Sign in'), { href: '/members' }), document.createTextNode(' to review applications.')); return; }
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) { $('msg').textContent = d.error || 'Reviews aren\u2019t available right now.'; return; }
+  D = d;
+  $('tools').hidden = !d.team;
+  $('caps').textContent = `Capstone shows in ${d.capstones.year}: ${d.capstones.used} of ${d.capstones.limit}. At least one a year goes to a show the Executive Director isn't part of.`;
+  $('msg').textContent = d.items.length ? '' : (d.team ? 'No applications yet.' : 'You\u2019re not on a panel right now.');
+  $('list').replaceChildren(...d.items.map(card));
+}
+load();
+</script>
+</body>
+</html>
