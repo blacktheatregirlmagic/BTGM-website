@@ -1,6 +1,6 @@
 // POST /api/member/join  { name, email, social, note, fbGroup, fbName }
 // A request to join from someone who isn't on the list. It waits for the BTGM team.
-// A social media handle is required (the account can be private). From Jan 1 through
+// A social media handle is required (the account can be private). From Dec 21, 2026 through
 // Mar 31, 2027 she can also say she was in the BTGM Facebook group (the founding lane).
 import {
   json, configured, sameSite, readBody, cleanEmail, oneLine, isEmail, findMember, addMember, foundingLaneOpen, sendEmail,

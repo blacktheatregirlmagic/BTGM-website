@@ -1036,7 +1036,7 @@
     box.hidden = false;
     var doneN = b.phases.filter(function (p) { return p.done; }).length;
     var head = el('div', 'cm-row'); head.style.justifyContent = 'space-between';
-    head.append(el('h2', 'mb-h2', 'Beta tester program'), el('span', 'cm-meta', doneN + ' of 3 done'));
+    head.append(el('h2', 'mb-h2', 'Beta tester program'), el('span', 'cm-meta', b.closed ? 'Closed Dec 20 · ' + doneN + ' of 3 done' : doneN + ' of 3 done'));
     box.append(head);
     var bar = el('ol', 'cm-beta-bar'); bar.setAttribute('aria-label', 'Your beta progress: ' + doneN + ' of 3 phases done');
     b.phases.forEach(function (p, i) {
@@ -1059,10 +1059,11 @@
       var ul = el('ul', 'cm-beta-steps');
       p.steps.forEach(function (st) { var li = el('li', st.done ? 'ok' : ''); li.append(el('span', 'tick', st.done ? '✓' : ''), el('span', '', st.label)); ul.append(li); });
       d.append(ul);
-      if (p.n === 1 && !p.done) { var a = el('a', '', 'How to add BTGM to your home screen'); a.href = '/app'; d.append(a); }
-      if (p.n === 3 && !p.steps[2].done) { var f = el('a', '', 'Open the beta feedback form'); f.href = '/beta-feedback'; d.append(f); }
+      if (p.n === 1 && !p.done && !b.closed) { var a = el('a', '', 'How to add BTGM to your home screen'); a.href = '/app'; d.append(a); }
+      if (p.n === 3 && !p.steps[2].done && !b.closed) { var f = el('a', '', 'Open the beta feedback form'); f.href = '/beta-feedback'; d.append(f); }
       box.append(d);
     });
+    if (b.closed && !b.done) { box.append(el('p', 'cm-note', 'The beta closed on December 20. Thank you for testing! The badges you earned stay on your profile.')); return; }
     var sl = el('label', 'cm-row'), sc = el('input'); sc.type = 'checkbox'; sc.checked = !!b.shoutout; sc.style.accentColor = '#ECBF31';
     sl.append(sc, document.createTextNode('Yes, thank me by name in the Feb 1 launch post when I finish'));
     var smsg = el('p', 'cm-msg'); smsg.hidden = true;
@@ -1070,7 +1071,7 @@
       sc.disabled = true;
       api('/api/member/beta', { shoutout: sc.checked }).then(function (r) { sc.disabled = false; if (r.ok) { S.beta.shoutout = sc.checked; say(smsg, sc.checked ? 'Saved. We’ll thank you by name.' : 'Saved. No shout-out.', true); } else { sc.checked = !sc.checked; say(smsg, r.data.error || 'That did not save.', false); } });
     });
-    box.append(sl, smsg, el('p', 'cm-note', 'The app checks each step on its own as you go. Badges show on your profile and stay there.'));
+    box.append(sl, smsg, el('p', 'cm-note', b.closed ? 'The beta closed on December 20. Your badges show on your profile and stay there.' : 'The app checks each step on its own as you go. Badges show on your profile and stay there.'));
   }
 
   function buildProfile() {

@@ -19,9 +19,9 @@ export const inviteLimit = (m) => (m && m.founding_leader ? INVITES_PER_LEADER :
 // The label shown on her account: Founding Leader, Founding Member, or none
 export const memberLabel = (m) => (m.founding_leader ? "Founding Leader" : m.source === "founding" ? "Founding Member" : "");
 
-// Founding members can claim their place from Jan 1 through Mar 31, 2027 (Eastern time)
+// Founding members can claim their place from Dec 21, 2026 (the members' soft launch) through Mar 31, 2027 (Eastern time)
 export function foundingLaneOpen(now = new Date()) {
-  return now >= new Date("2027-01-01T05:00:00Z") && now < new Date("2027-04-01T04:00:00Z");
+  return now >= new Date("2026-12-21T05:00:00Z") && now < new Date("2027-04-01T04:00:00Z");
 }
 export const WAIT_HOURS = 48;
 const AT = "btgm_at";

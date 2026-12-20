@@ -16,6 +16,13 @@
 import { sb, listMembers, updateMember, BETA_EXTRA_INVITES as EXTRA_INVITES } from "./_members.mjs";
 
 export const GIFT_CARDS = 10;
+// The beta closed at the end of Sunday, Dec 20, 2026, Eastern time (members' soft launch Dec 21).
+// After that nothing new is counted: no new phases, badges or finish places. What testers earned stays,
+// and finishers can still change their shout-out choice.
+export const BETA_ENDS = "2026-12-21T05:00:00Z";
+export const betaOpen = (now = new Date()) => now < new Date(BETA_ENDS);
+const beforeEnd = (t) => !!t && new Date(t) < new Date(BETA_ENDS);
+const startedBeta = (m) => { const b = (m && m.beta) || {}; return !!(b.p1 || b.p2 || b.p3 || b.installed_at || b.feedback_at); };
 // The BTGM Team account takes no part: no badges, no progress bar, not on the list.
 export const BETA_EXCLUDED = ["admin@blacktheatregirlmagic.com"];
 export const betaExcluded = (m) => !m || BETA_EXCLUDED.includes(String(m.email || "").toLowerCase());
@@ -69,13 +76,21 @@ export async function checkBeta(m, extra = {}) {
   if (betaExcluded(m) || m.status !== "approved") return m.beta || {};
   const old = m.beta || {};
   const b = { ...old };
-  for (const [k, v] of Object.entries(extra)) if (v !== undefined && (k === "shoutout" || !b[k])) b[k] = v;
+  const open = betaOpen();
+  for (const [k, v] of Object.entries(extra)) {
+    if (v === undefined) continue;
+    if (k === "shoutout") { if (open || b.done) b[k] = v; }
+    else if (open && !b[k]) b[k] = v;
+  }
   const now = new Date().toISOString();
-  if (!b.p1 && b.installed_at) b.p1 = iso(b.installed_at);
-  if (!b.p2 && Object.values(profileSteps(m.profile)).every(Boolean)) b.p2 = now;
-  if (!b.p3) {
+  if (!b.p1 && b.installed_at && beforeEnd(b.installed_at)) b.p1 = iso(b.installed_at);
+  if (open && !b.p2 && Object.values(profileSteps(m.profile)).every(Boolean)) b.p2 = now;
+  if (!b.p3 && (open || startedBeta({ beta: b }))) {
     const s = await socialSteps({ ...m, beta: b });
-    if (s.post && s.answer && s.feedback) b.p3 = latest(s.post, s.answer, s.feedback);
+    if (s.post && s.answer && s.feedback) {
+      const t = latest(s.post, s.answer, s.feedback);
+      if (open || beforeEnd(t)) b.p3 = t;
+    }
   }
   if (!b.done && b.p1 && b.p2 && b.p3) b.done = latest(b.p1, b.p2, b.p3);
   if (JSON.stringify(b) !== JSON.stringify(old)) {
@@ -88,6 +103,8 @@ export async function checkBeta(m, extra = {}) {
 // Her progress, for the bar on Profile
 export async function progressFor(m) {
   if (betaExcluded(m)) return { excluded: true };
+  // After the beta, only members who took part still see their card
+  if (!betaOpen() && !startedBeta(m)) return { excluded: true, closed: true };
   const b = m.beta || {};
   const pr = profileSteps(m.profile);
   const s = b.p3 ? { post: true, answer: true, feedback: true } : await socialSteps(m);
@@ -98,6 +115,7 @@ export async function progressFor(m) {
   }
   return {
     excluded: false,
+    closed: !betaOpen(),
     phases: [
       { n: 1, title: "Get in", reward: "Beta Tester badge", done: !!b.p1, at: b.p1 || null,
         steps: [{ label: "Open BTGM from the icon on your home screen", done: !!b.installed_at }, { label: "Sign in", done: true }] },
@@ -126,7 +144,8 @@ export async function progressFor(m) {
 // The team's list: everyone who finished, in finish order, and who is part way.
 export async function teamList() {
   const rows = await listMembers(`status=eq.approved&select=*&limit=5000`);
-  const testers = rows.filter((m) => !betaExcluded(m));
+  // After the beta, the list keeps only members who took part, not everyone who has joined since
+  const testers = rows.filter((m) => !betaExcluded(m) && (betaOpen() || startedBeta(m) || /beta tester/i.test(m.note || "")));
   // Re-check anyone part way, so a post or answer she just made counts without her reopening the app
   const open = testers.filter((m) => m.beta?.p1 && !m.beta?.done).slice(0, 300);
   for (let i = 0; i < open.length; i += 10) {

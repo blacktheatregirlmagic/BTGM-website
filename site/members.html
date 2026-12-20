@@ -232,9 +232,9 @@ function wire(formId, msgId, path, done, onOk) {
 wire('join', 'join-msg', '/api/member/join', 'Thank you. Your request is with the BTGM team. A person will read it within 48 hours. Keep an eye on your email, and on your message requests in case we reach out to confirm it is you.',
   () => window.btgmTrack('join_request', {}, () => location.assign('/membership/requested')));
 
-// Founding members can claim their place from Jan 1 through Mar 31, 2027 (Eastern time)
+// Founding members can claim their place from Dec 21, 2026 (the members' soft launch) through Mar 31, 2027 (Eastern time)
 (function () {
-  const now = Date.now(), open = now >= Date.parse('2027-01-01T05:00:00Z') && now < Date.parse('2027-04-01T04:00:00Z');
+  const now = Date.now(), open = now >= Date.parse('2026-12-21T05:00:00Z') && now < Date.parse('2027-04-01T04:00:00Z');
   const lane = document.getElementById('fb-lane'), box = lane.querySelector('input[name=fbGroup]'), nm = document.getElementById('fb-name');
   if (!open) { lane.remove(); return; }
   lane.hidden = false;
