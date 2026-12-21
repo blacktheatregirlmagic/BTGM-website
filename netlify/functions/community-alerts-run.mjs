@@ -56,7 +56,8 @@ const isBig = (it) => !!it.scale && ["Audition", "Submission"].includes(it.type)
 const wantsBig = (p, m, it) => p.bigCalls && isBig(it) && matches({ ...p, oppScope: "all", paidOnly: true }, m, it);
 const shortDay = (d) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 function bigText(list) {
-  if (list.length > 1) return `${list.length} big auditions just posted, including ${short(list[0].title, 80)}`;
+  // Broadway leads when several are marked at once
+  if (list.length > 1) return `${list.length} big auditions on the board, including ${short((list.find((x) => x.scale === "Broadway") || list[0]).title, 80)}`;
   const it = list[0];
   const label = ["Broadway", "National tour"].includes(it.scale) ? `${it.scale} audition` : "Big audition";
   const pay = it.payDetails && it.payDetails.length <= 60 ? ` ${it.payDetails.replace(/\.$/, "")}.` : "";
