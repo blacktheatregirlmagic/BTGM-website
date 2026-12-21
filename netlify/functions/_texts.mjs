@@ -16,13 +16,21 @@ import { sb, updateMember } from "./_members.mjs";
 import { prefsOf, inQuiet, localParts } from "./_notify.mjs";
 
 export const TEXTS_PER_DAY = 3;
-export const TEXT_KINDS = ["rsvp", "deadline", "event"];
+// New paid postings and Big Auditions stop at 2 of the 3, so a busy day on the board never uses up
+// the room for a reminder she asked for.
+export const POSTING_TEXTS_PER_DAY = 2;
+// Posting texts go out between 9 AM and 9 PM in her time zone, on top of her own quiet hours.
+const postingHours = (p) => { const h = localParts(p.tz).hour; return h >= 9 && h < 21; };
+export const TEXT_KINDS = ["postings", "deadline", "rsvp", "event"];
 export const MAX_EVENT_TEXT = 280;
 // What she agrees to when she turns texts on. Kept with her record (consentText) as the proof of opt-in.
 export const CONSENT_TEXT =
-  "I agree to get texts from Black Theatre Girl Magic at this number: reminders for events I RSVP to, " +
-  "deadline reminders for postings I'm interested in, and BTGM event news, up to 3 a day. " +
+  "I agree to get texts from Black Theatre Girl Magic at this number: alerts for new paid postings and Big Auditions, " +
+  "deadline reminders for postings I'm interested in, reminders for events I RSVP to, and BTGM event news, up to 3 a day. " +
   "Message and data rates may apply. Reply STOP to stop or HELP for help. Consent is not required to be a member.";
+// Members who agreed before Dec 21, 2026 saw wording without postings. They get no posting texts
+// until they tick the box with the wording above.
+export const agreedToPostings = (sms) => !!sms?.consentAt && String(sms.consentText || "").includes("new paid postings");
 const FOOTER = " Reply STOP to stop.";
 
 const env = (k) => (process.env[k] || "").trim();
@@ -70,6 +78,7 @@ export function textPrefsOf(m) {
   const s = m?.sms || {};
   return {
     on: !!s.on && !!m.phone && !!m.phone_verified_at && !s.optedOutAt,
+    postings: agreedToPostings(s) && s.postings !== false, postingsAgreed: agreedToPostings(s),
     rsvp: s.rsvp !== false, deadline: s.deadline !== false, event: s.event !== false,
     consentAt: s.consentAt || null, optedOutAt: s.optedOutAt || null,
   };
@@ -116,7 +125,7 @@ export async function flushTexts({ budgetMs = 20000, blastId } = {}) {
   const ids = [...new Set(waiting.map((w) => w.member_id))];
   const members = await q(`/rest/v1/members?id=in.(${ids.join(",")})&select=id,status,phone,phone_verified_at,sms,notify_prefs`);
   const byId = new Map(members.map((m) => [m.id, m]));
-  const sentToday = new Map();
+  const sentToday = new Map(), postingsToday = new Map();
   let sent = 0, left = 0;
   const mark = (id, body) => q(`/rest/v1/member_texts?id=eq.${id}`, { method: "PATCH", body });
   for (const t of waiting) {
@@ -126,17 +135,20 @@ export async function flushTexts({ budgetMs = 20000, blastId } = {}) {
     // Waited more than two days (a long pause): too stale to send
     if (Date.now() - Date.parse(t.created_at) > 2 * 86400000) { await mark(t.id, { status: "skipped", error: "too old" }); continue; }
     const p = prefsOf(m);
-    if ((p.pausedUntil && Date.parse(p.pausedUntil) > Date.now()) || inQuiet(p)) { left++; continue; }
+    if ((p.pausedUntil && Date.parse(p.pausedUntil) > Date.now()) || inQuiet(p) || (t.kind === "postings" && !postingHours(p))) { left++; continue; }
     if (!sentToday.has(m.id)) {
       const day = localParts(p.tz).date;
-      const recent = await q(`/rest/v1/member_texts?member_id=eq.${m.id}&status=eq.sent&sent_at=gte.${new Date(Date.now() - 86400000).toISOString()}&select=sent_at`);
-      sentToday.set(m.id, recent.filter((r) => localParts(p.tz, new Date(r.sent_at)).date === day).length);
+      const recent = await q(`/rest/v1/member_texts?member_id=eq.${m.id}&status=eq.sent&sent_at=gte.${new Date(Date.now() - 86400000).toISOString()}&select=kind,sent_at`);
+      const today = recent.filter((r) => localParts(p.tz, new Date(r.sent_at)).date === day);
+      sentToday.set(m.id, today.length);
+      postingsToday.set(m.id, today.filter((r) => r.kind === "postings").length);
     }
-    if (sentToday.get(m.id) >= TEXTS_PER_DAY) { await mark(t.id, { status: "skipped", error: "daily limit" }); continue; }
+    if (sentToday.get(m.id) >= TEXTS_PER_DAY || (t.kind === "postings" && postingsToday.get(m.id) >= POSTING_TEXTS_PER_DAY)) { await mark(t.id, { status: "skipped", error: "daily limit" }); continue; }
     let r;
     try { r = await sendOne(m.phone, t.body); } catch (err) { r = { ok: false, error: String(err.message).slice(0, 300) }; }
     if (r.ok) {
       sent++; sentToday.set(m.id, sentToday.get(m.id) + 1);
+      if (t.kind === "postings") postingsToday.set(m.id, postingsToday.get(m.id) + 1);
       await mark(t.id, { status: "sent", sent_at: new Date().toISOString() });
     } else {
       await mark(t.id, { status: "failed", error: r.error });
