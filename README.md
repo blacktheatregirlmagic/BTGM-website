@@ -118,6 +118,16 @@ Added Dec 15, 2026 as an unpublished draft. Run `supabase/midnight-static-game.s
 
 Netlify environment variable: `SENDER_API_TOKEN` (secret). Optional: `SENDER_FUTURE_MEMBERS_GROUP` to point at a different Sender group. If a guardian doesn't show up in Sender, check the function log for `submission-created` in Netlify.
 
+## Monday email
+
+A weekly email to approved members with five paid calls from the Opportunity Board, other paid work closing that week, and how to sign in.
+
+- `member-list-sync-run` (daily) keeps the Sender group "BTGM members" the same as the approved member list. Only first name and email go to Sender. Anyone who unsubscribed, bounced or reported spam is left alone, and no automation is started.
+- `monday-email-run` (Sundays, 5 PM Eastern in winter) writes the email and saves it in Sender as a draft, then emails `BTGM_TEAM_EMAIL` (admin@ if that isn't set). It never sends to members: someone on the team opens the draft in Sender, checks it, and schedules it. The first issue is Jan 4, 2027 (`FIRST_ISSUE`).
+- The picks and the wording are in `netlify/functions/_digest.mjs`. Picks are paid work with the pay listed, one per company, four calls plus one job. Big Audition and Featured postings, roles written for Black women, higher weekly pay and near deadlines rank first.
+
+It uses `SENDER_API_TOKEN`, already set for the sign-up forms. A posting link in the email takes a signed-out member through sign-in and back to that posting.
+
 ## Referral form
 
 `/refer` ("Who's your person?") collects member recommendations for the resource registry: voice teachers, audition coaches, therapists and money help. It is a Netlify form named `referral` with no menu link; the referral social post and the Founding Leader notes point to it. Submissions show in Netlify under Forms and email admin@ through the site-wide form notification. Before anyone is listed, BTGM sends them the courtesy email and the registry application.
