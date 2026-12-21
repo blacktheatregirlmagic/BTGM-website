@@ -82,6 +82,13 @@ export const MORE = [
     link: { href: "/members/pay-guide", text: "Open the pay guide" },
   },
   {
+    id: "agencies",
+    title: "Talent agency index",
+    blurb: "Talent agencies in Florida, Atlanta, New York and Chicago: how to submit, how long they've been working and union status. Researched by BTGM from public sources, not endorsed.",
+    items: [],
+    link: { href: "/members/agencies", text: "Open the agency index" },
+  },
+  {
     id: "salons",
     title: "Black salons by city",
     blurb: "For touring and travel: salons for natural hair, braids, silk press and wigs in 19 cities. Researched by BTGM from public listings, not yet tested by members. Know a better one? Recommend her.",
