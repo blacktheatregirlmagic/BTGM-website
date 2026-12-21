@@ -1268,11 +1268,11 @@
 
   // ---- notification settings (approved Dec 6, 2026) ----------------------------------------------
   var PRESET_LABEL = { essentials: 'Essentials', balanced: 'Balanced', everything: 'Everything', custom: 'Custom' };
-  var PRESET_VALUES = { essentials: { opps: 'off', rsvp: false, reactions: false, registry: false, paidOnly: true }, balanced: { opps: 'daily', rsvp: true, reactions: false, registry: false, paidOnly: true }, everything: { opps: 'now', rsvp: true, reactions: true, registry: true, paidOnly: false } };
+  var PRESET_VALUES = { essentials: { opps: 'off', bigCalls: false, rsvp: false, reactions: false, registry: false, paidOnly: true }, balanced: { opps: 'daily', bigCalls: true, rsvp: true, reactions: false, registry: false, paidOnly: true }, everything: { opps: 'now', bigCalls: true, rsvp: true, reactions: true, registry: true, paidOnly: false } };
   var PRESET_NOTE = {
     essentials: 'Replies to you, threads you follow, Announcements and account notices. New postings show in the Feed but don’t alert you.',
-    balanced: 'Essentials, plus one alert a day with new paid opportunities in your regions, and reminders for auditions you RSVP’d to.',
-    everything: 'All new opportunities in your regions as they land, every channel you’ve joined, New in the Registry, and reactions.',
+    balanced: 'Essentials, plus one alert a day with new paid opportunities in your regions, Broadway and other big auditions as they land, and reminders for auditions you RSVP’d to.',
+    everything: 'All new opportunities in your regions as they land, Broadway and other big auditions everywhere, every channel you’ve joined, New in the Registry, and reactions.',
     custom: 'Your own mix. Pick a preset any time to start over.'
   };
   function hourLabel(h) { return h === 0 ? 'Midnight' : h === 12 ? 'Noon' : (h % 12) + (h < 12 ? ' AM' : ' PM'); }
@@ -1340,6 +1340,7 @@
         box.append(toggle('Paid work only', P.paidOnly, function (v) { P.paidOnly = v; custom(); }));
         if (P.opps === 'daily') { var bt = el('div', 'cm-field'); bt.append(el('span', '', 'Daily alert time')); var bs = hourSelect(P.bundleHour, 'Daily alert time'); bs.addEventListener('change', function () { P.bundleHour = +bs.value; }); bt.append(bs); box.append(bt); }
       }
+      box.append(toggle('Broadway and big auditions', P.bigCalls, function (v) { P.bigCalls = v; custom(); }, 'Paid Broadway, national tour and other large-scale auditions in any region, as soon as they’re on the board. Follows your kinds of work and union choices.'));
       box.append(toggle('Updates on postings you follow', P.oppUpdates, function (v) { P.oppUpdates = v; custom(); }, 'Pay confirmed, Confirmed by BTGM answers, corrections, and when a company doesn’t give pay.'));
       box.append(toggle('RSVP reminders', P.rsvp, function (v) { P.rsvp = v; custom(); }, 'The day before an audition you said you’re going to.'));
       box.append(toggle('Deadline reminders', P.deadlines !== false, function (v) { P.deadlines = v; }, 'The day before a posting you tapped Interested on closes.'));

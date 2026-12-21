@@ -22,23 +22,28 @@ export const WORK_TYPES = {
 const BASE = {
   preset: "balanced",
   replies: true, threads: true, reactions: false,
-  opps: "daily", oppScope: "mine", oppTypes: [], oppUnion: "both", paidOnly: true, oppUpdates: true, rsvp: true, deadlines: true,
+  opps: "daily", oppScope: "mine", oppTypes: [], oppUnion: "both", paidOnly: true, oppUpdates: true, bigCalls: true, rsvp: true, deadlines: true,
   registry: false, channels: {},
   quiet: { on: true, start: 0, end: 9 }, bundleHour: 11, tz: "America/New_York", pausedUntil: null,
   team: { mode: "now", quiet: true },
 };
 export function presetValues(name) {
-  if (name === "essentials") return { opps: "off", rsvp: false, reactions: false, registry: false, paidOnly: true };
-  if (name === "everything") return { opps: "now", rsvp: true, reactions: true, registry: true, paidOnly: false };
-  return { opps: "daily", rsvp: true, reactions: false, registry: false, paidOnly: true };
+  if (name === "essentials") return { opps: "off", bigCalls: false, rsvp: false, reactions: false, registry: false, paidOnly: true };
+  if (name === "everything") return { opps: "now", bigCalls: true, rsvp: true, reactions: true, registry: true, paidOnly: false };
+  return { opps: "daily", bigCalls: true, rsvp: true, reactions: false, registry: false, paidOnly: true };
 }
 const validTz = (tz) => { try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return true; } catch { return false; } };
+
+// Broadway and big audition alerts, when her saved settings are older than this choice: off if she
+// picked Essentials or turned new postings off herself, on for everyone else
+const bigDefault = (p) => (p.preset === "custom" ? p.opps !== "off" : presetValues(p.preset).bigCalls);
 
 // Her settings with every default filled in
 export function prefsOf(m) {
   const p = m?.notify_prefs || {};
   const preset = PRESETS.includes(p.preset) || p.preset === "custom" ? p.preset : "balanced";
   const out = { ...BASE, ...(preset !== "custom" ? presetValues(preset) : {}), ...p, preset };
+  if (typeof p.bigCalls !== "boolean") out.bigCalls = bigDefault(out);
   out.quiet = { ...BASE.quiet, ...(p.quiet || {}) };
   out.team = { ...BASE.team, ...(p.team || {}) };
   out.channels = { ...(p.channels || {}) };
@@ -66,6 +71,7 @@ export function cleanPrefs(input, regions) {
     pausedUntil: i.pausedUntil && Date.parse(i.pausedUntil) > Date.now() ? new Date(Math.min(Date.parse(i.pausedUntil), Date.now() + 8 * 86400000)).toISOString() : null,
     team: { mode: i.team?.mode === "daily" ? "daily" : "now", quiet: b(i.team?.quiet, true) },
   };
+  out.bigCalls = b(i.bigCalls, bigDefault(out));
   for (const [k, v] of Object.entries(i.channels || {})) if (/^[a-z0-9-]{2,60}$/.test(k) && CHANNEL_MODES.includes(v)) out.channels[k] = v;
   return out;
 }
@@ -93,6 +99,7 @@ function allowed(p, m, it) {
     case "deadline": return p.deadlines;
     case "registry": return p.registry;
     case "opps": return p.opps !== "off";
+    case "big": return p.bigCalls;
     case "channel": { const mode = channelMode(p, m, it.channel); return mode === "all" || (mode === "pinned" && !!it.pinned); }
     default: return false;
   }

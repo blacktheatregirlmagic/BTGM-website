@@ -1,5 +1,7 @@
 // Every 15 minutes: the alert job behind the notification settings.
 // 1. New Opportunity Board postings: "as they land" alerts, grouped by region ("4 new paid auditions in the Southeast").
+//    Auditions the team marks in Notion's "Big audition" (Broadway, National tour, Large production)
+//    alert members in every region right away, once, even if the mark is added after the posting is up.
 // 2. Changes on postings members follow: pay confirmed, corrected, pay not provided.
 // 3. New in the Registry, for members who turned it on.
 // 4. At each member's daily bundle time: her one daily opportunities alert, RSVP reminders for tomorrow,
@@ -49,6 +51,17 @@ function oppText(list, p) {
   const where = regs.length === 1 ? (NATIONAL_REGIONS.includes(regs[0]) ? ` (${regs[0]})` : ` in the ${regs[0]}`) : "";
   return list.length === 1 ? `New ${paid}${aud ? "audition" : "opportunity"}${where}: ${short(list[0].title)}` : `${list.length} new ${paid}${kind}${where}`;
 }
+// Broadway and other big auditions: paid only, any region, still within her union and kinds-of-work choices
+const isBig = (it) => !!it.scale && ["Audition", "Submission"].includes(it.type) && it.compensation === "Paid";
+const wantsBig = (p, m, it) => p.bigCalls && isBig(it) && matches({ ...p, oppScope: "all", paidOnly: true }, m, it);
+const shortDay = (d) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+function bigText(list) {
+  if (list.length > 1) return `${list.length} big auditions just posted, including ${short(list[0].title, 80)}`;
+  const it = list[0];
+  const label = ["Broadway", "National tour"].includes(it.scale) ? `${it.scale} audition` : "Big audition";
+  const pay = it.payDetails && it.payDetails.length <= 60 ? ` ${it.payDetails.replace(/\.$/, "")}.` : "";
+  return `${label}: ${short(it.title, 90).replace(/\.$/, "")}.${pay}${it.deadline ? ` Closes ${shortDay(it.deadline)}.` : ""}`;
+}
 const boardUrl = (list) => (list.length === 1 ? `/members/home#posting-${list[0].id.replace(/-/g, "")}` : "/members/home#board");
 
 // The first date in "Event dates" text, like "Dec 12", "December 12, 2026" or "12/12"
@@ -79,16 +92,19 @@ export default async () => {
     const memberById = new Map(members.map((m) => [m.id, m]));
 
     // 1 and 2: new postings and changes
-    const fresh = [];
+    const fresh = [], big = [];
     for (const it of items) {
-      const state = { badges: it.badges, correctedOn: it.correctedOn, payDetails: it.payDetails };
       const prev = seen.get(it.id);
+      // scale stays once set, so unmarking and marking again never alerts twice
+      const state = { badges: it.badges, correctedOn: it.correctedOn, payDetails: it.payDetails, scale: (isBig(it) && it.scale) || prev?.state?.scale || "" };
       if (!prev) {
         await q(`/rest/v1/community_seen`, { method: "POST", body: { id: it.id, state }, headers: { Prefer: "resolution=ignore-duplicates,return=minimal" } });
-        if (!seeding) fresh.push(it);
+        if (!seeding) { fresh.push(it); if (state.scale) big.push(it); }
         continue;
       }
       const was = prev.state || {};
+      // Marked after it was posted. Postings recorded before this alert existed have no scale yet: note it, no alert.
+      if (was.scale === "" && state.scale) big.push(it);
       const changes = [];
       if (!(was.badges || []).includes("Pay listed") && it.badges.includes("Pay listed")) changes.push(`Pay confirmed on "${short(it.title)}"${it.payDetails ? `: ${short(it.payDetails, 40)}` : ""}`);
       if (it.correctedOn && it.correctedOn !== was.correctedOn) changes.push(`"${short(it.title)}" was corrected. Check the details.`);
@@ -102,12 +118,21 @@ export default async () => {
         await q(`/rest/v1/community_seen?id=eq.${it.id}`, { method: "PATCH", body: { state } });
       }
     }
+    if (big.length) {
+      const items = [];
+      for (const m of members) {
+        const p = prefsOf(m);
+        const mine = big.filter((it) => wantsBig(p, m, it));
+        if (mine.length) items.push({ memberId: m.id, category: "big", text: bigText(mine), url: boardUrl(mine) });
+      }
+      await deliver(items, null, { members });
+    }
     if (fresh.length) {
       const out = [];
       for (const m of members) {
         const p = prefsOf(m);
         if (p.opps !== "now") continue;
-        const mine = fresh.filter((it) => matches(p, m, it));
+        const mine = fresh.filter((it) => matches(p, m, it) && !wantsBig(p, m, it));
         if (!mine.length) continue;
         // One alert per region group
         const groups = new Map();
@@ -175,7 +200,7 @@ export default async () => {
       await q(`/rest/v1/members?id=eq.${m.id}`, { method: "PATCH", body: { notify_state: next } });
       m.notify_state = next;
       if (p.opps === "daily" && !seeding) {
-        const list = items.filter((it) => recentIds.has(it.id) && matches(p, m, it));
+        const list = items.filter((it) => recentIds.has(it.id) && matches(p, m, it) && !wantsBig(p, m, it));
         if (list.length) await deliver([{ memberId: m.id, category: "opps", text: `Today on the board: ${oppText(list, p)}`, url: boardUrl(list) }], null, { members: [m] });
       }
       const tomorrow = addDay(lp.date);

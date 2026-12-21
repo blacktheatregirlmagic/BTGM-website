@@ -112,6 +112,8 @@ function buildItem(r, p, on, today) {
         eventDates: text(p["Event dates"]),
         description: text(p["Description"]),
         featured: !!p["Featured"]?.checkbox,
+        // "Big audition" in Notion (Broadway, National tour, Large production). Sends the big audition alert.
+        scale: select(p["Big audition"]),
         verified: !!p["Verified"]?.checkbox,
         badges,
         correctedOn: p["Corrected on"]?.date?.start?.slice(0, 10) || "",
