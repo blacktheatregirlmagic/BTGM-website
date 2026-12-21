@@ -34,7 +34,7 @@ export function presetValues(name) {
 }
 const validTz = (tz) => { try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return true; } catch { return false; } };
 
-// Broadway and big audition alerts, when her saved settings are older than this choice: off if she
+// Big Audition alerts, when her saved settings are older than this choice: off if she
 // picked Essentials or turned new postings off herself, on for everyone else
 const bigDefault = (p) => (p.preset === "custom" ? p.opps !== "off" : presetValues(p.preset).bigCalls);
 

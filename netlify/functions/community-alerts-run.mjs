@@ -1,6 +1,6 @@
 // Every 15 minutes: the alert job behind the notification settings.
 // 1. New Opportunity Board postings: "as they land" alerts, grouped by region ("4 new paid auditions in the Southeast").
-//    Auditions the team marks in Notion's "Big audition" (Broadway, National tour, Large production)
+//    Auditions the team marks in Notion's "Big Audition" (Broadway, National tour, Large production)
 //    alert members in every region right away, once, even if the mark is added after the posting is up.
 // 2. Changes on postings members follow: pay confirmed, corrected, pay not provided.
 // 3. New in the Registry, for members who turned it on.
@@ -57,9 +57,9 @@ const wantsBig = (p, m, it) => p.bigCalls && isBig(it) && matches({ ...p, oppSco
 const shortDay = (d) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 function bigText(list) {
   // Broadway leads when several are marked at once
-  if (list.length > 1) return `${list.length} big auditions on the board, including ${short((list.find((x) => x.scale === "Broadway") || list[0]).title, 80)}`;
+  if (list.length > 1) return `${list.length} Big Auditions on the board, including ${short((list.find((x) => x.scale === "Broadway") || list[0]).title, 80)}`;
   const it = list[0];
-  const label = ["Broadway", "National tour"].includes(it.scale) ? `${it.scale} audition` : "Big audition";
+  const label = { Broadway: "Big Audition on Broadway", "National tour": "Big Audition, national tour" }[it.scale] || "Big Audition";
   const pay = it.payDetails && it.payDetails.length <= 60 ? ` ${it.payDetails.replace(/\.$/, "")}.` : "";
   return `${label}: ${short(it.title, 90).replace(/\.$/, "")}.${pay}${it.deadline ? ` Closes ${shortDay(it.deadline)}.` : ""}`;
 }
