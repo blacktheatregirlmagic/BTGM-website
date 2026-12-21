@@ -6,7 +6,7 @@
 //                                             so nothing goes out to a number of people she didn't see.
 // Members in quiet hours or on pause get it when that ends. Nobody gets more than 3 texts a day.
 // At most 2 event texts a day from the team, so members never feel spammed.
-import { json, sameSite, readBody, signedIn, listMembers } from "./_members.mjs";
+import { json, sameSite, readBody, signedIn, listMembers, listAllMembers } from "./_members.mjs";
 import { canRemove } from "./_team.mjs";
 import { textsOn, wantsText, queueTexts, flushTexts, MAX_EVENT_TEXT } from "./_texts.mjs";
 import { sb } from "./_members.mjs";
@@ -19,7 +19,7 @@ async function q(path, opts = {}) {
   return r.data;
 }
 async function audience() {
-  const all = await listMembers(`status=eq.approved&phone=not.is.null&phone_verified_at=not.is.null&select=id,name,status,phone,phone_verified_at,sms,notify_prefs&limit=5000`);
+  const all = await listAllMembers(`status=eq.approved&phone=not.is.null&phone_verified_at=not.is.null&select=id,name,status,phone,phone_verified_at,sms,notify_prefs`);
   return all.filter((m) => wantsText(m, "event"));
 }
 

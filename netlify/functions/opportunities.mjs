@@ -26,10 +26,31 @@ export function fullItem(r, on, today = todayISO()) {
   return buildItem(r, p, on, today);
 }
 
-// Every live posting in board order, as members see them. Also returns the raw Notion rows.
-export async function loadPostings() {
-    const { db } = settings();
-    const today = todayISO();
+// The board's Notion rows are kept for a minute in each running copy of a function, so a busy
+// evening doesn't ask Notion for the whole board on every page load (Notion allows about 3
+// requests a second). If Notion is busy or down, the last copy is used for up to an hour.
+// Member interest counts are always read fresh. A change made in Notion shows within a minute.
+const BOARD_FRESH_MS = 60_000;
+const BOARD_STALE_MS = 3600_000;
+let boardCache = null; // { day, at, results }
+
+async function boardRows(db, today) {
+  const age = boardCache && boardCache.day === today ? Date.now() - boardCache.at : Infinity;
+  if (age < BOARD_FRESH_MS) return boardCache.results;
+  try {
+    const results = await fetchBoardRows(db, today);
+    boardCache = { day: today, at: Date.now(), results };
+    return results;
+  } catch (err) {
+    if (age < BOARD_STALE_MS) {
+      console.error("board: using the saved copy,", err.message);
+      return boardCache.results;
+    }
+    throw err;
+  }
+}
+
+async function fetchBoardRows(db, today) {
     const results = [];
     let cursor;
     do {
@@ -55,6 +76,14 @@ export async function loadPostings() {
       results.push(...page.results);
       cursor = page.has_more ? page.next_cursor : undefined;
     } while (cursor && results.length < 300);
+    return results;
+}
+
+// Every live posting in board order, as members see them. Also returns the raw Notion rows.
+export async function loadPostings() {
+    const { db } = settings();
+    const today = todayISO();
+    const results = await boardRows(db, today);
 
     const on = submissionsOn();
     const items = results.map((r) => buildItem(r, r.properties, on, today));
@@ -149,6 +178,10 @@ async function announceLive(results, items, origin) {
     if (!key || !isEmail(to) || p["Live email sent"]?.checkbox || !live.has(r.id)) continue;
     sent++;
     try {
+      // The board copy can be up to a minute old: check Notion itself before emailing
+      const now = await notion(`pages/${r.id}`);
+      p["Live email sent"] = { checkbox: true };
+      if (now.properties?.["Live email sent"]?.checkbox) continue;
       await notion(`pages/${r.id}`, "PATCH", { properties: { "Live email sent": { checkbox: true } } });
       const title = text(p["Title"]).replace(/[\r\n]+/g, " ").trim();
       const first = text(p["Submitted by"]).trim().split(/\s+/)[0];
@@ -175,7 +208,12 @@ export default async (req) => {
     if (process.env.RESEND_API_KEY && process.env.BTGM_FROM_EMAIL && !origin.includes("--")) {
       await announceLive(results, items, origin);
     }
-    return json({ items: items.map(teaser), teaser: true, submissionsOn: on, signInOn: signInOn(), codeOn: codeOn() }, 200, { "Cache-Control": "public, max-age=300" });
+    return json({ items: items.map(teaser), teaser: true, submissionsOn: on, signInOn: signInOn(), codeOn: codeOn() }, 200, {
+      "Cache-Control": "public, max-age=300",
+      // Netlify's CDN also keeps it for a minute and shares it between visitors, so a crowd on the
+      // public board costs one function run a minute instead of one each
+      "Netlify-CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=300, durable",
+    });
   } catch (err) {
     console.error(err);
     return json({ items: [], error: "The board is not available right now." }, 503);

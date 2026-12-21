@@ -5,7 +5,7 @@
 // 2 pushes an hour (extra alerts wait and ride along with the next push), quiet hours, pause, and
 // nothing for her own actions.
 import { createPrivateKey, sign } from "node:crypto";
-import { sb, listMembers } from "./_members.mjs";
+import { sb, listMembers, listAllMembers, sbAll } from "./_members.mjs";
 import { silencedBy } from "./_extras.mjs";
 
 export const PUSHES_PER_HOUR = 2;
@@ -187,12 +187,30 @@ export async function tryPush(m, { bundle = false } = {}) {
 }
 
 const MEMBER_COLS = "id,name,is_team,status,profile,notify_prefs,notify_state";
-export const alertMembers = (filter) => listMembers(`status=eq.approved${filter ? `&${filter}` : ""}&select=${MEMBER_COLS}&limit=5000`);
+export const alertMembers = (filter) => listAllMembers(`status=eq.approved${filter ? `&${filter}` : ""}&select=${MEMBER_COLS}`);
+
+// Runs fn on each item, `n` at a time. With `until` (a time in ms), stops starting new items
+// once that time has passed and returns how many were left; alerts left this way stay waiting
+// and the alert job sends them on its next run.
+export async function eachLimited(items, n, fn, { until } = {}) {
+  let i = 0, left = 0;
+  const worker = async () => {
+    while (i < items.length) {
+      if (until && Date.now() > until) { left = items.length - i; i = items.length; return; }
+      const it = items[i++];
+      try { await fn(it); } catch (err) { console.error(err.message || err); }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker));
+  return left;
+}
+const PUSH_AT_ONCE = 16;
 
 // Deliver alerts. items: [{ memberId, category, text, url, key?, rollup?, channel?, pinned? }]
 // key: a thread key. While she has an unread alert with the same key, new activity updates that
 // alert ("6 new replies on ...") instead of pushing again, until she opens it.
-export async function deliver(items, actorId, { members } = {}) {
+// pushBy (a time in ms): stop pushing at that time and leave the rest for the alert job's next run.
+export async function deliver(items, actorId, { members, pushBy } = {}) {
   try {
     const seen = new Set();
     let list = items.filter((it) => it.memberId && it.memberId !== actorId && !seen.has(it.memberId) && seen.add(it.memberId));
@@ -203,12 +221,17 @@ export async function deliver(items, actorId, { members } = {}) {
     }
     if (!list.length) return;
     const ids = list.map((it) => it.memberId);
-    const rows = members || await listMembers(`id=in.(${ids.join(",")})&status=eq.approved&select=${MEMBER_COLS}`);
+    let rows = members;
+    if (!rows) {
+      rows = [];
+      for (let i = 0; i < ids.length; i += 200) rows.push(...await listMembers(`id=in.(${ids.slice(i, i + 200).join(",")})&status=eq.approved&select=${MEMBER_COLS}`));
+    }
     const byId = new Map(rows.map((m) => [m.id, m]));
     const keys = [...new Set(list.map((it) => it.key).filter(Boolean))];
-    const open = keys.length
-      ? await q(`/rest/v1/community_notifications?member_id=in.(${ids.join(",")})&read_at=is.null&thread_key=in.(${keys.map((k) => `"${k}"`).join(",")})&select=id,member_id,thread_key,count`)
-      : [];
+    const open = [];
+    if (keys.length) for (let i = 0; i < ids.length; i += 200) {
+      open.push(...await q(`/rest/v1/community_notifications?member_id=in.(${ids.slice(i, i + 200).join(",")})&read_at=is.null&thread_key=in.(${keys.map((k) => `"${k}"`).join(",")})&select=id,member_id,thread_key,count`));
+    }
     const fresh = [];
     for (const it of list) {
       const m = byId.get(it.memberId);
@@ -222,8 +245,11 @@ export async function deliver(items, actorId, { members } = {}) {
       fresh.push({ member_id: m.id, text: it.text.slice(0, 240), url: it.url || "", category: it.category, thread_key: it.key || null });
     }
     if (!fresh.length) return;
-    await q(`/rest/v1/community_notifications`, { method: "POST", body: fresh, headers: { Prefer: "return=minimal" } });
-    for (const id of new Set(fresh.map((f) => f.member_id))) await tryPush(byId.get(id)).catch((err) => console.error("push", err.message));
+    for (let i = 0; i < fresh.length; i += 500) {
+      await q(`/rest/v1/community_notifications`, { method: "POST", body: fresh.slice(i, i + 500), headers: { Prefer: "return=minimal" } });
+    }
+    const to = [...new Set(fresh.map((f) => f.member_id))].map((id) => byId.get(id));
+    await eachLimited(to, PUSH_AT_ONCE, (m) => tryPush(m), { until: pushBy });
   } catch (err) {
     console.error("deliver", err);
   }

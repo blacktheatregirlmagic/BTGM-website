@@ -6,15 +6,25 @@
 //    and team alerts set to "bundled daily".
 // 5. Alerts that waited (quiet hours, pause, the 2-an-hour cap) go out once they can.
 // The first run only records what's already on the board, so nobody gets alerts for old postings.
+//
+// Netlify stops a scheduled function after 30 seconds, so the job keeps to a time budget: members
+// are handled several at a time, and whatever isn't reached by the cut-off (daily bundles, pushes)
+// stays waiting and goes out on the next run, 15 minutes later.
 import { configured } from "./_members.mjs";
-import { sb } from "./_members.mjs";
+import { sb, sbAll } from "./_members.mjs";
 import { loadPostings } from "./opportunities.mjs";
 import { INDEXES } from "./member-resources.mjs";
 import { NATIONAL_REGIONS } from "./_community.mjs";
-import { alertMembers, prefsOf, deliver, tryPush, followersOf, localParts, teamAlert, WORK_TYPES } from "./_notify.mjs";
+import { alertMembers, prefsOf, deliver, tryPush, followersOf, localParts, teamAlert, eachLimited, WORK_TYPES } from "./_notify.mjs";
 import { notion, settings, text } from "./_notion.mjs";
 import { queueTexts, flushTexts, textsOn } from "./_texts.mjs";
-import { listMembers } from "./_members.mjs";
+import { listAllMembers } from "./_members.mjs";
+
+// Time budget, in ms from the start of the run (Netlify's limit is 30 s)
+const BUNDLE_BUDGET = 15000;  // stop starting daily bundles
+const PUSH_BUDGET = 20000;    // stop sending pushes
+const END_BUDGET = 27000;     // everything, texts included, done by here
+const AT_ONCE = 16;           // members handled at the same time
 
 export const REVIEW_URL = "https://app.notion.com/p/418afbf0688581018c4eef62c73cca89";
 
@@ -70,8 +80,10 @@ const addDay = (date) => new Date(Date.parse(`${date}T12:00:00Z`) + 86400000).to
 
 export default async () => {
   if (!configured()) return;
+  const start = Date.now();
+  const pushBy = start + PUSH_BUDGET;
   try {
-    const seenRows = await q(`/rest/v1/community_seen?select=id,state,first_seen&limit=10000`);
+    const seenRows = await sbAll(`/rest/v1/community_seen?select=id,state,first_seen&order=id.asc`);
     const seen = new Map(seenRows.map((r) => [r.id, r]));
     const seeding = !seenRows.some((r) => !r.id.startsWith("pending-"));
     const { items } = await loadPostings();
@@ -97,7 +109,7 @@ export default async () => {
         await q(`/rest/v1/community_seen?id=eq.${it.id}`, { method: "PATCH", body: { state } });
         const { followers } = await followersOf("posting", it.id);
         const url = `/members/home#posting-${it.id.replace(/-/g, "")}`;
-        await deliver(followers.map((id) => ({ memberId: id, category: "oppUpdate", text: changes.join(" "), url })), null, { members });
+        await deliver(followers.map((id) => ({ memberId: id, category: "oppUpdate", text: changes.join(" "), url })), null, { members, pushBy });
       } else if (JSON.stringify(was) !== JSON.stringify(state)) {
         await q(`/rest/v1/community_seen?id=eq.${it.id}`, { method: "PATCH", body: { state } });
       }
@@ -118,7 +130,7 @@ export default async () => {
       while (out.length) {
         const round = [], taken = new Set();
         for (let i = 0; i < out.length; i++) if (!taken.has(out[i].memberId)) { taken.add(out[i].memberId); round.push(out.splice(i--, 1)[0]); }
-        await deliver(round, null, { members });
+        await deliver(round, null, { members, pushBy });
       }
     }
 
@@ -151,7 +163,7 @@ export default async () => {
     }
     if (regFresh.length) {
       const text = regFresh.length === 1 ? `New in the Registry: ${regFresh[0].e.name}, ${regFresh[0].ix.title.toLowerCase()}` : `${regFresh.length} new people in the Registry`;
-      await deliver(members.map((m) => ({ memberId: m.id, category: "registry", text, url: `/members/home#res-${regFresh[0].ix.id}` })), null, { members });
+      await deliver(members.map((m) => ({ memberId: m.id, category: "registry", text, url: `/members/home#res-${regFresh[0].ix.id}` })), null, { members, pushBy });
     }
 
     // 4: daily bundle time, per member, in her own time zone
@@ -160,51 +172,57 @@ export default async () => {
     // Phone and text settings live in their own columns (supabase/texts.sql); read them only when texts are on
     let textMembers = new Map();
     if (textsOn()) {
-      try { textMembers = new Map((await listMembers(`status=eq.approved&phone=not.is.null&select=id,status,phone,phone_verified_at,sms&limit=5000`)).map((x) => [x.id, x])); }
+      try { textMembers = new Map((await listAllMembers(`status=eq.approved&phone=not.is.null&select=id,status,phone,phone_verified_at,sms`)).map((x) => [x.id, x])); }
       catch (err) { console.error("text members", err.message); }
     }
-    const taps = await q(`/rest/v1/posting_interest?select=posting_id,member_id,kind&limit=20000`);
-    const going = taps.filter((x) => x.kind === "going");
-    for (const m of members) {
+    const taps = await sbAll(`/rest/v1/posting_interest?select=posting_id,member_id,kind&order=posting_id.asc,member_id.asc,kind.asc`);
+    // Each member's taps, looked up once instead of searching every tap for every member
+    const tapsBy = new Map();
+    for (const t of taps) { if (!tapsBy.has(t.member_id)) tapsBy.set(t.member_id, []); tapsBy.get(t.member_id).push(t); }
+    const due = members.filter((m) => {
       const p = prefsOf(m);
       const lp = localParts(p.tz);
-      if (lp.hour !== p.bundleHour) continue;
+      return lp.hour === p.bundleHour && (m.notify_state || {}).lastBundle !== lp.date;
+    });
+    const notBundled = await eachLimited(due, AT_ONCE, async (m) => {
+      const p = prefsOf(m);
+      const lp = localParts(p.tz);
       const state = m.notify_state || {};
-      if (state.lastBundle === lp.date) continue;
       const next = { ...state, lastBundle: lp.date };
       await q(`/rest/v1/members?id=eq.${m.id}`, { method: "PATCH", body: { notify_state: next } });
       m.notify_state = next;
       if (p.opps === "daily" && !seeding) {
         const list = items.filter((it) => recentIds.has(it.id) && matches(p, m, it));
-        if (list.length) await deliver([{ memberId: m.id, category: "opps", text: `Today on the board: ${oppText(list, p)}`, url: boardUrl(list) }], null, { members: [m] });
+        if (list.length) await deliver([{ memberId: m.id, category: "opps", text: `Today on the board: ${oppText(list, p)}`, url: boardUrl(list) }], null, { members: [m], pushBy });
       }
       const tomorrow = addDay(lp.date);
-      for (const g of going.filter((x) => x.member_id === m.id)) {
+      const mine = tapsBy.get(m.id) || [];
+      for (const g of mine.filter((x) => x.kind === "going")) {
         const it = live.get(g.posting_id);
         if (!it || firstDate(it.eventDates, lp.date) !== tomorrow) continue;
-        if (p.rsvp) await deliver([{ memberId: m.id, category: "rsvp", text: `Tomorrow: ${short(it.title)}. You said you're going. Break a leg!`, url: `/members/home#posting-${it.id.replace(/-/g, "")}` }], null, { members: [m] });
+        if (p.rsvp) await deliver([{ memberId: m.id, category: "rsvp", text: `Tomorrow: ${short(it.title)}. You said you're going. Break a leg!`, url: `/members/home#posting-${it.id.replace(/-/g, "")}` }], null, { members: [m], pushBy });
         // Texts have their own switch (members.sms), so a member can get the text without the phone alert
         await queueTexts([{ member: textMembers.get(m.id), kind: "rsvp", body: `Tomorrow: ${short(it.title, 80)}. You said you're going. Break a leg!` }]).catch((err) => console.error("text", err.message));
       }
       // Deadline reminders: postings she tapped Interested or RSVP'd to that close tomorrow
-      const mineIds = new Set(taps.filter((x) => x.member_id === m.id).map((x) => x.posting_id));
+      const mineIds = new Set(mine.map((x) => x.posting_id));
       for (const id of mineIds) {
         const it = live.get(id);
         if (!it || String(it.deadline || "").slice(0, 10) !== tomorrow) continue;
-        await deliver([{ memberId: m.id, category: "deadline", text: `Closes tomorrow: ${short(it.title)}. Submit today if you're going for it.`, url: `/members/home#posting-${it.id.replace(/-/g, "")}` }], null, { members: [m] });
+        await deliver([{ memberId: m.id, category: "deadline", text: `Closes tomorrow: ${short(it.title)}. Submit today if you're going for it.`, url: `/members/home#posting-${it.id.replace(/-/g, "")}` }], null, { members: [m], pushBy });
         await queueTexts([{ member: textMembers.get(m.id), kind: "deadline", body: `Closes tomorrow: ${short(it.title, 80)}. Submit today if you're going for it.` }]).catch((err) => console.error("text", err.message));
       }
-      if (m.is_team && p.team.mode === "daily") await tryPush(m, { bundle: true }).catch((err) => console.error(err));
-    }
+      if (m.is_team && p.team.mode === "daily" && Date.now() < pushBy) await tryPush(m, { bundle: true }).catch((err) => console.error(err));
+    }, { until: start + BUNDLE_BUDGET });
 
-    // 5: alerts that waited
-    const waiting = await q(`/rest/v1/community_notifications?pushed_at=is.null&read_at=is.null&select=member_id&limit=5000`);
-    for (const id of new Set(waiting.map((w) => w.member_id))) {
-      const m = memberById.get(id);
-      if (m) await tryPush(m).catch((err) => console.error("flush", err.message));
-    }
+    // 5: alerts that waited (and pushes this run didn't get to)
+    const waiting = await sbAll(`/rest/v1/community_notifications?pushed_at=is.null&read_at=is.null&select=id,member_id&order=id.asc`);
+    const toPush = [...new Set(waiting.map((w) => w.member_id))].map((id) => memberById.get(id)).filter(Boolean);
+    const notPushed = await eachLimited(toPush, AT_ONCE, (m) => tryPush(m), { until: pushBy });
     // 6: texts that are waiting (reminders queued above, event texts held for quiet hours)
-    await flushTexts({ budgetMs: 10000 }).catch((err) => console.error("texts", err.message));
+    const textBudget = Math.max(2000, Math.min(10000, start + END_BUDGET - Date.now()));
+    await flushTexts({ budgetMs: textBudget }).catch((err) => console.error("texts", err.message));
+    if (notBundled || notPushed) console.log(`Alert job: out of time, ${notBundled} daily bundles and ${notPushed} pushes wait for the next run`);
     if (seeding) console.log(`Alert job: recorded ${items.length} postings already on the board`);
   } catch (err) {
     console.error("alert job", err);
