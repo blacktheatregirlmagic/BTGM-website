@@ -16,6 +16,7 @@ export const ROLE_KINDS = { writer: "Writer", producer: "Producer or co-producer
 export const READING_FORMATS = ["virtual", "in_person", "either"];
 export const READINGS_PER_CYCLE = 2; // proposed in the guide; the panel keeps to it, the app doesn't enforce it
 export const THEATER_BUDGET_CAP = 250000; // a theater qualifies when a member directs and its yearly budget is under this
+export const INKIND_STANDARD_CENTS = 30000; // $300 per award for the page and promotion (Mandi Jo, Dec 21, 2026); review each July
 export const PANEL_SIZE = 3;
 export const CAPSTONES_PER_YEAR = 3;
 export const MIN_WEEKS_OUT = 5;

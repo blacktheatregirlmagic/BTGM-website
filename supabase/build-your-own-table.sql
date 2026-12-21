@@ -69,7 +69,7 @@ create table if not exists public.table_applications (
   capstone boolean not null default false,
   capstone_vote_on date,
   ad_spend_cents integer not null default 0,
-  inkind_value_cents integer not null default 0,
+  inkind_value_cents integer not null default 30000, -- standard value of the page and promotion: $300 (Mandi Jo, Dec 21, 2026)
   team_note text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

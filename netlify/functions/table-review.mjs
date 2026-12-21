@@ -21,7 +21,7 @@
 import { json, sameSite, readBody, isEmail, cleanEmail, oneLine } from "./_members.mjs";
 import { q, who, clean, isUuid } from "./_community.mjs";
 import { notSetUp, isOwner } from "./_team.mjs";
-import { CRITERIA, PANEL_SIZE, CAPSTONES_PER_YEAR, SETUP_NOTE, panelProblem, cleanIds, decide, totals, slugFor, publicShow, promoCopy } from "./_table.mjs";
+import { INKIND_STANDARD_CENTS, CRITERIA, PANEL_SIZE, CAPSTONES_PER_YEAR, SETUP_NOTE, panelProblem, cleanIds, decide, totals, slugFor, publicShow, promoCopy } from "./_table.mjs";
 
 const now = () => new Date().toISOString();
 const inList = (ids) => `(${ids.join(",")})`;
@@ -169,7 +169,7 @@ export default async (req) => {
         const all = await q(`/rest/v1/table_scores?application_id=eq.${app.id}&select=*`);
         const result = decide(all.filter((x) => app.panel_ids.includes(x.panelist_id)));
         if (result) {
-          await q(`/rest/v1/table_applications?id=eq.${app.id}&status=eq.in_review`, { method: "PATCH", body: { status: result, decided_at: now(), updated_at: now() }, headers: { Prefer: "return=minimal" } });
+          await q(`/rest/v1/table_applications?id=eq.${app.id}&status=eq.in_review`, { method: "PATCH", body: { status: result, decided_at: now(), updated_at: now(), inkind_value_cents: result === "awarded" ? INKIND_STANDARD_CENTS : 0 }, headers: { Prefer: "return=minimal" } });
         }
         return json({ ok: true, decided: result }, 200, cookies);
       }
