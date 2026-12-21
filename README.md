@@ -26,6 +26,10 @@ Questions: a signed-in member can "Ask BTGM a question" on a posting (`/api/oppo
 
 The board itself (filters, posting cards, how to apply, Submit directly, questions, corrections, interest) is one script, `site/opportunities/board.js`, used by both `/opportunities` and the Opportunities tab of `/members/home`. Change it once and both update. Each page keeps its own copy of the board's styles.
 
+### Big Audition alerts
+
+Set "Big Audition" on a posting in Notion to Broadway, National tour or Large production, and members get an alert within 15 minutes of the posting being Approved (or of being marked, if it's already up), whatever their region. Only paid postings of type Audition or Submission count. Each posting alerts once. Members turn it on or off in Profile, Notifications ("Big Auditions"): on with Balanced and Everything, off with Essentials. Quiet hours, pause and the 2-an-hour limit still apply. A posting that sent this alert is left out of the member's regular new-posting alert. The code is in `community-alerts-run.mjs`.
+
 ### Who sees what
 
 - **Anyone** sees a teaser of each live posting: title, company, type, field of work, union label, badges, deadline and whether it pays. This comes from `/api/opportunities`.
