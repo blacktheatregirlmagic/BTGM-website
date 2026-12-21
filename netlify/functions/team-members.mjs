@@ -11,7 +11,7 @@
 // The history shows what the member list records (added, approved, guidelines, beta phases, a pause in place,
 // hidden posts, reports) plus every remove, restore, pause and hide from the day supabase/team-tools.sql runs.
 // It never makes up events that weren't recorded. Members never see any of this.
-import { json, sameSite, readBody, listMembers, updateMember, memberLabel } from "./_members.mjs";
+import { json, sameSite, readBody, listMembers, listAllMembers, updateMember, memberLabel } from "./_members.mjs";
 import { q, who, isUuid, clean, profileFor, signedUrls, plainMentions } from "./_community.mjs";
 import { canRemove, isOwner, logEvent, eventsFor, jobStatus } from "./_team.mjs";
 import { syncOn, JOB as IG_JOB } from "./instagram-sync.mjs";
@@ -38,7 +38,7 @@ export default async (req) => {
     if (req.method === "GET") {
       const id = new URL(req.url).searchParams.get("id");
       if (!id) {
-        const everyone = await listMembers(`select=*&order=name.asc&limit=5000`);
+        const everyone = await listAllMembers(`select=*&order=name.asc`);
         const names = new Map(everyone.map((m) => [m.id, m.name || m.email]));
         const urls = await signedUrls(everyone.map((m) => (m.profile?.photo?.v)).filter(Boolean)).catch(() => ({}));
         const items = everyone.map((m) => ({

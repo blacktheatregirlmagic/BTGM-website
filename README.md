@@ -54,6 +54,8 @@ How someone gets in:
 
 The team's review queue on `/members/home` offers: Approve, Approve as Founding Member (when she ticked the Facebook group box), Waiting to confirm (with a note: a message to her account or a Zoom call), Can't confirm (declines and sends the can't-confirm email now) and Decline, no email. The scheduled function `member-waiting-check` runs hourly and sends the can't-confirm email by itself once a request has been Waiting to confirm for 48 hours. Scheduled functions run only on the published site; use Run now in Netlify to run it by hand.
 
+The team hears about new requests in one email an hour (`member-join-digest`, at :07 past each hour UTC), listing every request from the hour before, instead of one email per request. It goes to `BTGM_TEAM_NOTIFY_EMAIL` if set, otherwise admin@.
+
 Labels: `source = 'founding'` shows "Founding Member" on her account. Tick `founding_leader` in the table for the former Facebook group admins and moderators: they show "Founding Leader" and get 10 invites instead of 3.
 
 A member whose status is changed to `removed` in the table is locked out on her next click. Setting `is_team` to true on a member shows her the review queue.
@@ -184,3 +186,13 @@ Run `supabase/scheduled-posts.sql` once first (one new table, `community_schedul
 - **Texts about shifts** only record consent for now. Sending them needs the Twilio Messaging Service (carrier registration).
 - **Eventbrite:** the Attend page's own RSVP form is replaced by an "RSVP on Eventbrite" button (event 2004798475207, RSVPs open April 1, 2027); the Juneteenth overview has an "RSVP free" button to it.
 - **Search:** public pages no longer carry `noindex`; `robots.txt` (same as PR 38, so they merge cleanly) and `sitemap.xml` added; submit the sitemap in Google Search Console. Still hidden: the member space (`/members`, `/members/*`), confirmation pages, beta feedback, private posting pages, the confidential registry report, and Midnight Static pages and pictures (`X-Robots-Tag` in `_headers`).
+
+## Ready for growth (Dec 21, 2026)
+
+Changes made before the public launch so the app keeps working past a few thousand members and through a sudden rush.
+
+- **Long lists:** Supabase hands back at most 1,000 rows per request. Every list of members, taps, alerts and "seen" postings now reads page after page (`sbAll` and `listAllMembers` in `_members.mjs`), so nobody past the first 1,000 is skipped.
+- **The alert job keeps to time:** Netlify stops a scheduled function at 30 seconds. `community-alerts-run` now handles 16 members at a time and stops starting new work at 15 seconds (daily bundles) and 20 seconds (pushes). Anything it didn't reach stays waiting and goes out on the next run, 15 minutes later. The function log says when that happens.
+- **Opportunity Board copy:** each running function keeps the board's Notion rows for a minute, and uses the last copy for up to an hour if Notion is busy or down. A change made in Notion shows on the board within a minute. The public teaser is also kept by Netlify's CDN for a minute. Member interest counts are always fresh. The "posting is live" email checks Notion itself before it goes.
+- **Request limits:** run `supabase/rate-limits.sql` once to switch them on. From one connection, per hour: 20 join requests, 30 sign-in emails, 60 typed sign-in codes, 20 texted sign-in codes. Across the whole site: 150 texted codes an hour (set `TWILIO_CODES_PER_HOUR` in Netlify to change it). Connections are stored as a one-way fingerprint, never the address. Until the SQL runs, there are no limits and everything works as before.
+

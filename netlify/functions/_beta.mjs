@@ -13,7 +13,7 @@
 //   p1, p2, p3                       when each phase was first complete (never cleared: badges are permanent)
 //   done                             when all three were complete (the latest of p1, p2, p3)
 //   shoutout                         she said yes to a thank-you in the Feb 1 launch post
-import { sb, listMembers, updateMember, BETA_EXTRA_INVITES as EXTRA_INVITES } from "./_members.mjs";
+import { sb, listMembers, listAllMembers, updateMember, BETA_EXTRA_INVITES as EXTRA_INVITES } from "./_members.mjs";
 
 export const GIFT_CARDS = 10;
 // The beta closed at the end of Sunday, Dec 20, 2026, Eastern time (members' soft launch Dec 21).
@@ -143,7 +143,7 @@ export async function progressFor(m) {
 
 // The team's list: everyone who finished, in finish order, and who is part way.
 export async function teamList() {
-  const rows = await listMembers(`status=eq.approved&select=*&limit=5000`);
+  const rows = await listAllMembers(`status=eq.approved&select=*`);
   // After the beta, the list keeps only members who took part, not everyone who has joined since
   const testers = rows.filter((m) => !betaExcluded(m) && (betaOpen() || startedBeta(m) || /beta tester/i.test(m.note || "")));
   // Re-check anyone part way, so a post or answer she just made counts without her reopening the app
