@@ -22,7 +22,7 @@
       var msg = el('p', 'cm-msg'); msg.hidden = true;
       box.append(el('h2', 'mb-h2', 'Texts'));
       if (!d.verified) {
-        box.append(el('p', 'cm-note', 'Add your mobile number to sign in with a texted code' + (d.textsOn ? ' and get text reminders' : '') + '. Your number stays private. It never shows on your profile.'));
+        box.append(el('p', 'cm-note', 'Add your mobile number to sign in with a texted code' + (d.textsOn ? ' and get texts about new paid postings, Big Auditions and reminders' : '') + '. Your number stays private. It never shows on your profile.'));
         var f = el('label', 'cm-field'); f.append(el('span', '', 'Mobile number (US)'));
         var ph = el('input'); ph.type = 'tel'; ph.autocomplete = 'tel-national'; ph.setAttribute('inputmode', 'tel'); ph.placeholder = '407 555 0123'; f.append(ph);
         var c = el('label', 'cm-row'); c.style.cssText = 'flex-wrap:nowrap;align-items:flex-start';
@@ -58,13 +58,15 @@
         var on = el('label', 'cm-row'); on.style.cssText = 'justify-content:space-between;flex-wrap:nowrap;gap:12px';
         var oi = el('input'); oi.type = 'checkbox'; oi.checked = P.on; oi.style.cssText = 'accent-color:#ECBF31;width:22px;height:22px;flex:none';
         on.append(el('span', '', 'Text me from BTGM'), oi); box.append(on);
-        var again = null;
+        var again = null, agreeRow = null;
         if (P.optedOutAt) box.append(el('p', 'cm-note', 'You replied STOP, so texts are off. To turn them back on, tick the box below and text START to the BTGM number.'));
-        if (!P.consentAt || P.optedOutAt) {
+        if (!P.consentAt || P.optedOutAt || !P.postingsAgreed) {
           again = el('input'); again.type = 'checkbox'; again.style.cssText = 'accent-color:#ECBF31;width:22px;height:22px;flex:none;margin-top:2px';
-          var al = el('label', 'cm-row'); al.style.cssText = 'flex-wrap:nowrap;align-items:flex-start'; al.append(again, el('span', 'cm-note', d.consentText)); box.append(al);
+          var al = agreeRow = el('label', 'cm-row'); al.style.cssText = 'flex-wrap:nowrap;align-items:flex-start'; al.append(again, el('span', 'cm-note', d.consentText)); box.append(al);
         }
-        var kinds = [['rsvp', 'RSVP reminders', 'The day before an audition or event you said you’re going to.'], ['deadline', 'Deadline reminders', 'The day before a posting you tapped Interested on closes.'], ['event', 'BTGM event news', 'From the BTGM team, at most 2 a day.']];
+        // Agreed before postings were part of the wording: the box shows once she switches postings on
+        var oldWording = !!P.consentAt && !P.optedOutAt && !P.postingsAgreed;
+        var kinds = [['postings', 'New paid postings and Big Auditions', 'When a paid posting that fits your alert choices or a Big Audition goes on the board. At most 2 a day.'], ['rsvp', 'RSVP reminders', 'The day before an audition or event you said you’re going to.'], ['deadline', 'Deadline reminders', 'The day before a posting you tapped Interested on closes.'], ['event', 'BTGM event news', 'From the BTGM team, at most 2 a day.']];
         var picks = {};
         kinds.forEach(function (k) {
           var l = el('label', 'cm-row'); l.style.cssText = 'justify-content:space-between;flex-wrap:nowrap;gap:12px';
@@ -72,10 +74,15 @@
           var i = el('input'); i.type = 'checkbox'; i.checked = P[k[0]]; i.style.cssText = 'accent-color:#ECBF31;width:22px;height:22px;flex:none';
           picks[k[0]] = i; l.append(t, i); box.append(l);
         });
+        if (oldWording) {
+          agreeRow.hidden = true;
+          picks.postings.closest('label').after(agreeRow);
+          picks.postings.addEventListener('change', function () { agreeRow.hidden = !picks.postings.checked; });
+        }
         box.append(el('p', 'cm-note', 'Texts follow your quiet hours and pause, and you’ll never get more than 3 in a day. Reply STOP to any text to stop them.'));
         var save = btn('cm-btn', 'Save text settings', function () {
-          var body = { prefs: { on: oi.checked, rsvp: picks.rsvp.checked, deadline: picks.deadline.checked, event: picks.event.checked } };
-          if (again) body.consent = again.checked;
+          var body = { prefs: { on: oi.checked, postings: picks.postings.checked, rsvp: picks.rsvp.checked, deadline: picks.deadline.checked, event: picks.event.checked } };
+          if (again) body.consent = again.checked && !agreeRow.hidden;
           save.disabled = true;
           api('/api/member/phone', body).then(function (r) {
             save.disabled = false;
@@ -85,7 +92,7 @@
         });
         box.append(save);
       } else {
-        box.append(el('p', 'cm-note', 'Text reminders are coming soon. We’ll let you know when you can turn them on.'));
+        box.append(el('p', 'cm-note', 'Texts about postings, Big Auditions and events are coming soon. We’ll let you know when you can turn them on.'));
       }
       box.append(btn('cm-link', 'Remove my number', function () {
         if (!window.confirm('Remove your number? You’ll stop getting texts and sign in by email only.')) return;
