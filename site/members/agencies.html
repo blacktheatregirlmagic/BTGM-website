@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="/analytics.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/app/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/app/icon-180.png">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="BTGM">
+<title>Talent Agency Index | Black Theatre Girl Magic</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Poppins:wght@300;400;600&display=swap">
+<style>
+:root{--bg:#000;--card:#0E0E0E;--line:#3A3A3A;--ink:#EDEAE3;--ink-strong:#FFF;--ink-soft:#C9C2B2;--ink-mute:#8A857A;--gold:#ECBF31;--red:#F0544F;--green:#5DBB6B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Poppins,"Helvetica Neue",Arial,sans-serif;font-weight:300;font-size:17px;line-height:27px;overflow-wrap:break-word}
+h1,h2,h3,p,ul{margin:0;padding:0;font-weight:inherit}
+a{color:var(--gold)}a:hover{color:#fff}
+.disp{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;text-transform:uppercase;color:var(--ink-strong)}
+.tag{font-weight:600;font-size:12px;letter-spacing:.25em;color:var(--gold);text-transform:uppercase}
+.head{border-bottom:1px solid #2A2A2A}
+.head-in{max-width:1160px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.head img{height:40px;width:auto;display:block}
+.pill-link{color:#fff;text-decoration:none;font-weight:400;font-size:15px;padding:9px 16px;border:1px solid var(--ink-mute);border-radius:999px;white-space:nowrap}
+.wrap{max-width:1000px;margin:0 auto;padding:40px 24px 72px;display:flex;flex-direction:column;gap:32px}
+.hero{display:flex;flex-direction:column;gap:14px}
+.hero h1{font-size:44px;line-height:1.05}.hero h1 em{font-style:normal;color:var(--gold)}
+.lede{font-size:18px;line-height:29px;max-width:720px}
+.heads-up{border-left:4px solid var(--gold);padding:6px 0 6px 16px;font-size:16px;line-height:26px;max-width:760px}
+.cities{display:flex;flex-wrap:wrap;gap:8px 10px}
+.cities button{background:transparent;color:#fff;border:1px solid var(--ink-mute);border-radius:999px;font:inherit;font-weight:600;font-size:14px;line-height:20px;padding:8px 16px;cursor:pointer;min-height:40px}
+.cities button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#050505}
+.city{display:flex;flex-direction:column;gap:14px;scroll-margin-top:16px}
+.city h2{font-size:24px;line-height:1.15}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);padding:18px 20px;display:flex;flex-direction:column;gap:6px}
+.card h3{font-family:Archivo,'Arial Black',sans-serif;font-stretch:125%;font-weight:900;font-size:18px;line-height:1.2;color:#fff;text-transform:uppercase}
+.area{font-size:15px;line-height:22px;color:var(--ink-soft)}
+.svc{font-size:16px;line-height:25px}
+.sig{font-size:14px;line-height:20px;color:var(--ink-soft)}
+.note{font-size:14px;line-height:21px;border-left:3px solid var(--red);padding-left:10px}
+.card a{font-weight:600;font-size:15px;align-self:flex-start}
+.msg{font-weight:600}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.btn{background:var(--gold);color:#050505;border-radius:999px;font-weight:600;font-size:15px;padding:10px 24px;text-decoration:none}
+.btn.ghost{background:transparent;color:#fff;border:1px solid var(--ink-mute)}
+@media (max-width:760px){.list{grid-template-columns:minmax(0,1fr)}.hero h1{font-size:32px}.wrap{padding:28px 18px 56px}}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{font-weight:600;font-size:12px;line-height:18px;border:1px solid var(--ink-mute);border-radius:999px;padding:2px 10px;color:#fff}
+.badge.open{border-color:var(--green);color:var(--green)}.badge.closed{border-color:var(--red);color:var(--red)}.badge.owned{background:var(--gold);border-color:var(--gold);color:#050505}
+.card dl{margin:0;display:flex;flex-direction:column;gap:8px}
+.card dt{font-weight:600;font-size:13px;line-height:18px;color:var(--gold)}
+.card dd{margin:0;font-size:16px;line-height:24px}
+.card dd p+p{margin-top:8px}
+.card dd a,.card .srcs a{font-size:inherit;font-weight:400}
+.card .srcs{margin-top:auto;padding-top:6px}
+.filters{display:flex;flex-direction:column;gap:12px}
+.tips{display:flex;flex-direction:column;gap:10px;max-width:760px}
+.tips h2{font-size:20px;line-height:1.2}
+.tips ul{padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:16px;line-height:25px}
+</style>
+</head>
+<body>
+<header class="head"><div class="head-in">
+<a href="/" style="display:flex"><img alt="Black Theatre Girl Magic" src="/assets/btgm-wordmark-white.png"></a>
+<a class="pill-link" href="/members/home#resources">&larr; Member space</a>
+</div></header>
+
+<main class="wrap" id="main">
+<div class="hero">
+<p class="tag">Members only &middot; Getting represented</p>
+<h1 class="disp">Talent Agency <em>Index</em></h1>
+<p class="lede">Who the agencies are, how long they've been working and how to submit. Florida first, then Atlanta, New York and Chicago.</p>
+<p class="heads-up"><b>Researched, not endorsed.</b> BTGM put this together from agencies' own websites and public articles. No agency paid or was asked to be here, and we haven't vetted them. Policies change, so read the agency's own page before you submit. Where we found no source, we left the detail out.</p>
+</div>
+<section class="tips" aria-labelledby="tips-h">
+<h2 class="disp" id="tips-h">Before you sign</h2>
+<ul>
+<li>Don't pay to be represented. SAG-AFTRA says franchised agents may not charge up-front fees and may not take more than 10%. <a href="https://sagaftra.org/contracts-industry-resources/agents-managers/frequently-asked-questions" target="_blank" rel="noopener">SAG-AFTRA's agent FAQ</a> links to its list of franchised agents.</li>
+<li>In Florida, a talent agency needs a state license and can't charge a registration fee. See <a href="https://flsenate.gov/Laws/Statutes/2024/0468.410" target="_blank" rel="noopener">the law</a>, or <a href="https://www.myfloridalicense.com/wl11.asp" target="_blank" rel="noopener">look up a license</a>.</li>
+<li>Equity members may only sign with Equity-franchised agents. The full list is in the member portal, linked from <a href="https://actorsequity.org/resources/agency-information" target="_blank" rel="noopener">Equity's agency page</a>.</li>
+<li>&ldquo;Theatrical&rdquo; often means film and TV. The stage department is often called &ldquo;legit.&rdquo;</li>
+</ul>
+</section>
+<div class="filters" id="filters" hidden>
+<div class="cities" id="markets" role="group" aria-label="Filter by market"></div>
+<div class="cities" id="traits" role="group" aria-label="Filter by detail"></div>
+<p class="sig" id="count" role="status"></p>
+</div>
+<div class="list" id="list"></div>
+<p class="msg" id="msg" role="status">Loading agencies&hellip;</p>
+<div class="cta">
+<a class="btn" href="mailto:admin@blacktheatregirlmagic.com?subject=Agency%20index%20correction">Send a correction or suggest an agency</a>
+<a class="btn ghost" href="/registry/report">Had a bad experience? Tell us here</a>
+</div>
+<p class="sig" id="asof"></p>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const out = (href, text) => { const a = el('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; };
+const STATUS = { open: 'Takes submissions', referral: 'Referral only', closed: 'Closed to submissions', ask: 'Ask how to submit' };
+const TRAITS = [['Takes submissions', (a) => a.status === 'open'], ['Works in theatre', (a) => a.theatre], ['Black-owned', (a) => a.blackOwned]];
+const LINK = { open: 'Go to submission page', referral: 'Submission page', closed: 'Agency page', ask: 'Agency page' };
+let data, market = 'All', traits = new Set();
+
+function card(a) {
+  const c = el('article', 'card');
+  const b = el('div', 'badges');
+  b.append(el('span', 'badge ' + a.status, STATUS[a.status]));
+  if (a.theatre) b.append(el('span', 'badge', 'Theatre'));
+  if (a.blackOwned) b.append(el('span', 'badge owned', 'Black-owned'));
+  c.append(el('h3', '', a.name), el('p', 'area', a.offices), b);
+  const dl = el('dl', '');
+  const row = (term, ...nodes) => { const dd = el('dd', ''); dd.append(...nodes); dl.append(el('dt', '', term), dd); };
+  row('How to submit', a.submit);
+  if (a.since) row('In business', a.since);
+  if (a.union) row('Union', a.union);
+  if (a.credits) row('Credited work', a.credits);
+  if (a.clients) row('Black women among its clients', ...a.clients.map((p) => {
+    const n = el('p', ''); n.append(el('b', '', p.name + '. '), p.what + ' (', out(p.rep, 'agency'), ', ', out(p.about, 'about her'), ')'); return n;
+  }));
+  c.append(dl);
+  if (a.note) c.append(el('p', 'note', a.note));
+  c.append(out(a.submitLink, LINK[a.status]));
+  const s = el('p', 'sig srcs', 'Sources: ');
+  a.sources.forEach(([t, u], i) => { if (i) s.append(', '); s.append(out(u, t)); });
+  c.append(s);
+  return c;
+}
+// `near` also matches agencies based elsewhere that have an office in that market
+const near = (a, m) => a.market === m || a.offices.includes(m) || (m === 'Florida' && /Orlando|Miami/.test(a.offices));
+function draw() {
+  const rows = data.agencies.filter((a) => (market === 'All' || near(a, market)) && TRAITS.every(([t, f]) => !traits.has(t) || f(a)));
+  $('list').replaceChildren(...rows.map(card));
+  $('count').textContent = rows.length ? rows.length + (rows.length === 1 ? ' agency' : ' agencies') : 'No agency matches those filters. Try turning one off.';
+  for (const b of $('markets').children) b.setAttribute('aria-pressed', String(b.textContent === market));
+  for (const b of $('traits').children) b.setAttribute('aria-pressed', String(traits.has(b.textContent)));
+}
+const chip = (text, fn) => { const b = el('button', '', text); b.type = 'button'; b.onclick = () => { fn(); draw(); }; return b; };
+async function load() {
+  const res = await fetch('/api/member/agencies', { credentials: 'same-origin' }).catch(() => null);
+  if (res && res.status === 401) {
+    $('msg').replaceChildren('The agency index is for BTGM members. ', Object.assign(el('a', '', 'Sign in'), { href: '/members' }), ' to see it.');
+    return;
+  }
+  data = res && res.ok ? await res.json().catch(() => null) : null;
+  if (!data) { $('msg').textContent = "The agency index didn't load. Check your connection and try again."; return; }
+  $('msg').remove();
+  $('markets').append(...['All', ...data.markets].map((m) => chip(m, () => { market = m; })));
+  $('traits').append(...TRAITS.map(([t]) => chip(t, () => { traits.has(t) ? traits.delete(t) : traits.add(t); })));
+  $('filters').hidden = false;
+  draw();
+  $('asof').textContent = 'Listings checked ' + new Date(data.checked + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + '. A listing is not an endorsement or a recommendation. BTGM takes no money from anyone we list, and an agency can ask us to correct or remove its listing.';
+}
+load();
+</script>
+</body>
+</html>
