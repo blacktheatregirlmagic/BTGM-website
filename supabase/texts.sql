@@ -13,11 +13,11 @@ alter table public.members add column if not exists phone_verified_at timestampt
 create unique index if not exists members_phone_idx on public.members (phone) where phone is not null;
 
 -- Her text settings and her consent record:
--- { on, rsvp, deadline, events, consentAt, consentText, optedOutAt, pending: { phone, at } }
+-- { on, postings, deadline, rsvp, event, consentAt, consentText, optedOutAt, pending: { phone, at, consentAt, consentText } }
 alter table public.members add column if not exists sms jsonb not null default '{}'::jsonb;
 
 -- One row per text: the queue (waiting) and the record (sent, failed, skipped).
--- kind: rsvp | deadline | event
+-- kind: postings | rsvp | deadline | event
 create table if not exists public.member_texts (
   id uuid primary key default gen_random_uuid(),
   member_id uuid not null references public.members (id) on delete cascade,

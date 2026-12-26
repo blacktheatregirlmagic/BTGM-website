@@ -2,6 +2,7 @@
 // 1. New Opportunity Board postings: "as they land" alerts, grouped by region ("4 new paid auditions in the Southeast").
 //    Auditions the team marks in Notion's "Big Audition" (Broadway, National tour, Large production)
 //    alert members in every region right away, once, even if the mark is added after the posting is up.
+//    Members who turned on "New paid postings and Big Auditions" texts also get one text per run.
 // 2. Changes on postings members follow: pay confirmed, corrected, pay not provided.
 // 3. New in the Registry, for members who turned it on.
 // 4. At each member's daily bundle time: her one daily opportunities alert, RSVP reminders for tomorrow,
@@ -63,6 +64,23 @@ function bigText(list) {
   const pay = it.payDetails && it.payDetails.length <= 60 ? ` ${it.payDetails.replace(/\.$/, "")}.` : "";
   return `${label}: ${short(it.title, 90).replace(/\.$/, "")}.${pay}${it.deadline ? ` Closes ${shortDay(it.deadline)}.` : ""}`;
 }
+// The text for new paid postings and Big Auditions: one per member per run, Big Auditions first.
+// Curly quotes and long dashes become plain ones, because they make a text cost two to three times as much.
+const plain = (s) => String(s || "").replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, "-").replace(/\u2026/g, "...").replace(/\s+/g, " ").trim();
+function postingText(bigs, others) {
+  const all = [...bigs, ...others];
+  const link = "Details in the member app: blacktheatregirlmagic.com/members";
+  if (all.length > 1) {
+    const lead = bigs.find((x) => x.scale === "Broadway") || all[0];
+    const what = !others.length ? "Big Auditions" : bigs.length ? "new paid postings and Big Auditions" : "new paid postings";
+    return `${all.length} ${what}, including ${short(plain(lead.title), 70)}. ${link}`;
+  }
+  const it = all[0];
+  const title = short(plain(it.title), 80).replace(/\.$/, ""), org = plain(it.organization), pay = plain(it.payDetails).replace(/\.$/, "");
+  const scale = { Broadway: " (Broadway)", "National tour": " (national tour)" }[it.scale] || "";
+  const by = org && org.length <= 50 && !title.toLowerCase().includes(org.toLowerCase()) ? `, ${org}` : "";
+  return `${bigs.length ? `Big Audition${scale}` : "New paid posting"}: ${title}${by}.${pay && pay.length <= 60 ? ` Pay: ${pay}.` : ""}${it.deadline ? ` Closes ${shortDay(it.deadline)}.` : ""} ${link}`;
+}
 const boardUrl = (list) => (list.length === 1 ? `/members/home#posting-${list[0].id.replace(/-/g, "")}` : "/members/home#board");
 
 // The first date in "Event dates" text, like "Dec 12", "December 12, 2026" or "12/12"
@@ -91,6 +109,13 @@ export default async () => {
     const { items } = await loadPostings();
     const members = await alertMembers();
     const memberById = new Map(members.map((m) => [m.id, m]));
+
+    // Phone and text settings live in their own columns (supabase/texts.sql); read them only when texts are on
+    let textMembers = new Map();
+    if (textsOn()) {
+      try { textMembers = new Map((await listMembers(`status=eq.approved&phone=not.is.null&select=id,status,phone,phone_verified_at,sms&limit=5000`)).map((x) => [x.id, x])); }
+      catch (err) { console.error("text members", err.message); }
+    }
 
     // 1 and 2: new postings and changes
     const fresh = [], big = [];
@@ -148,6 +173,21 @@ export default async () => {
       }
     }
 
+    // Texts about the same postings. They have their own switch, so they don't depend on her phone alert
+    // choices, but they follow her regions, kinds of work and union choices (Big Auditions: any region).
+    if (textMembers.size && (big.length || fresh.length)) {
+      const texts = [];
+      for (const m of members) {
+        const member = textMembers.get(m.id);
+        if (!member) continue;
+        const p = { ...prefsOf(m), paidOnly: true };
+        const bigs = big.filter((it) => matches({ ...p, oppScope: "all" }, m, it));
+        const others = fresh.filter((it) => !big.includes(it) && matches(p, m, it));
+        if (bigs.length || others.length) texts.push({ member, kind: "postings", body: postingText(bigs, others) });
+      }
+      await queueTexts(texts).catch((err) => console.error("posting texts", err.message));
+    }
+
     // 2b: new postings waiting for review, from any source: the posting form, the auditions@ inbox
     // routine, or added in Notion by hand. One team alert each; the form marks its own as seen.
     try {
@@ -183,12 +223,6 @@ export default async () => {
     // 4: daily bundle time, per member, in her own time zone
     const recentIds = new Set(seenRows.filter((r) => Date.now() - Date.parse(r.first_seen) < 86400000).map((r) => r.id).concat(fresh.map((f) => f.id)));
     const live = new Map(items.map((it) => [it.id, it]));
-    // Phone and text settings live in their own columns (supabase/texts.sql); read them only when texts are on
-    let textMembers = new Map();
-    if (textsOn()) {
-      try { textMembers = new Map((await listMembers(`status=eq.approved&phone=not.is.null&select=id,status,phone,phone_verified_at,sms&limit=5000`)).map((x) => [x.id, x])); }
-      catch (err) { console.error("text members", err.message); }
-    }
     const taps = await q(`/rest/v1/posting_interest?select=posting_id,member_id,kind&limit=20000`);
     const going = taps.filter((x) => x.kind === "going");
     for (const m of members) {
@@ -229,7 +263,7 @@ export default async () => {
       const m = memberById.get(id);
       if (m) await tryPush(m).catch((err) => console.error("flush", err.message));
     }
-    // 6: texts that are waiting (reminders queued above, event texts held for quiet hours)
+    // 6: texts that are waiting (posting texts and reminders queued above, event texts held for quiet hours)
     await flushTexts({ budgetMs: 10000 }).catch((err) => console.error("texts", err.message));
     if (seeding) console.log(`Alert job: recorded ${items.length} postings already on the board`);
   } catch (err) {
