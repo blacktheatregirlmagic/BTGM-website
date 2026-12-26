@@ -536,10 +536,14 @@ window.addEventListener('hashchange', () => {
 
 async function load() {
   const r = await api('/api/member/me');
-  if (r.status === 401) { location.replace('/members'); return; }
+  if (r.status === 401) {
+    // Keep the posting she tapped in an email or a shared link, so signing in brings her to it
+    if (/^#posting-[a-f0-9]{32}$/.test(location.hash)) { try { localStorage.setItem('btgmNext', '/members/home' + location.hash); } catch (e) {} }
+    location.replace('/members'); return;
+  }
   if (!r.ok) { say($('load-msg'), r.data.error || 'We could not load your member space. Please refresh.', false); return; }
   const d = r.data;
-  try { const next = localStorage.getItem('btgmNext'); if (next) { localStorage.removeItem('btgmNext'); if (/^\/members\/share\?/.test(next)) { location.replace(next); return; } } } catch (e) {}
+  try { const next = localStorage.getItem('btgmNext'); if (next) { localStorage.removeItem('btgmNext'); if (/^\/members\/share\?/.test(next)) { location.replace(next); return; } if (!location.hash && /^\/members\/home#posting-[a-f0-9]{32}$/.test(next)) history.replaceState(null, '', next); } } catch (e) {}
   $('load-msg').hidden = true; $('space').hidden = false; $('mtabs').hidden = false;
   if (d.team) { $('tab-team').hidden = false; const n = d.team.pending.length; if (n) { $('tab-team-n').textContent = n; $('tab-team-n').hidden = false; } }
   showTab(tabFromHash(), false);
