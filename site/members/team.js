@@ -45,6 +45,7 @@
     n.style.color = '';
     n.textContent = ig.lastOk ? 'Instagram to the Feed: on. Last check worked ' + when(ig.lastOk) + '. ' + ig.posted + (ig.posted === 1 ? ' post' : ' posts') + ' brought in since ' + day(ig.started) + '.'
       : 'Instagram to the Feed: on, waiting for its first check.';
+    if (ig.collabError) n.textContent += ' Artists’ collab posts are NOT coming in: ' + ig.collabError;
   }
 
   function load() {

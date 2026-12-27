@@ -109,6 +109,7 @@ export async function enrichPosts(rows, me) {
     region: r.region,
     edited: r.edited_at || null,
     instagram: r.source_ref && r.source_ref.startsWith("ig:") ? true : undefined,
+    instagramBy: (r.source_ref && r.source_ref.startsWith("ig:") && r.link_preview?.by) || undefined, // the artist, on a collab post
     poll: pollView(r, votes, me),
     saved: savedSet.has(r.id),
     authorMode: blocks.mine.get(r.member_id) || null,

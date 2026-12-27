@@ -18,6 +18,10 @@
 //  - Each Instagram post can only ever appear once (source_ref ig:<id>), so a retry never posts twice or alerts twice.
 //  - A post whose caption has the member sign-in link (blacktheatregirlmagic.com/members) is left out: it invites people
 //    into the app, and Feed readers are already here.
+//  - Collab posts: when an artist posts on their own Instagram, invites BTGM as a collaborator and BTGM accepts, their post
+//    comes in too, with their @handle on it. Accepting the invite is what puts it in the Feed, so accept only from artists
+//    who agreed to that. Collabs accepted before this was switched on are never brought in. If Meta won't give the list,
+//    BTGM's own posts carry on and the Team tab says why.
 //  - Alerts follow each member's own Announcements setting, the same as any BTGM post there.
 //  - Stories are not included (they use a separate API and expire after a day).
 //  - When it fails (expired token, Meta down), the Team tab shows it, and the team gets one alert when it first breaks.
@@ -33,6 +37,9 @@ const FIRST_DAY = "2026-12-08T15:04:00.000Z"; // when the Feed part of this went
 const GRAPH = "v26.0";
 const FIELDS = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{media_type,media_url,thumbnail_url}";
 
+// Meta doesn't give the pictures inside a collab carousel, only the post itself.
+const COLLAB_FIELDS = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,username";
+
 export const syncOn = () => !!String(process.env.IG_ACCESS_TOKEN || "").trim();
 
 async function graph(url, token) {
@@ -45,18 +52,28 @@ async function graph(url, token) {
   return data.data || [];
 }
 
-async function recentMedia() {
+// Where this token reads BTGM's Instagram account.
+async function accountUrl() {
   const token = String(process.env.IG_ACCESS_TOKEN || "").trim();
   let user = String(process.env.IG_USER_ID || "").trim();
-  const list = `media?fields=${encodeURIComponent(FIELDS)}&limit=25`;
-  if (!user && /^IG/.test(token)) return graph(`https://graph.instagram.com/${GRAPH}/me/${list}`, token);
+  if (!user && /^IG/.test(token)) return `https://graph.instagram.com/${GRAPH}/me`;
   if (!user) {
     const name = String(process.env.IG_USERNAME || "blacktheatregirlmagic").trim().replace(/^@/, "").toLowerCase();
     const accounts = await graph(`https://graph.facebook.com/${GRAPH}/me/assigned_instagram_accounts?fields=id,username`, token);
     user = accounts.find((x) => String(x.username || "").toLowerCase() === name)?.id;
     if (!user) throw new Error(`The connection works, but @${name} isn't shared with it.`);
   }
-  return graph(`https://graph.facebook.com/${GRAPH}/${encodeURIComponent(user)}/${list}`, token);
+  return `https://graph.facebook.com/${GRAPH}/${encodeURIComponent(user)}`;
+}
+
+const mediaList = (account, edge, fields, limit) =>
+  graph(`${account}/${edge}?fields=${encodeURIComponent(fields)}&limit=${limit}`, String(process.env.IG_ACCESS_TOKEN || "").trim());
+
+// Posts other people own, where BTGM accepted the invite to be a collaborator. Each must say whose it is.
+async function acceptedCollabs(account) {
+  const items = await mediaList(account, "collaborative_media", COLLAB_FIELDS, 50);
+  const named = items.filter((m) => /^[\w.]{1,30}$/.test(m.username || ""));
+  return { all: items, items: named.map((m) => ({ ...m, by: m.username })), error: named.length < items.length ? "Instagram didn't say whose post a collab is, so it was left out." : "" };
 }
 
 // Copy one picture into the Feed's own storage, so it keeps showing after Instagram's link expires.
@@ -77,6 +94,7 @@ async function copyImage(url, memberId) {
 
 export function picturesOf(m) {
   if (m.media_type === "CAROUSEL_ALBUM") {
+    if (!m.children) return [m.media_url || m.thumbnail_url].filter(Boolean); // a collab: the cover, when Meta gives it
     return (m.children?.data || []).map((c) => (c.media_type === "VIDEO" ? c.thumbnail_url : c.media_url)).filter(Boolean).slice(0, 6);
   }
   return [m.media_type === "VIDEO" ? m.thumbnail_url : m.media_url].filter(Boolean);
@@ -90,7 +108,7 @@ export function postFor(m) {
   return {
     body: clean(m.caption, 3000),
     link_url: m.permalink,
-    link_preview: { url: m.permalink, site: "Instagram", title: video ? "Watch the Reel on Instagram" : "See it on Instagram", image: "", ...(video && videoOf(m.permalink) ? { video: videoOf(m.permalink) } : {}) },
+    link_preview: { url: m.permalink, site: "Instagram", title: m.by ? `${video ? "Watch" : "See"} @${m.by}'s ${video ? "Reel" : "post"} on Instagram` : video ? "Watch the Reel on Instagram" : "See it on Instagram", image: "", ...(m.by ? { by: m.by } : {}), ...(video && videoOf(m.permalink) ? { video: videoOf(m.permalink) } : {}) },
     source_ref: `ig:${m.id}`,
   };
 }
@@ -102,7 +120,13 @@ export async function runSync() {
     const asEmail = String(process.env.IG_POST_AS || "admin@blacktheatregirlmagic.com").trim().toLowerCase();
     const [team] = await listMembers(`email=eq.${encodeURIComponent(asEmail)}&is_team=eq.true&select=id,name,is_team`);
     if (!team) throw new Error(`No BTGM team account for ${asEmail} on the member list.`);
-    const media = await recentMedia();
+    const account = await accountUrl();
+    const own = await mediaList(account, "media", FIELDS, 25);
+    const collabs = await acceptedCollabs(account).catch((err) => { console.error("ig collabs", err.message); return { all: null, items: [], error: err.message }; });
+    // The first time the list loads, everything on it is only noted, not posted: those artists never agreed to the app.
+    const oldCollabs = before?.detail?.oldCollabs || collabs.all?.map((m) => m.id) || null;
+    const theirs = collabs.items.filter((m) => !oldCollabs.includes(m.id));
+    const media = [...own.filter((m) => !(collabs.all || []).some((c) => c.id === m.id || c.permalink === m.permalink)), ...theirs];
 
     // Kept from the first run: where to start, and when the connection was made. Anything older than that is catch-up.
     const since = before?.detail?.since || FIRST_DAY;
@@ -118,7 +142,7 @@ export async function runSync() {
     const fresh = recent.filter((m) => !seen.has(`ig:${m.id}`)).slice(0, PER_RUN);
     let posted = 0;
     for (const m of fresh) {
-      const catchUp = Date.parse(m.timestamp) < Date.parse(connected);
+      const catchUp = !m.by && Date.parse(m.timestamp) < Date.parse(connected);
       const pics = [];
       for (const url of picturesOf(m)) {
         const got = await copyImage(url, team.id).catch((err) => { console.error("ig image", err.message); return null; });
@@ -135,7 +159,7 @@ export async function runSync() {
       seen.add(`ig:${m.id}`);
       if (!catchUp) await channelAlert(row, team, false);
     }
-    await jobReport(JOB, { ok: true, detail: { since, connected, posted: (before?.detail?.posted || 0) + posted, seen: [...seen].slice(-100) } });
+    await jobReport(JOB, { ok: true, detail: { since, connected, posted: (before?.detail?.posted || 0) + posted, seen: [...seen].slice(-100), collabError: collabs.error, ...(oldCollabs ? { oldCollabs } : {}) } });
     return { posted };
   } catch (err) {
     if (notSetUp(err)) return { skipped: "database update not run yet" };
