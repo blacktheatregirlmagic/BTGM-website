@@ -261,19 +261,55 @@
     requestAnimationFrame(function () { go(idx, true); x.focus({ preventScroll: true }); });
     return { close: close, go: go };
   }
+  // Two or more photos in a post: swipe through them right in the Feed (arrows on a computer), tap one for full screen.
+  function swiper(imgs) {
+    var idx = 0, t = 0;
+    var box = el('div', 'cm-swipe'), track = el('div', 'cm-swipe-track'), count = el('span', 'cm-swipe-count'), dots = el('div', 'cm-swipe-dots');
+    box.setAttribute('role', 'group'); box.setAttribute('aria-label', imgs.length + ' photos'); dots.setAttribute('aria-hidden', 'true');
+    // The first photo sets the frame, between Instagram's tallest (4:5) and widest (1.91:1), so nothing jumps while swiping.
+    function frame(w, h) { if (w && h) track.style.aspectRatio = Math.max(0.8, Math.min(1.91, w / h)); }
+    frame(imgs[0].w, imgs[0].h);
+    var pics = imgs.map(function (m, i) {
+      var b = btn('', '', function () { gallery(imgs, i); }, 'Open photo ' + (i + 1) + ' of ' + imgs.length);
+      var im = el('img'); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.draggable = false;
+      if (!i) im.addEventListener('load', function () { frame(im.naturalWidth, im.naturalHeight); });
+      im.src = m.url; fadeIn(im); b.append(im); track.append(b); dots.append(el('i'));
+      return im;
+    });
+    var prev = btn('cm-gal-nav prev', '‹', function () { go(idx - 1); }, 'Previous photo');
+    var next = btn('cm-gal-nav next', '›', function () { go(idx + 1); }, 'Next photo');
+    function show() {
+      count.textContent = (idx + 1) + '/' + imgs.length;
+      prev.hidden = idx === 0; next.hidden = idx === imgs.length - 1;
+      Array.prototype.forEach.call(dots.children, function (d, i) { d.className = i === idx ? 'on' : ''; });
+      if (idx && pics[idx + 1]) pics[idx + 1].loading = 'eager'; // the next one is ready before she gets there
+    }
+    function go(i) {
+      idx = Math.max(0, Math.min(i, imgs.length - 1));
+      track.scrollTo({ left: idx * track.clientWidth, behavior: 'smooth' });
+      show();
+    }
+    track.addEventListener('scroll', function () {
+      clearTimeout(t);
+      t = setTimeout(function () { var i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); if (i !== idx) { idx = i; show(); } }, 60);
+    });
+    box.append(track, count, prev, next); show();
+    var out = document.createDocumentFragment(); out.append(box, dots);
+    return out;
+  }
   function mediaBlock(media, onReportFile, mini) {
     var frag = document.createDocumentFragment();
     var imgs = media.filter(function (m) { return /^image/.test(m.type) && m.url; });
     var vids = media.filter(function (m) { return /^video/.test(m.type); });
     var auds = media.filter(function (m) { return /^audio/.test(m.type); });
     var docs = media.filter(function (m) { return m.type === 'application/pdf'; });
-    if (imgs.length) {
-      var n = Math.min(imgs.length, 3), grid = el('div', mini ? 'cm-mini' : 'cm-grid cm-g' + n);
-      imgs.slice(0, mini ? 6 : 3).forEach(function (m, i) {
+    if (imgs.length > 1 && !mini) frag.append(swiper(imgs));
+    else if (imgs.length) {
+      var grid = el('div', mini ? 'cm-mini' : 'cm-grid cm-g1');
+      imgs.slice(0, 6).forEach(function (m, i) {
         var b = btn('', '', function () { gallery(imgs, i); }, 'Open photo ' + (i + 1) + ' of ' + imgs.length);
-        if (!mini && n === 1 && m.w && m.h) b.style.aspectRatio = Math.max(0.6, m.w / m.h);
+        if (!mini && m.w && m.h) b.style.aspectRatio = Math.max(0.6, m.w / m.h);
         var im = el('img'); im.src = m.url; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; fadeIn(im); b.append(im);
-        if (!mini && i === 2 && imgs.length > 3) b.append(el('span', 'cm-more', '+' + (imgs.length - 3)));
         grid.append(b);
       });
       frag.append(grid);
@@ -312,8 +348,10 @@
     }
     return frag;
   }
-  function linkCard(l) {
+  // small: the post already shows its own photos, so a link with no picture of its own is one line, not a big tile.
+  function linkCard(l, small) {
     if (!l || !l.url) return null;
+    if (small && !l.image) return linkLine(l);
     var a = el('a', 'cm-lc'); a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
     if (l.video && l.video.embed) {
       var wrap = el('div', 'cm-lc-img');
@@ -335,6 +373,21 @@
     } else a.append(tileFor(l));
     var t = el('div', 'cm-lc-txt'); t.append(el('span', 'cm-lc-site', l.site || ''), el('span', 'cm-lc-title', l.title || l.url)); a.append(t);
     return a;
+  }
+  function linkLine(l) {
+    var row = el('div', 'cm-ll'), a = el('a', '', (l.title || l.site || l.url) + ' ↗');
+    a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    if (l.video && l.video.embed) {
+      var play = btn('cm-link', '▶ Play here', function () {
+        var f = el('iframe', 'cm-embed' + (/TikTok|Instagram/.test(l.video.provider) ? ' tall' : ''));
+        f.src = l.video.embed; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.title = l.title || 'Video';
+        f.referrerPolicy = 'strict-origin-when-cross-origin';
+        row.before(f); play.remove();
+      });
+      row.append(play);
+    }
+    row.append(a);
+    return row;
   }
   function tileFor(l) { var t = el('div', 'cm-lc-tile'), i = el('img'); i.src = CROWN; i.alt = ''; t.append(i, el('b', '', l.title || l.site || 'Link')); return t; }
 
@@ -541,7 +594,7 @@
     else if (p.body) c.append(richText(el('div', 'cm-body'), p.body));
     if (p.media && p.media.length) c.append(mediaBlock(p.media, function () { report('post', p.id, true); }));
     if (p.poll && !nested) c.append(pollBlock(p, c));
-    var lc = linkCard(p.link); if (lc) c.append(lc);
+    var lc = linkCard(p.link, !!(p.media || []).some(function (m) { return /^image/.test(m.type) && m.url; })); if (lc) c.append(lc);
     if (p.reshare) { var rs = el('div', 'cm-reshare'); rs.append(postCard(p.reshare, true)); c.append(rs); }
     if (nested) return c;
     var acts = el('div', 'cm-acts');
@@ -1268,11 +1321,11 @@
 
   // ---- notification settings (approved Dec 6, 2026) ----------------------------------------------
   var PRESET_LABEL = { essentials: 'Essentials', balanced: 'Balanced', everything: 'Everything', custom: 'Custom' };
-  var PRESET_VALUES = { essentials: { opps: 'off', rsvp: false, reactions: false, registry: false, paidOnly: true }, balanced: { opps: 'daily', rsvp: true, reactions: false, registry: false, paidOnly: true }, everything: { opps: 'now', rsvp: true, reactions: true, registry: true, paidOnly: false } };
+  var PRESET_VALUES = { essentials: { opps: 'off', bigCalls: false, rsvp: false, reactions: false, registry: false, paidOnly: true }, balanced: { opps: 'daily', bigCalls: true, rsvp: true, reactions: false, registry: false, paidOnly: true }, everything: { opps: 'now', bigCalls: true, rsvp: true, reactions: true, registry: true, paidOnly: false } };
   var PRESET_NOTE = {
     essentials: 'Replies to you, threads you follow, Announcements and account notices. New postings show in the Feed but don’t alert you.',
-    balanced: 'Essentials, plus one alert a day with new paid opportunities in your regions, and reminders for auditions you RSVP’d to.',
-    everything: 'All new opportunities in your regions as they land, every channel you’ve joined, New in the Registry, and reactions.',
+    balanced: 'Essentials, plus one alert a day with new paid opportunities in your regions, Big Auditions (Broadway, tours and large shows) as they land, and reminders for auditions you RSVP’d to.',
+    everything: 'All new opportunities in your regions as they land, Big Auditions (Broadway, tours and large shows) everywhere, every channel you’ve joined, New in the Registry, and reactions.',
     custom: 'Your own mix. Pick a preset any time to start over.'
   };
   function hourLabel(h) { return h === 0 ? 'Midnight' : h === 12 ? 'Noon' : (h % 12) + (h < 12 ? ' AM' : ' PM'); }
@@ -1340,6 +1393,7 @@
         box.append(toggle('Paid work only', P.paidOnly, function (v) { P.paidOnly = v; custom(); }));
         if (P.opps === 'daily') { var bt = el('div', 'cm-field'); bt.append(el('span', '', 'Daily alert time')); var bs = hourSelect(P.bundleHour, 'Daily alert time'); bs.addEventListener('change', function () { P.bundleHour = +bs.value; }); bt.append(bs); box.append(bt); }
       }
+      box.append(toggle('Big Auditions', P.bigCalls, function (v) { P.bigCalls = v; custom(); }, 'Paid Broadway, national tour and other large-scale auditions in any region, as soon as they’re on the board. Follows your kinds of work and union choices.'));
       box.append(toggle('Updates on postings you follow', P.oppUpdates, function (v) { P.oppUpdates = v; custom(); }, 'Pay confirmed, Confirmed by BTGM answers, corrections, and when a company doesn’t give pay.'));
       box.append(toggle('RSVP reminders', P.rsvp, function (v) { P.rsvp = v; custom(); }, 'The day before an audition you said you’re going to.'));
       box.append(toggle('Deadline reminders', P.deadlines !== false, function (v) { P.deadlines = v; }, 'The day before a posting you tapped Interested on closes.'));
