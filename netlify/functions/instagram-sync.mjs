@@ -16,6 +16,8 @@
 //  - Photos: copies the picture (up to 6 for a carousel) into the Feed. Reels and videos: the cover picture,
 //    plus a play button that opens the Reel. Every post links to the original on Instagram. Caption as written.
 //  - Each Instagram post can only ever appear once (source_ref ig:<id>), so a retry never posts twice or alerts twice.
+//  - A post whose caption has the member sign-in link (blacktheatregirlmagic.com/members) is left out: it invites people
+//    into the app, and Feed readers are already here.
 //  - Alerts follow each member's own Announcements setting, the same as any BTGM post there.
 //  - Stories are not included (they use a separate API and expire after a day).
 //  - When it fails (expired token, Meta down), the Team tab shows it, and the team gets one alert when it first breaks.
@@ -80,6 +82,9 @@ export function picturesOf(m) {
   return [m.media_type === "VIDEO" ? m.thumbnail_url : m.media_url].filter(Boolean);
 }
 
+// "Come to the app" posts carry the sign-in link. /membership, the page for joining, doesn't count.
+export const invitesToApp = (m) => /blacktheatregirlmagic\.com\/members(?![\w-])/i.test(m.caption || "");
+
 export function postFor(m) {
   const video = m.media_type === "VIDEO";
   return {
@@ -102,7 +107,7 @@ export async function runSync() {
     // Kept from the first run: where to start, and when the connection was made. Anything older than that is catch-up.
     const since = before?.detail?.since || FIRST_DAY;
     const connected = before?.detail?.connected || before?.detail?.since || new Date().toISOString();
-    const recent = media.filter((m) => m.timestamp && Date.parse(m.timestamp) > Date.parse(since) && m.permalink)
+    const recent = media.filter((m) => m.timestamp && Date.parse(m.timestamp) > Date.parse(since) && m.permalink && !invitesToApp(m))
       .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
     // Leave out what's already in the Feed before taking PER_RUN, or the older posts would crowd out the new ones.
     // "seen" also remembers posts brought in earlier, so one the team deletes from the Feed doesn't come back.
