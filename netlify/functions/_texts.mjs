@@ -12,7 +12,7 @@
 // ticked the consent box, and left the kind of text switched on. Texts follow her quiet hours and
 // pause, nobody gets more than TEXTS_PER_DAY in a day, and a STOP reply ends them (Twilio stops
 // delivery and we mark her opted out the next time a send is refused).
-import { sb, updateMember } from "./_members.mjs";
+import { sb, updateMember, underLimit } from "./_members.mjs";
 import { prefsOf, inQuiet, localParts } from "./_notify.mjs";
 
 export const TEXTS_PER_DAY = 3;
@@ -52,7 +52,11 @@ async function twilio(url, form) {
 }
 
 // ---- codes (Twilio Verify) --------------------------------------------------
+// A ceiling on texted codes for the whole site, so a bot typing in phone numbers can't run up
+// the Twilio bill (about 6 cents a code). Change it with TWILIO_CODES_PER_HOUR in Netlify.
+const CODES_PER_HOUR = () => Number(process.env.TWILIO_CODES_PER_HOUR) || 150;
 export async function sendCode(phone) {
+  if (!(await underLimit("verify-codes:all", CODES_PER_HOUR()))) throw new Error("verify start: the hourly ceiling for texted codes was reached");
   const r = await twilio(`https://verify.twilio.com/v2/Services/${env("TWILIO_VERIFY_SID")}/Verifications`, { To: phone, Channel: "sms" });
   if (!r.ok) throw new Error(`verify start ${r.status}: ${r.data?.code || ""} ${r.data?.message || ""}`);
 }
@@ -114,7 +118,8 @@ export async function flushTexts({ budgetMs = 20000, blastId } = {}) {
   const waiting = await q(`/rest/v1/member_texts?status=eq.waiting${blastId ? `&blast_id=eq.${blastId}` : ""}&select=id,member_id,kind,body,created_at&order=created_at.asc&limit=1000`);
   if (!waiting.length) return { sent: 0, left: 0 };
   const ids = [...new Set(waiting.map((w) => w.member_id))];
-  const members = await q(`/rest/v1/members?id=in.(${ids.join(",")})&select=id,status,phone,phone_verified_at,sms,notify_prefs`);
+  const members = [];
+  for (let i = 0; i < ids.length; i += 200) members.push(...await q(`/rest/v1/members?id=in.(${ids.slice(i, i + 200).join(",")})&select=id,status,phone,phone_verified_at,sms,notify_prefs`));
   const byId = new Map(members.map((m) => [m.id, m]));
   const sentToday = new Map();
   let sent = 0, left = 0;

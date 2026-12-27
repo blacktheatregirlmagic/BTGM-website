@@ -8,7 +8,7 @@
 //   last_link_at  the last time a sign-in link was emailed to her
 // "Never signed in" means she has never opened a link, so she has never visited either.
 // Nothing here is shown to members or the public: the team sees names and emails, like the review queue.
-import { json, configured, signedIn, listMembers, listInterest, memberLabel } from "./_members.mjs";
+import { json, configured, signedIn, listAllMembers, listInterest, memberLabel } from "./_members.mjs";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -22,8 +22,8 @@ export default async (req) => {
     if (!member.is_team) return json({ error: "Only the BTGM team can see member activity." }, 403, cookies);
 
     const [everyone, taps] = await Promise.all([
-      listMembers(
-        `status=eq.approved&select=id,name,email,source,founding_leader,is_team,invited_by,created_at,last_seen_at,last_link_at&order=created_at.asc&limit=5000`
+      listAllMembers(
+        `status=eq.approved&select=id,name,email,source,founding_leader,is_team,invited_by,created_at,last_seen_at,last_link_at&order=created_at.asc`
       ),
       listInterest(),
     ]);

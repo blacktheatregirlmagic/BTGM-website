@@ -168,10 +168,13 @@ export async function signedUpload(path) {
 export async function signedUrls(paths) {
   const list = [...new Set(paths.filter(Boolean))];
   if (!list.length) return {};
-  const d = await q(`/storage/v1/object/sign/${BUCKET}`, { method: "POST", body: { expiresIn: 7200, paths: list } });
   const base = `${process.env.SUPABASE_URL.replace(/\/+$/, "")}/storage/v1`;
   const out = {};
-  for (const x of d || []) if (x.signedURL && x.path) out[x.path] = base + x.signedURL;
+  // In batches, so a long list (every member's photo) stays a reasonable size per request
+  for (let i = 0; i < list.length; i += 500) {
+    const d = await q(`/storage/v1/object/sign/${BUCKET}`, { method: "POST", body: { expiresIn: 7200, paths: list.slice(i, i + 500) } });
+    for (const x of d || []) if (x.signedURL && x.path) out[x.path] = base + x.signedURL;
+  }
   return out;
 }
 export async function removeFiles(paths) {

@@ -3,15 +3,17 @@
 // A social media handle is required (the account can be private). From Dec 21, 2026 through
 // Mar 31, 2027 she can also say she was in the BTGM Facebook group (the founding lane).
 import {
-  json, configured, sameSite, readBody, cleanEmail, oneLine, isEmail, findMember, addMember, foundingLaneOpen, sendEmail,
+  json, configured, sameSite, readBody, cleanEmail, oneLine, isEmail, findMember, addMember, foundingLaneOpen, underLimit, visitorKey, TOO_MANY
 } from "./_members.mjs";
 
-export default async (req) => {
+export default async (req, context) => {
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
   if (!sameSite(req)) return json({ error: "Bad request" }, 400);
   if (!configured()) return json({ error: "Requests to join aren't switched on yet." }, 503);
   const f = await readBody(req);
   if (f.website) return json({ ok: true }); // spam trap
+  // At most 20 tries an hour from one connection (supabase/rate-limits.sql)
+  if (!(await underLimit(`join:${visitorKey(req, context)}`, 20))) return json({ error: TOO_MANY }, 429);
   const name = oneLine(f.name).slice(0, 120);
   const email = cleanEmail(f.email);
   const social = oneLine(f.social).slice(0, 200);
@@ -28,8 +30,8 @@ export default async (req) => {
   try {
     // Same answer whether or not the email is already known
     if (!(await findMember(email))) {
+      // The team hears about it in the hourly summary email (member-join-digest.mjs)
       await addMember({ email, name, note, social_handle: social, fb_group_name: fbName, status: "pending", source: "request" });
-      await notifyTeam(req, { name, email, social, note, fbName });
     }
   } catch (err) {
     console.error(err);
@@ -37,30 +39,5 @@ export default async (req) => {
   }
   return json({ ok: true });
 };
-
-// Tells the BTGM team a new request is waiting. Goes to BTGM_TEAM_NOTIFY_EMAIL if set,
-// otherwise admin@. A failed alert never fails the request: it's already saved.
-async function notifyTeam(req, r) {
-  const to = (process.env.BTGM_TEAM_NOTIFY_EMAIL || "admin@blacktheatregirlmagic.com").trim();
-  const text = [
-    "A new request to join BTGM is waiting for review.",
-    "",
-    `Name: ${r.name}`,
-    `Email: ${r.email}`,
-    `Social: ${r.social}`,
-    ...(r.fbName ? [`Facebook group name: ${r.fbName} (founding lane)`] : []),
-    "",
-    "Her note:",
-    r.note,
-    "",
-    `Review it here: ${new URL(req.url).origin}/members/home`,
-    "Review time is 48 hours.",
-  ].join("\n");
-  try {
-    await sendEmail(to, `New join request: ${r.name}`, text, r.email);
-  } catch (err) {
-    console.error("Team alert didn't send", err);
-  }
-}
 
 export const config = { path: "/api/member/join" };

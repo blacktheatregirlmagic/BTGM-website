@@ -13,7 +13,7 @@ export function settings() {
   return { token, db };
 }
 
-export async function notion(path, method = "GET", body) {
+export async function notion(path, method = "GET", body, retried = false) {
   const { token } = settings();
   const res = await fetch(`https://api.notion.com/v1/${path}`, {
     method,
@@ -24,6 +24,13 @@ export async function notion(path, method = "GET", body) {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
+  // Notion allows about 3 requests a second. When it says "slow down", wait as asked (up to
+  // 3 seconds) and try once more.
+  if (res.status === 429 && !retried) {
+    const wait = Math.min(3, Number(res.headers.get("Retry-After")) || 1) * 1000;
+    await new Promise((ok) => setTimeout(ok, wait));
+    return notion(path, method, body, true);
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`Notion ${res.status}: ${data.message || "error"}`);
   return data;

@@ -3,7 +3,7 @@
 // POST /api/member/signin-text { phone, code }   trades the code for a signed-in session (same cookies as the email link)
 // The first answer is the same either way, so nobody can test which numbers belong to members.
 // Twilio Verify limits tries on each code, and a member can ask for a new code once a minute.
-import { json, configured, sameSite, readBody, listMembers, updateMember, makeSignInToken, redeemSignInToken, sessionCookies, linkTooSoon } from "./_members.mjs";
+import { json, configured, sameSite, readBody, listMembers, updateMember, makeSignInToken, redeemSignInToken, sessionCookies, linkTooSoon, underLimit, visitorKey, TOO_MANY } from "./_members.mjs";
 import { verifyOn, cleanPhone, cleanCode, sendCode, codeMatches } from "./_texts.mjs";
 
 const SENT = { ok: true };
@@ -13,7 +13,7 @@ async function memberFor(phone) {
   return m || null;
 }
 
-export default async (req) => {
+export default async (req, context) => {
   // GET tells the sign-in page whether to offer "Text me a code"
   if (req.method === "GET") return json({ on: configured() && verifyOn() });
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
@@ -21,6 +21,8 @@ export default async (req) => {
   if (!configured() || !verifyOn()) return json({ error: "Sign-in by text isn't switched on yet. Use your email instead." }, 503);
   const f = await readBody(req);
   if (f.website) return json(SENT); // spam trap
+  // At most 20 tries an hour from one connection (supabase/rate-limits.sql)
+  if (!(await underLimit(`signin-text:${visitorKey(req, context)}`, 20))) return json({ error: TOO_MANY }, 429);
   const phone = cleanPhone(f.phone);
   if (!phone) return json({ error: "Please enter a US mobile number, like 407 555 0123." }, 400);
   try {

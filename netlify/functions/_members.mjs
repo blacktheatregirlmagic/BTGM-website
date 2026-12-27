@@ -8,7 +8,7 @@
 // The member list is only ever read here, on the server. The browser holds two
 // sign-in cookies it cannot read (HttpOnly) and nothing else.
 
-import { timingSafeEqual } from "node:crypto";
+import { timingSafeEqual, createHash } from "node:crypto";
 
 export const INVITES_PER_MEMBER = 3;
 export const INVITES_PER_LEADER = 10;
@@ -68,6 +68,49 @@ export async function listMembers(query) {
   if (!r.ok) throw new Error(`members list ${r.status}`);
   return r.data || [];
 }
+
+// Every matching row, however many there are. Supabase hands back at most 1,000 rows per
+// request (its "max rows" setting), so a single read with limit=5000 quietly stops at 1,000.
+// This reads page after page until a page comes back empty. `path` must include an order=
+// so pages don't overlap; any limit= or offset= in it is replaced.
+export async function sbAll(path, { pageSize = 1000, max = 500000 } = {}) {
+  const [p, qs = ""] = path.split("?");
+  const params = qs.split("&").filter((x) => x && !/^(limit|offset)=/.test(x));
+  if (!params.some((x) => x.startsWith("order="))) throw new Error(`sbAll needs an order: ${p}`);
+  const out = [];
+  while (out.length < max) {
+    const r = await sb(`${p}?${[...params, `limit=${pageSize}`, `offset=${out.length}`].join("&")}`);
+    if (!r.ok) throw new Error(`${p} read ${r.status}: ${r.data?.message || ""}`);
+    const rows = r.data || [];
+    if (!rows.length) break;
+    out.push(...rows);
+  }
+  return out;
+}
+// Every member matching `query` (no row limit). Sorted by id unless the query sorts.
+export function listAllMembers(query) {
+  const q = query.includes("order=") ? query.replace(/order=([^&]*)/, (_, o) => `order=${o},id.asc`) : `${query}&order=id.asc`;
+  return sbAll(`/rest/v1/members?${q}`);
+}
+
+// ---- Request limits (supabase/rate-limits.sql) --------------------------------
+// The visitor's address as a one-way fingerprint, so raw addresses are never stored.
+export function visitorKey(req, context) {
+  const ip = context?.ip || req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  return createHash("sha256").update(`${process.env.SUPABASE_SECRET_KEY || ""}|${ip}`).digest("hex").slice(0, 24);
+}
+// true while `key` is under `max` tries in the current window. Fails open: if the limits
+// table isn't set up yet, or Supabase can't be reached, the request goes ahead as before.
+export async function underLimit(key, max, windowSeconds = 3600) {
+  try {
+    const r = await sb(`/rest/v1/rpc/hit_rate_limit`, { method: "POST", body: { p_key: key, p_window_seconds: windowSeconds, p_max: max } });
+    if (!r.ok) return true;
+    return r.data !== false;
+  } catch {
+    return true;
+  }
+}
+export const TOO_MANY = "Too many tries from this connection. Please wait an hour and try again, or email admin@blacktheatregirlmagic.com.";
 export async function addMember(row) {
   const r = await sb(`/rest/v1/members`, { method: "POST", body: row, headers: { Prefer: "return=representation" } });
   if (!r.ok) throw new Error(`members add ${r.status}: ${r.data?.message || ""}`);
@@ -94,9 +137,7 @@ export const postingUuid = uuid;
 // Every tap, optionally for one posting. Small: one row per member per posting per kind.
 export async function listInterest(postingId) {
   const one = postingId ? `posting_id=eq.${uuid(postingId)}&` : "";
-  const r = await sb(`/rest/v1/posting_interest?${one}select=posting_id,member_id,kind,created_at&order=created_at.asc&limit=10000`);
-  if (!r.ok) throw new Error(`interest read ${r.status}`);
-  return r.data || [];
+  return sbAll(`/rest/v1/posting_interest?${one}select=posting_id,member_id,kind,created_at&order=created_at.asc,member_id.asc,posting_id.asc,kind.asc`);
 }
 
 // { postingId: { interested, going } } from a list of taps
