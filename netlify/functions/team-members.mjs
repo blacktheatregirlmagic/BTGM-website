@@ -53,7 +53,7 @@ export default async (req) => {
         // Instagram sync status for the team (never the token itself)
         const j = syncOn() ? await jobStatus(IG_JOB) : null;
         const instagram = { on: syncOn(), started: j?.detail?.since || null, lastOk: j?.last_ok_at || null,
-          error: j?.last_error ? { text: j.last_error, at: j.last_error_at } : null, posted: j?.detail?.posted || 0 };
+          error: j?.last_error ? { text: j.last_error, at: j.last_error_at } : null, posted: j?.detail?.posted || 0, collabError: j?.detail?.collabError || "" };
         return json({ items, canRemove: canRemove(me), isOwner: isOwner(me), instagram }, 200, cookies);
       }
 

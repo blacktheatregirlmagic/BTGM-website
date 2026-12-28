@@ -563,7 +563,7 @@
     if (p.author.team) nmRow.append(el('span', 'cm-tag', 'BTGM'));
     if (p.pinned && !nested) nmRow.append(el('span', 'cm-tag', 'Pinned'));
     if (p.hidden) nmRow.append(el('span', 'cm-tag red', 'Hidden'));
-    if (p.instagram) nmRow.append(el('span', 'cm-tag', 'From Instagram'));
+    if (p.instagram) nmRow.append(el('span', p.instagramBy ? 'cm-tag as-is' : 'cm-tag', p.instagramBy ? 'From @' + p.instagramBy + ' on Instagram' : 'From Instagram'));
     if (p.saved && !nested) nmRow.append(el('span', 'cm-tag', 'Saved'));
     who.append(nmRow, el('span', 'cm-meta', [chanName(p.channel), ago(p.at), p.edited ? 'Edited' : ''].filter(Boolean).join(' · ')));
     head.append(who);
